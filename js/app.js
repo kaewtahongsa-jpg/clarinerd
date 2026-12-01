@@ -1286,7 +1286,8 @@
     $app.innerHTML = `${adminNav('settings')}
       <main>
         <div class="page-head"><h1>ตั้งค่า</h1><p class="muted">${R ? '🟢 โหมดออนไลน์ — ข้อมูลเก็บบนเซิร์ฟเวอร์ (Supabase)' : '⚪ โหมดออฟไลน์ — ข้อมูลเก็บในเบราว์เซอร์เครื่องนี้'}</p></div>
-        ${R && Store.canUpload && (!Store.role || Store.role() === 'owner') ? `<section class="card"><h2>อัปโหลดเนื้อหาขึ้นเซิร์ฟเวอร์</h2>
+        ${R ? `<section class="card"><h2>เนื้อหาของเว็บ</h2><p class="small muted">บทเรียน คลังข้อสอบ และข้อมูลการสอบติดไปกับเว็บทุกครั้งที่อัปเดตเว็บ (ตั้งแต่ 1 ธ.ค. 2569) ไม่ต้องกดอัปโหลดอีก ฐานข้อมูลเก็บเฉพาะรหัสเข้าเรียน คะแนน และคำถามถึงครู</p></section>` : ''}
+        ${R && Store.canUpload && /upload=1/.test(location.search) && (!Store.role || Store.role() === 'owner') ? `<section class="card"><h2>อัปโหลดเนื้อหาขึ้นเซิร์ฟเวอร์ (สำรอง)</h2>
           <p class="small muted">ส่งบทเรียน ข้อมูลการสอบ และคลังข้อสอบจากไฟล์ในเครื่อง (โฟลเดอร์ data) ขึ้นฐานข้อมูล — กดทุกครั้งหลังแก้ไขเนื้อหา นักเรียนจะเห็นของใหม่ทันที (รหัสและคะแนนไม่ได้รับผลกระทบ)</p>
           <button class="btn primary" id="upload">อัปโหลดเนื้อหา</button><p id="upMsg" class="small"></p></section>` : ''}
         <section class="card"><h2>เปลี่ยนรหัสผ่านครู</h2>

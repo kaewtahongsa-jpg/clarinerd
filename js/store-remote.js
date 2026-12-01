@@ -14,7 +14,9 @@
   const today = () => new Date().toISOString().slice(0, 10);
   const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 
-  // เนื้อหาในเครื่อง (มีเฉพาะตอนเปิดจากโฟลเดอร์ต้นฉบับ ใช้สำหรับปุ่มอัปโหลด)
+  // เนื้อหาที่ติดมากับเว็บ (โฟลเดอร์ data ถูกอัปขึ้นพร้อมเว็บตั้งแต่ 1 ธ.ค. 2569 จึงมีเสมอ)
+  // บทเรียน คลังข้อสอบ และข้อมูลการสอบจึงอัปเดตพร้อมเว็บทุกครั้งที่ publish ไม่ต้องกดอัปโหลดขึ้นฐานข้อมูลอีก
+  // ฐานข้อมูลยังเก็บเฉพาะบัญชี รหัสเข้าเรียน คะแนน และคำถามถึงครู
   const LOCAL = window.COURSES && window.BANKS && Object.keys(window.BANKS).length
     ? { courses: JSON.parse(JSON.stringify(window.COURSES)), banks: window.BANKS } : null;
   window.BANKS = window.BANKS || {};
@@ -34,10 +36,9 @@
   /* ---------- เริ่มต้น ---------- */
   async function boot() {
     if (C.booted) return;
-    const cat = await rpc('get_catalog', {});
-    if (cat && cat.courses) window.COURSES = cat.courses;
-    else if (LOCAL) window.COURSES = JSON.parse(JSON.stringify(LOCAL.courses)); // ยังไม่เคยอัปโหลด — ใช้ของในเครื่องไปก่อน
-    else window.COURSES = [];
+    if (LOCAL) { window.COURSES = JSON.parse(JSON.stringify(LOCAL.courses)); C.booted = true; return; } // เนื้อหาติดมากับเว็บ (ล่าสุดเสมอ)
+    const cat = await rpc('get_catalog', {}); // สำรอง: เว็บที่ไม่มีโฟลเดอร์ data ใช้เนื้อหาที่เคยอัปโหลดไว้ในฐานข้อมูล
+    window.COURSES = cat && cat.courses ? cat.courses : [];
     C.booted = true;
   }
 
@@ -71,6 +72,7 @@
     if (!id || C.loadedCourses.has(id) || !C.rec) return;
     const course = (window.COURSES || []).find((c) => c.id === id);
     if (!course || !C.rec.courses.includes(id)) return;
+    if (LOCAL) { C.loadedCourses.add(id); return; } // บทเรียน/คลังข้อสอบอยู่ในเว็บแล้ว ไม่ต้องดึงจากฐานข้อมูล
     const d = await rpc('get_course_content', { p_code: C.rec.code, p_course: id });
     if (d.banks) Object.assign(window.BANKS, d.banks);              // v1: ได้ทั้งคลัง
     if (d.bankIndex) Object.assign(C.bankIndex, d.bankIndex);        // v2: ได้แค่สารบัญ ข้อสอบดึงทีละชุด
