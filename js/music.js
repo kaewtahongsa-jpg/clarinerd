@@ -125,8 +125,21 @@ const Music = (() => {
   function renderStaff(el, n) {
     el.innerHTML = '';
     if (!window.Vex) { el.textContent = '(โหลดตัวแสดงโน้ตไม่สำเร็จ — ตรวจสอบอินเทอร์เน็ต)'; return; }
+    // หลายบรรทัดในภาพเดียว (เช่น ต้นฉบับ + ตัวเลือก A B C): multi: [{label, n}]
+    if (n.multi) {
+      el.classList.add('staff-multi');
+      n.multi.forEach((it) => {
+        const w = document.createElement('div'); w.className = 'sm-item';
+        const lab = document.createElement('span'); lab.className = 'sm-label'; lab.textContent = it.label || '';
+        const inner = document.createElement('div'); inner.className = 'staff sm-staff';
+        w.appendChild(lab); w.appendChild(inner); el.appendChild(w);
+        renderStaff(inner, it.n);
+      });
+      return;
+    }
     const VF = Vex.Flow;
-    const clef = n.clef || 'treble';
+    const noClef = n.clef === 'none'; // ไม่วาดกุญแจ (โจทย์ “เลือกกุญแจให้บันไดเสียง”) ตำแหน่งโน้ตคิดแบบกุญแจซอล
+    const clef = noClef ? 'treble' : (n.clef || 'treble');
     const count = (n.notes || []).length;
     const want = Math.max(n.minW || 0, 90 + (n.key ? 70 : 0) + (n.time ? 30 : 0) + Math.max(count, 1) * (count > 4 ? 44 : 70));
     const availPx = Math.max((el.clientWidth || 320) - 12, 240);
@@ -134,14 +147,16 @@ const Music = (() => {
     const S = want * 1.5 > availPx ? Math.max(0.85, availPx / want) : 1.5;
     const avail = availPx / S;
     const width = Math.min(avail, Math.max(want, 170));
+    const hasText = !!(n.tempo || (n.notes || []).some((x) => x.txt || x.txtAbove || x.grace));
     const renderer = new VF.Renderer(el, VF.Renderer.Backends.SVG);
-    renderer.resize(width * S, 125 * S);
+    renderer.resize(width * S, (hasText ? 172 : 125) * S);
     const c = renderer.getContext();
     c.scale(S, S);
-    const stave = new VF.Stave(4, 8, width - 10);
-    stave.addClef(clef);
+    const stave = new VF.Stave(4, hasText ? 30 : 8, width - 10);
+    if (!noClef) stave.addClef(clef);
     if (n.key) stave.addKeySignature(n.key);
     if (n.time) stave.addTimeSignature(n.time);
+    if (n.tempo && stave.setText) { try { stave.setText(n.tempo, VF.Modifier.Position.ABOVE, { shift_y: -6, justification: VF.TextJustification ? VF.TextJustification.LEFT : 1 }); } catch (e) {} } // คำบอกความเร็ว เช่น Andante (มุมซ้ายบน)
     stave.setContext(c).draw();
     if (!count) return;
     const notes = n.notes.map((x) => {
@@ -156,6 +171,16 @@ const Music = (() => {
         if (a && !x.hideAcc) sn.addModifier(new VF.Accidental(a), i);
       });
       if (x.art && VF.Articulation) sn.addModifier(new VF.Articulation(x.art).setPosition(VF.Modifier.Position.ABOVE), 0); // เช่น 'a.' = staccato, 'a>' = accent, 'a-' = tenuto, 'a@a' = fermata
+      if (x.orn && VF.Ornament) { try { sn.addModifier(new VF.Ornament(x.orn), 0); } catch (e) {} } // 'tr' 'mordent' (upper) 'mordent_inverted' (lower) 'turn'
+      if (x.grace && VF.GraceNoteGroup) { // โน้ตประดับ: grace: {keys:['D5'], dur:'8', slash:true} (slash = acciaccatura)
+        try {
+          const g = x.grace, gns = g.keys.map((k) => { const gn = new VF.GraceNote({ clef, keys: [vexKey(k)], duration: g.dur || '8', slash: !!g.slash }); const a = parse(k).acc; if (a) gn.addModifier(new VF.Accidental(a), 0); return gn; });
+          const grp = new VF.GraceNoteGroup(gns, true); if (gns.length > 1) grp.beamNotes();
+          sn.addModifier(grp, 0);
+        } catch (e) {}
+      }
+      if (x.txt && VF.Annotation) sn.addModifier(new VF.Annotation(x.txt).setFont('Times', 12, 'italic').setVerticalJustification(VF.Annotation.VerticalJustify.BOTTOM), 0); // ข้อความใต้โน้ต เช่น p, cresc., rit.
+      if (x.txtAbove && VF.Annotation) sn.addModifier(new VF.Annotation(x.txtAbove).setFont('Arial', 11, 'bold').setVerticalJustification(VF.Annotation.VerticalJustify.TOP), 0); // ป้ายเหนือโน้ต เช่น A B C
       return sn;
     });
     notes.forEach((sn, i) => { for (let d = 0; d < (n.notes[i].dots || 0); d++) if (VF.Dot && VF.Dot.buildAndAttach) VF.Dot.buildAndAttach([sn], { all: true }); });
@@ -163,7 +188,8 @@ const Music = (() => {
     const bopt = n.groups ? { groups: n.groups.map((g) => { const [a, b] = g.split('/'); return new VF.Fraction(+a, +b); }) } : undefined;
     // โน้ตสามพยางค์ tuplets:[{start, count, occupied}] ต้องสร้างก่อนจัดระยะ
     const tuplets = (n.tuplets || []).map((t) => new VF.Tuplet(notes.slice(t.start, t.start + t.count), { num_notes: t.count, notes_occupied: t.occupied || 2 }));
-    const beams = n.beam ? VF.Beam.generateBeams(notes, bopt) : [];
+    // beams:[[เริ่ม, จบ]] = กำหนดเส้นคานเอง (ใช้แสดงการจับกลุ่มที่ผิดในโจทย์) · beam:true = จับกลุ่มอัตโนมัติ
+    const beams = n.beams ? n.beams.map(([a, b]) => new VF.Beam(notes.slice(a, b + 1), true)) : n.beam ? VF.Beam.generateBeams(notes, bopt) : [];
     VF.Formatter.FormatAndDraw(c, stave, notes);
     beams.forEach((b) => b.setContext(c).draw());
     tuplets.forEach((t) => t.setContext(c).draw());

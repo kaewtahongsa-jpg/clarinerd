@@ -207,152 +207,115 @@ window.COURSES = [
     id: 'abrsm',
     title: 'ทฤษฎีดนตรี ABRSM Grade 5',
     short: 'ABRSM G5',
-    desc: 'เตรียมสอบ Music Theory Grade 5 ของ ABRSM โจทย์ภาษาอังกฤษแบบข้อสอบจริง เฉลยภาษาไทยทีละขั้น (แต่งใหม่ตามแนวข้อสอบ)',
+    desc: 'เรียนทีละบทตามหลักสูตร ABRSM 2020 ครบ 9 บท แต่ละบทมีคำอธิบาย ภาพโน้ต เกร็ดช่วยจำ และแบบฝึกหัดรูปแบบเดียวกับข้อสอบจริง ปิดท้ายด้วยข้อสอบจำลอง 75 คะแนน 7 ส่วน (โจทย์ภาษาอังกฤษแบบสนามจริง เฉลยไทยทีละขั้น แต่งขึ้นใหม่ทั้งหมด)',
     color: '#2d6cf6',
     units: [
       {
         id: 'g5-rhythm',
-        title: 'Rhythm & metre — จังหวะและอัตราจังหวะ',
-        desc: 'simple / compound / irregular time, duplets, triplets, ตัวหยุด',
-        lesson: `
-<h3>ประเภทอัตราจังหวะ</h3>
-<table><tr><th></th><th>Duple</th><th>Triple</th><th>Quadruple</th></tr>
-<tr><td><b>Simple</b> (จังหวะแบ่ง 2)</td><td>2/4, 2/2, 2/8</td><td>3/4, 3/2, 3/8</td><td>4/4, 4/2, 4/8</td></tr>
-<tr><td><b>Compound</b> (จังหวะแบ่ง 3)</td><td>6/8, 6/4, 6/16</td><td>9/8, 9/4, 9/16</td><td>12/8, 12/4, 12/16</td></tr></table>
-<p><b>วิธีจำ:</b> ตัวเลขบน 2, 3, 4 = simple · 6, 9, 12 = compound (หาร 3 ได้จำนวนจังหวะหลัก)</p>
-<p><b>Irregular:</b> 5/4, 7/4, 5/8, 7/8 แบ่งเป็นกลุ่มย่อย 2 กับ 3 เช่น 7/8 = 2+2+3</p>
-<h3>Triplet และ Duplet</h3>
-<ul><li><b>Triplet</b> (3): 3 ตัวในเวลาของ 2 ตัว (ใช้ใน simple time)</li>
-<li><b>Duplet</b> (2): 2 ตัวในเวลาของ 3 ตัว (ใช้ใน compound time)</li></ul>
-<h3>กฎตัวหยุดที่มักออกสอบ</h3>
-<ul><li>เงียบทั้งห้อง ใช้ semibreve rest ได้ทุกอัตราจังหวะ (ยกเว้น 4/2)</li>
-<li>Compound time: เงียบ 1 จังหวะเต็มใช้ dotted crotchet rest</li>
-<li>ห้ามเขียนตัวหยุดคร่อมกลางห้องใน 4/4 (จังหวะ 2–3) ให้แยกเป็นสองตัว</li></ul>
-<h3>เปลี่ยนอัตราจังหวะ (เช่น 2/4 → 6/8)</h3>
-<p>ตัวดำ (1 จังหวะใน 2/4) → ตัวดำประจุด (1 จังหวะใน 6/8) · triplet เขบ็ต → เขบ็ตธรรมดา 3 ตัว</p>`,
+        title: 'บทที่ 1 Rhythm — อัตราจังหวะไม่ปกติ การจับกลุ่ม quintuplet และ sextuplet',
+        desc: '5/4 7/4 5/8 7/8 · จับกลุ่มโน้ตและตัวหยุด · เขียนใหม่ระหว่าง simple กับ compound · quintuplet และ sextuplet (ข้อสอบส่วนที่ 1 · 10 คะแนน)',
         sets: [
-          { id: 'g5-rhythm-set', title: 'Time signatures & note values', source: [{ bank: 'abrsm5', tags: ['Rhythm & metre'] }] },
+          { id: 'g5-timesig', title: 'Exercise 1 · อัตราจังหวะของห้อง', desc: 'โจทย์สุ่มใหม่ทุกครั้ง แบบข้อ 1.1', source: [{ gen: ['g5TimeSigBar'], n: 12 }, { bank: 'abrsm5', tags: ['Rhythm & metre'], subs: ['timesig'] }] },
+          { id: 'g5-grouping', title: 'Exercise 2 · ห้องใดจับกลุ่มถูก และตัวหยุดเขียนถูกไหม', desc: 'แบบข้อ 1.4 และ 1.5', source: [{ bank: 'abrsm5', tags: ['Rhythm & metre'], subs: ['grouping', 'rests'] }] },
+          { id: 'g5-rewrite', title: 'Exercise 3 · เขียนใหม่ระหว่าง simple กับ compound และ tuplet', desc: 'แบบข้อ 1.2', source: [{ bank: 'abrsm5', tags: ['Rhythm & metre'], subs: ['rewrite', 'tuplet'] }] },
+          { id: 'g5-rhythm-set', title: 'Exercise 4 · เติมตัวเลขและคำถามรวมเรื่องจังหวะ', desc: 'แบบข้อ 1.3', source: [{ bank: 'abrsm5', tags: ['Rhythm & metre'], subs: ['count', 'general'] }] },
         ],
       },
       {
         id: 'g5-pitch',
-        title: 'Clefs, pitch & transposition — กุญแจและการย้ายเสียง',
-        desc: 'treble, bass, alto, tenor clef · enharmonic · เครื่องทรานสโพส',
-        lesson: `
-<h3>กุญแจ 4 ชนิด</h3>
-<table><tr><th>กุญแจ</th><th>เส้นอ้างอิง</th><th>ใช้กับ</th></tr>
-<tr><td>Treble</td><td>เส้นที่ 2 = G</td><td>ไวโอลิน ฟลูต คลาริเน็ต ทรัมเป็ต มือขวาเปียโน</td></tr>
-<tr><td>Bass</td><td>เส้นที่ 4 = F</td><td>เชลโล ดับเบิลเบส บาสซูน ทรอมโบน ทูบา มือซ้ายเปียโน</td></tr>
-<tr><td>Alto</td><td>เส้นที่ 3 = Middle C</td><td>วิโอลา</td></tr>
-<tr><td>Tenor</td><td>เส้นที่ 4 = Middle C</td><td>โน้ตสูงของเชลโล บาสซูน ทรอมโบน</td></tr></table>
-<p><b>เทคนิค:</b> หาเส้นอ้างอิงก่อน แล้วไล่ชื่อโน้ตขึ้น/ลงทีละเส้นและช่อง</p>
-<h3>Enharmonic</h3>
-<p>E♯ = F · B♯ = C · F♭ = E · C♭ = B · F𝄪 = G · B𝄫 = A</p>
-<h3>เครื่องทรานสโพส (เสียงจริงเทียบกับที่เขียน)</h3>
-<table><tr><th>เครื่อง</th><th>เสียงจริง</th></tr>
-<tr><td>Clarinet / Trumpet in B♭</td><td>ต่ำกว่า major 2nd</td></tr>
-<tr><td>Clarinet in A</td><td>ต่ำกว่า minor 3rd</td></tr>
-<tr><td>Horn in F / Cor anglais</td><td>ต่ำกว่า perfect 5th</td></tr>
-<tr><td>Double bass / Contrabassoon</td><td>ต่ำกว่า 1 ออกเทฟ</td></tr>
-<tr><td>Piccolo</td><td>สูงกว่า 1 ออกเทฟ</td></tr>
-<tr><td>Glockenspiel</td><td>สูงกว่า 2 ออกเทฟ</td></tr></table>
-<p><b>วิธีย้ายเสียง:</b> (1) นับชื่อตัวอักษรก่อน (2) แล้วนับครึ่งเสียงเพื่อเลือก ♯/♭/♮ (3) ย้ายกุญแจเสียงไปตามระยะเดียวกัน</p>`,
+        title: 'บทที่ 2 Pitch (Part 1) — กุญแจเทเนอร์ และการย้าย octave ระหว่างกุญแจ',
+        desc: 'อ่านโน้ต 4 กุญแจในทุกคีย์ของเกรด · เขียนทำนองเดิมต่ำลงหรือสูงขึ้น 1–2 octave ในกุญแจอื่น · enharmonic (ข้อสอบส่วนที่ 2)',
         sets: [
-          { id: 'g5-clefs', title: 'Name the note: alto, tenor, treble, bass', desc: 'โจทย์สุ่มใหม่ทุกครั้ง', source: [{ gen: ['g5NoteClefs'], n: 15 }] },
-          { id: 'g5-pitch-set', title: 'Clefs & enharmonic notes', source: [{ bank: 'abrsm5', tags: ['Clefs & pitch'] }] },
-          { id: 'g5-transpose', title: 'Transposition & transposing instruments', source: [{ bank: 'abrsm5', tags: ['Transposition'] }, { gen: ['g5KeyTranspose'], n: 6 }] },
+          { id: 'g5-clefs', title: 'Exercise 1 · อ่านโน้ต 4 กุญแจ', desc: 'โจทย์สุ่มใหม่ทุกครั้ง', source: [{ gen: ['g5NoteClefs'], n: 12 }, { bank: 'abrsm5', tags: ['Clefs & pitch'], subs: ['tenor'] }] },
+          { id: 'g5-octave', title: 'Exercise 2 · เทียบห้อง A B C ที่เขียนใหม่ในกุญแจอื่น', desc: 'โจทย์สุ่มใหม่ทุกครั้ง แบบข้อ 2.4 และ 7.1', source: [{ gen: ['g5OctaveCompare'], n: 8 }] },
+          { id: 'g5-pitch-set', title: 'Exercise 3 · enharmonic และคำถามเรื่องกุญแจ', source: [{ gen: ['g5Enharmonic'], n: 5 }, { bank: 'abrsm5', tags: ['Clefs & pitch'], subs: ['general', 'enharmonic'] }] },
+        ],
+      },
+      {
+        id: 'g5-transp',
+        title: 'บทที่ 3 Pitch (Part 2) — ทดเสียง major 2nd, minor 3rd, perfect 5th และเครื่องทดเสียง',
+        desc: 'หา key signature ใหม่ · ทดเสียงทำนองที่มีเครื่องหมายจร · เครื่องใน B♭, A และ F (ข้อสอบส่วนที่ 2 ข้อ 2.3 มี 5 คะแนน)',
+        sets: [
+          { id: 'g5-keytrans', title: 'Exercise 1 · ย้ายกุญแจเสียง', desc: 'โจทย์สุ่มใหม่ทุกครั้ง', source: [{ gen: ['g5KeyTranspose'], n: 10 }] },
+          { id: 'g5-transcheck', title: 'Exercise 2 · ตรวจฉบับทดเสียงของเครื่องทดเสียง', desc: 'โจทย์สุ่มใหม่ทุกครั้ง แบบข้อ 2.3', source: [{ gen: ['g5TransposeCheck'], n: 8 }] },
+          { id: 'g5-transpose', title: 'Exercise 3 · เครื่องทดเสียงและการทดเสียง', source: [{ bank: 'abrsm5', tags: ['Transposition'] }] },
         ],
       },
       {
         id: 'g5-keys',
-        title: 'Keys, scales & intervals — คีย์ บันไดเสียง ขั้นคู่',
-        desc: 'คีย์ถึง 6 ชาร์ป/แฟลต · harmonic/melodic minor · ขั้นคู่ compound',
-        lesson: `
-<h3>คีย์ทั้งหมดใน Grade 5</h3>
-<table><tr><th>♯</th><th>Major</th><th>minor</th><th>♭</th><th>Major</th><th>minor</th></tr>
-<tr><td>1</td><td>G</td><td>E</td><td>1</td><td>F</td><td>D</td></tr>
-<tr><td>2</td><td>D</td><td>B</td><td>2</td><td>B♭</td><td>G</td></tr>
-<tr><td>3</td><td>A</td><td>F♯</td><td>3</td><td>E♭</td><td>C</td></tr>
-<tr><td>4</td><td>E</td><td>C♯</td><td>4</td><td>A♭</td><td>F</td></tr>
-<tr><td>5</td><td>B</td><td>G♯</td><td>5</td><td>D♭</td><td>B♭</td></tr>
-<tr><td>6</td><td>F♯</td><td>D♯</td><td>6</td><td>G♭</td><td>E♭</td></tr></table>
-<p><b>วิธีลัด:</b> ชาร์ปตัวสุดท้าย + ครึ่งเสียง = คีย์เมเจอร์ · แฟลตตัวรองสุดท้าย = คีย์เมเจอร์ · relative minor = ลง minor 3rd</p>
-<p><b>Harmonic minor</b> ยกขั้น 7 · <b>Melodic minor</b> ขาขึ้นยกขั้น 6 และ 7 ขาลงเป็น natural · คีย์ที่มีชาร์ปเยอะอาจต้องใช้ double sharp เช่น G♯ minor ขั้น 7 = F𝄪</p>
-<h3>วิธีหาชื่อขั้นคู่ 3 ขั้นตอน</h3>
-<ol><li>นับชื่อตัวอักษร (นับตัวแรกด้วย) → ได้ตัวเลข</li>
-<li>คิดบันไดเสียงเมเจอร์ของโน้ตล่าง ถ้าโน้ตบนอยู่ในบันไดเสียงนั้น = major (2, 3, 6, 7) หรือ perfect (1, 4, 5, 8)</li>
-<li>ปรับตามระยะ: major −½ = minor, −1 = diminished · perfect −½ = diminished · major/perfect +½ = augmented</li></ol>
-<p><b>Compound:</b> เกิน 1 ออกเทฟ เรียก “compound” + ชื่อขั้นคู่ธรรมดา (หรือบวก 7 เช่น compound 3rd = 10th)</p>`,
+        title: 'บทที่ 4 Keys & Scales — คีย์ถึง 6 ชาร์ป 6 แฟลต บันไดเสียงทุกแบบ และวงจรคู่ 5',
+        desc: 'F♯/G♭ major และ D♯/E♭ minor · harmonic, melodic และ chromatic scale · ชื่อขั้นของบันไดเสียง · หาคีย์ของทำนอง (ข้อสอบส่วนที่ 3 · 15 คะแนน)',
         sets: [
-          { id: 'g5-keysig', title: 'Key signatures (major & minor)', desc: 'โจทย์สุ่มใหม่ทุกครั้ง', source: [{ gen: ['g5KeySig'], n: 10 }] },
-          { id: 'g5-keys-set', title: 'Keys & scales', source: [{ bank: 'abrsm5', tags: ['Keys & scales'] }] },
-          { id: 'g5-intervals', title: 'Intervals (simple & compound)', source: [{ bank: 'abrsm5', tags: ['Intervals'] }, { gen: ['g5Interval'], n: 10 }] },
+          { id: 'g5-keysig', title: 'Exercise 1 · key signatures', desc: 'โจทย์สุ่มใหม่ทุกครั้ง แบบข้อ 3.1–3.2', source: [{ gen: ['g5KeySig'], n: 8 }, { bank: 'abrsm5', tags: ['Keys & scales'], subs: ['keysigpic'] }] },
+          { id: 'g5-melodykey', title: 'Exercise 2 · คีย์ของทำนอง และเติมโน้ตให้ครบบันไดเสียง', desc: 'แบบข้อ 3.3–3.4', source: [{ bank: 'abrsm5', tags: ['Keys & scales'], subs: ['melodykey', 'complete'] }] },
+          { id: 'g5-clefscale', title: 'Exercise 3 · เลือกกุญแจให้เป็นบันไดเสียงไมเนอร์ และ chromatic scale', desc: 'โจทย์สุ่มใหม่ทุกครั้ง แบบข้อ 3.5–3.6', source: [{ gen: ['g5ClefForScale'], n: 6 }, { bank: 'abrsm5', tags: ['Keys & scales'], subs: ['chromatic'] }] },
+          { id: 'g5-degree', title: 'Exercise 4 · ชื่อขั้นของบันไดเสียง จริงหรือเท็จ', desc: 'โจทย์สุ่มใหม่ทุกครั้ง แบบข้อ 3.7', source: [{ gen: ['g5DegreeTF'], n: 10 }] },
+          { id: 'g5-keys-set', title: 'Exercise 5 · คำถามรวมเรื่องคีย์และบันไดเสียง', source: [{ bank: 'abrsm5', tags: ['Keys & scales'], subs: ['general'] }] },
+        ],
+      },
+      {
+        id: 'g5-ivl',
+        title: 'บทที่ 5 Intervals — ขั้นคู่ทุกชนิด มีหรือไม่มี key signature และ compound intervals',
+        desc: 'perfect major minor augmented diminished · ขั้นคู่โครมาติก · compound intervals ถึงคู่ 13 (ข้อสอบส่วนที่ 4 · 10 คะแนน)',
+        sets: [
+          { id: 'g5-intervals', title: 'Exercise 1 · ตั้งชื่อขั้นคู่', desc: 'โจทย์สุ่มใหม่ทุกครั้ง แบบข้อ 4.1', source: [{ gen: ['g5Interval', 'g5IntervalKeyed'], n: 12 }] },
+          { id: 'g5-ivltype', title: 'Exercise 2 · ชนิดของขั้นคู่', desc: 'โจทย์สุ่มใหม่ทุกครั้ง แบบข้อ 4.2', source: [{ gen: ['g5IntervalType'], n: 8 }] },
+          { id: 'g5-ivlbuild', title: 'Exercise 3 · หาโน้ตบนของขั้นคู่ที่กำหนด', desc: 'โจทย์สุ่มใหม่ทุกครั้ง แบบข้อ 4.3', source: [{ gen: ['g5IntervalBuild'], n: 8 }] },
+          { id: 'g5-ivl-set', title: 'Exercise 4 · ขั้นคู่โครมาติกและ compound', source: [{ bank: 'abrsm5', tags: ['Intervals'] }] },
         ],
       },
       {
         id: 'g5-chords',
-        title: 'Chords & cadences — คอร์ดและการจบประโยค',
-        desc: 'I, II, IV, V แบบ a / b / c · perfect, imperfect, plagal · cadential 6-4',
-        lesson: `
-<h3>คอร์ดในคีย์</h3>
-<p>สร้างคอร์ดโดยซ้อนคู่ 3 จากโน้ตในบันไดเสียง เช่น C major: I = C–E–G · II = D–F–A · IV = F–A–C · V = G–B–D</p>
-<p>คีย์ไมเนอร์ใช้ <b>harmonic minor</b> คอร์ด V จึงเป็น major เช่น A minor: V = E–G♯–B</p>
-<h3>Inversion (บอกด้วยตัวอักษรท้าย)</h3>
-<table><tr><th>ชื่อ</th><th>โน้ตเบส</th><th>ตัวอย่าง C major คอร์ด I</th></tr>
-<tr><td>a — root position</td><td>ราก</td><td>C อยู่ล่าง</td></tr>
-<tr><td>b — first inversion</td><td>ขั้น 3 ของคอร์ด</td><td>E อยู่ล่าง</td></tr>
-<tr><td>c — second inversion</td><td>ขั้น 5 ของคอร์ด</td><td>G อยู่ล่าง</td></tr></table>
-<p><b>วิธีตอบ:</b> (1) เรียงโน้ตเป็นคู่ 3 หาราก (2) รากเป็นขั้นที่เท่าไรของคีย์ → I/II/IV/V (3) ดูเบส → a/b/c</p>
-<h3>Cadence</h3>
-<ul><li><b>Perfect</b> V–I · <b>Plagal</b> IV–I · <b>Imperfect</b> I–V, II–V, IV–V (จบที่ V)</li>
-<li><b>Cadential 6-4:</b> Ic – V (– I)</li></ul>`,
+        title: 'บทที่ 6 Chords — คอร์ด I II IV V การพลิกกลับ เคเดนซ์ และการเลือกคอร์ดให้ทำนอง',
+        desc: 'คอร์ด supertonic (II) · a b c · perfect plagal imperfect · เลือกคอร์ดที่จุดเคเดนซ์ในคีย์ C G D F (ข้อสอบส่วนที่ 5 · 10 คะแนน)',
         sets: [
-          { id: 'g5-chordname', title: 'Name the chord in a key (Ia, IVb, Vc…)', desc: 'โจทย์สุ่มใหม่ทุกครั้ง', source: [{ gen: ['g5ChordInKey'], n: 12 }] },
-          { id: 'g5-chords-set', title: 'Chords & cadences', source: [{ bank: 'abrsm5', tags: ['Chords & cadences'] }] },
+          { id: 'g5-chordname', title: 'Exercise 1 · ตั้งชื่อคอร์ดในคีย์ (Ia Ib Ic IIa …)', desc: 'โจทย์สุ่มใหม่ทุกครั้ง แบบข้อ 5.3', source: [{ gen: ['g5ChordInKey'], n: 10 }, { bank: 'abrsm5', tags: ['Chords & cadences'], subs: ['passage'] }] },
+          { id: 'g5-cadname', title: 'Exercise 2 · ตั้งชื่อเคเดนซ์', desc: 'โจทย์สุ่มใหม่ทุกครั้ง แบบข้อ 5.2', source: [{ gen: ['g5CadenceName'], n: 8 }] },
+          { id: 'g5-cadchords', title: 'Exercise 3 · เลือกคอร์ดให้โน้ตที่จุดเคเดนซ์', desc: 'โจทย์สุ่มใหม่ทุกครั้ง คีย์ C G D F แบบข้อ 5.1', source: [{ gen: ['g5CadenceChords'], n: 8 }] },
+          { id: 'g5-chords-set', title: 'Exercise 4 · คำถามรวมเรื่องคอร์ดและเคเดนซ์', source: [{ bank: 'abrsm5', tags: ['Chords & cadences'], subs: ['general', 'cadence'] }] },
+        ],
+      },
+      {
+        id: 'g5-instr',
+        title: 'บทที่ 7 Terms, Signs & Instruments (Part 1) — เครื่องดนตรีใหม่ เครื่องทดเสียง และเสียงร้อง',
+        desc: 'harp piccolo cor anglais และเครื่องกระทบใหม่ · ลิ้นเดี่ยว ลิ้นคู่ · definite / indefinite pitch · เสียงร้อง 6 ประเภท · open score และ short score (ข้อสอบส่วนที่ 6)',
+        sets: [
+          { id: 'g5-instrtf', title: 'Exercise 1 · เครื่องดนตรีและเสียงร้อง จริงหรือเท็จ', desc: 'โจทย์สุ่มใหม่ทุกครั้ง แบบข้อ 6.3', source: [{ gen: ['g5InstrTF'], n: 12 }] },
+          { id: 'g5-instr-set', title: 'Exercise 2 · เครื่องดนตรีในวงออร์เคสตราและเสียงร้อง', source: [{ bank: 'abrsm5', tags: ['Instruments'] }] },
         ],
       },
       {
         id: 'g5-terms',
-        title: 'Terms, signs & instruments — ศัพท์ เครื่องหมาย เครื่องดนตรี',
-        desc: 'ศัพท์อิตาเลียน ฝรั่งเศส เยอรมัน · ornaments · เครื่องดนตรีในวงออร์เคสตรา',
-        lesson: `
-<h3>ศัพท์อิตาเลียนที่ออกบ่อย</h3>
-<p>morendo จางหาย · smorzando ค่อย ๆ หาย · stringendo เร่งขึ้น · ritenuto หน่วง · tranquillo สงบ · mesto เศร้า · giocoso สนุก · grazioso อ่อนช้อย · sotto voce เบามาก · attacca ต่อทันที · l’istesso tempo ความเร็วเท่าเดิม · tenuto ยืดเต็มค่า · ad libitum ตามใจผู้เล่น</p>
-<h3>ภาษาฝรั่งเศส</h3>
-<p>lent ช้า · vite เร็ว · modéré ปานกลาง · très มาก · assez ค่อนข้าง · doux อ่อนหวาน · cédez/retenu ช้าลง · en dehors ให้เด่น · avec กับ · sans ไม่มี</p>
-<h3>ภาษาเยอรมัน</h3>
-<p>langsam ช้า · schnell เร็ว · mässig ปานกลาง · lebhaft มีชีวิตชีวา · ruhig สงบ · sehr มาก · etwas ค่อนข้าง · nicht zu ไม่…เกินไป · mit กับ · ohne ไม่มี · Ausdruck อารมณ์</p>
-<h3>Ornaments</h3>
-<p>trill (tr) · upper mordent (หยักสั้น) · lower mordent (หยักมีขีดตั้ง) · turn (S นอน) · acciaccatura (โน้ตเล็กมีขีด เร็วมาก) · appoggiatura (โน้ตเล็กไม่มีขีด กินเวลาโน้ตหลัก)</p>
-<h3>เครื่องดนตรี</h3>
-<p>ลิ้นคู่: oboe, cor anglais, bassoon, contrabassoon · ลิ้นเดี่ยว: clarinet, saxophone · เครื่องสาย: pizz. ดีด, arco คันชัก, con sordino ใส่ mute, div. แบ่งแนว</p>`,
+        title: 'บทที่ 8 Terms, Signs & Instruments (Part 2) — ornaments ที่เขียนออกมา ศัพท์อิตาเลียน เยอรมัน และเปียโน',
+        desc: 'trill mordent turn acciaccatura appoggiatura ที่เขียนเป็นโน้ตเต็ม · ศัพท์ใหม่ของ Grade 5 · ศัพท์และเครื่องหมายของเปียโน (ข้อสอบส่วนที่ 6 · 10 คะแนน)',
         sets: [
-          { id: 'g5-terms-set', title: 'Italian, French & German terms · ornaments', source: [{ bank: 'abrsm5', tags: ['Terms & signs'] }] },
-          { id: 'g5-instr-set', title: 'Instruments of the orchestra', source: [{ bank: 'abrsm5', tags: ['Instruments'] }] },
+          { id: 'g5-ornaments', title: 'Exercise 1 · ornaments ที่เขียนออกมาเป็นโน้ต', desc: 'แบบข้อ 6.2', source: [{ bank: 'abrsm5', tags: ['Terms & signs'], subs: ['ornament'] }] },
+          { id: 'g5-terms-set', title: 'Exercise 2 · ศัพท์อิตาเลียน ฝรั่งเศส เยอรมัน และศัพท์เปียโน', desc: 'แบบข้อ 6.1', source: [{ bank: 'abrsm5', tags: ['Terms & signs'], subs: ['term'] }] },
         ],
       },
       {
         id: 'g5-context',
-        title: 'Music in context — อ่านโน้ตเพลงแล้วตอบ',
-        desc: 'อ่านทำนองสั้น ๆ แล้วตอบคำถามเรื่องจังหวะ ชื่อขั้น ห้องที่มีโน้ต และเครื่องดนตรี แบบส่วนที่ 7 ของข้อสอบจริง',
+        title: 'บทที่ 9 Music in Context — อ่านเพลงแล้วตอบ',
+        desc: 'เพลงสั้น 4 ชิ้น (แต่งขึ้นใหม่) พร้อมคำถามแบบข้อสอบ: เทียบห้องที่เขียนใหม่ จริงหรือเท็จ เครื่องดนตรีที่เหมาะ นับโน้ต และเติมตัวเลข (ข้อสอบส่วนที่ 7 · 10 คะแนน)',
         sets: [
-          { id: 'g5-context-set', title: 'Music in context', source: [{ bank: 'abrsm5', tags: ['Music in context'] }] },
+          { id: 'g5-context-set', title: 'Exercise 1–4 · เพลงสั้น 4 ชิ้นพร้อมคำถาม', source: [{ bank: 'abrsm5', tags: ['Music in context'] }] },
         ],
       },
       {
         id: 'g5-mock',
-        title: 'Mock exam — ข้อสอบเสมือนจริง',
-        desc: 'รวมทุกหัวข้อ จับเวลา ส่งแล้วเห็นคะแนนและเฉลยละเอียด',
+        title: 'Practice Exam Paper — ข้อสอบจำลอง 75 คะแนน',
+        desc: '7 ส่วนเรียงเหมือนข้อสอบจริง: 1 Rhythm 10 · 2 Pitch 10 · 3 Keys and Scales 15 · 4 Intervals 10 · 5 Chords 10 · 6 Terms, Signs and Instruments 10 · 7 Music in Context 10 (ข้อละ 1 คะแนน) เวลา 2 ชั่วโมงเท่าสนามจริง ผ่านที่ 50 · Merit 60 · Distinction 65',
         sets: [
           {
-            id: 'g5-mock-full', title: 'Grade 5 mock test 40 ข้อ (60 นาที)', exam: true, timeLimitMin: 60,
+            id: 'g5-mock-full', title: 'Practice Exam Paper · 75 ข้อ 75 คะแนน (120 นาที)', exam: true, ordered: true, timeLimitMin: 120,
             source: [
-              { bank: 'abrsm5', tags: ['Rhythm & metre'], n: 5 }, { bank: 'abrsm5', tags: ['Clefs & pitch'], n: 3 },
-              { bank: 'abrsm5', tags: ['Transposition'], n: 3 }, { bank: 'abrsm5', tags: ['Keys & scales'], n: 4 },
-              { bank: 'abrsm5', tags: ['Intervals'], n: 3 }, { bank: 'abrsm5', tags: ['Chords & cadences'], n: 4 },
-              { bank: 'abrsm5', tags: ['Terms & signs'], n: 5 }, { bank: 'abrsm5', tags: ['Instruments'], n: 3 },
-              { bank: 'abrsm5', tags: ['Music in context'], n: 2 }, { gen: ['g5KeyTranspose'], n: 1 },
-              { gen: ['g5NoteClefs'], n: 1 }, { gen: ['g5KeySig'], n: 2 }, { gen: ['g5Interval'], n: 2 }, { gen: ['g5ChordInKey'], n: 2 },
+              { part: '1 Rhythm', gen: ['g5TimeSigBar'], n: 3 }, { part: '1 Rhythm', bank: 'abrsm5', tags: ['Rhythm & metre'], subs: ['grouping', 'rests', 'rewrite'], n: 4 }, { part: '1 Rhythm', bank: 'abrsm5', tags: ['Rhythm & metre'], subs: ['count', 'tuplet', 'general', 'timesig'], n: 3 },
+              { part: '2 Pitch', gen: ['g5NoteClefs'], n: 2 }, { part: '2 Pitch', gen: ['g5Enharmonic'], n: 1 }, { part: '2 Pitch', gen: ['g5TransposeCheck'], n: 2 }, { part: '2 Pitch', gen: ['g5OctaveCompare'], n: 2 }, { part: '2 Pitch', bank: 'abrsm5', tags: ['Transposition', 'Clefs & pitch'], n: 3 },
+              { part: '3 Keys and Scales', gen: ['g5KeySig'], n: 3 }, { part: '3 Keys and Scales', gen: ['g5DegreeTF'], n: 3 }, { part: '3 Keys and Scales', gen: ['g5ClefForScale'], n: 2 }, { part: '3 Keys and Scales', bank: 'abrsm5', tags: ['Keys & scales'], subs: ['melodykey', 'chromatic', 'complete'], n: 5 }, { part: '3 Keys and Scales', bank: 'abrsm5', tags: ['Keys & scales'], n: 2 },
+              { part: '4 Intervals', gen: ['g5Interval', 'g5IntervalKeyed'], n: 4 }, { part: '4 Intervals', gen: ['g5IntervalType'], n: 2 }, { part: '4 Intervals', gen: ['g5IntervalBuild'], n: 2 }, { part: '4 Intervals', bank: 'abrsm5', tags: ['Intervals'], n: 2 },
+              { part: '5 Chords', gen: ['g5CadenceChords'], n: 3 }, { part: '5 Chords', gen: ['g5CadenceName'], n: 2 }, { part: '5 Chords', gen: ['g5ChordInKey'], n: 2 }, { part: '5 Chords', bank: 'abrsm5', tags: ['Chords & cadences'], subs: ['passage'], n: 2 }, { part: '5 Chords', bank: 'abrsm5', tags: ['Chords & cadences'], n: 1 },
+              { part: '6 Terms, Signs and Instruments', bank: 'abrsm5', tags: ['Terms & signs'], subs: ['term'], n: 3 }, { part: '6 Terms, Signs and Instruments', bank: 'abrsm5', tags: ['Terms & signs'], subs: ['ornament'], n: 2 }, { part: '6 Terms, Signs and Instruments', gen: ['g5InstrTF'], n: 3 }, { part: '6 Terms, Signs and Instruments', bank: 'abrsm5', tags: ['Instruments'], n: 2 },
+              { part: '7 Music in Context', bank: 'abrsm5', tags: ['Music in context'], n: 10 },
             ],
           },
         ],

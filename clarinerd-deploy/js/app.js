@@ -452,29 +452,36 @@
     return out;
   }
   function pageLesson(cid, uid) {
-    const rec = requireStudent(); if (!rec) return;
+    // ครู (บัญชีครู) เปิดบทเรียนได้ทุกคอร์ส เพื่ออ่านเตรียมสอน ฉายหน้าห้อง หรือพิมพ์แจก · นักเรียนเปิดได้เฉพาะคอร์สที่มีสิทธิ์
+    const sess = Store.session(), teacher = !!(sess && sess.type === 'admin');
+    const rec = teacher ? null : requireStudent(); if (!teacher && !rec) return;
     const c = courseById(cid);
-    if (!c || !rec.courses.includes(cid) || c.comingSoon) return go('#/courses');
+    if (!c || (!teacher && !rec.courses.includes(cid)) || c.comingSoon) return go(teacher ? '#/admin/teach' : '#/courses');
     const idx = c.units.findIndex((x) => x.id === uid), u = c.units[idx];
-    if (!u || !u.lesson) return go('#/course/' + cid);
+    if (!u || !u.lesson) return go(teacher ? '#/admin/teach' : '#/course/' + cid);
     const sets = u.sets.filter((x) => !x.exam), first = sets[0] || u.sets[0];
     const qs = sampleFrom(sets, 3);
-    PV = { id: 'lesson', qs, resp: qs.map(() => null), key: cid + '/' + uid, code: rec.code, plain: true };
-    const nextU = c.units[idx + 1];
-    $app.innerHTML = `${studentNav(rec)}
+    PV = { id: 'lesson', qs, resp: qs.map(() => null), key: teacher ? null : cid + '/' + uid, code: teacher ? null : rec.code, plain: true };
+    const nextU = c.units[idx + 1], prevU = idx > 0 ? c.units[idx - 1] : null, plan = planOf(cid, uid);
+    $app.innerHTML = `${teacher ? adminNav('teach') : studentNav(rec)}
       <main class="lesson-page">
-        <a class="back" href="#/course/${cid}">← ${esc(c.short || c.title)}</a>
-        <div class="page-head" style="--c:${c.color}"><p class="eyebrow">บทที่ ${idx + 1} · เรียนก่อนฝึก</p><h1 class="accent-title">${esc(u.title)}</h1>${u.desc ? `<p class="muted">${esc(u.desc)}</p>` : ''}
+        <a class="back" href="${teacher ? '#/admin/teach' : '#/course/' + cid}">← ${esc(teacher ? 'สอน' : (c.short || c.title))}</a>
+        <div class="page-head" style="--c:${c.color}"><p class="eyebrow">${teacher ? esc(c.short || c.title) + ' · ' : ''}บทที่ ${idx + 1} · เรียนก่อนฝึก</p><h1 class="accent-title">${esc(u.title)}</h1>${u.desc ? `<p class="muted">${esc(u.desc)}</p>` : ''}
           <p class="small muted">อ่านประมาณ ${readMin(u.lesson)} นาที${qs.length ? ` · ท้ายบทมีคำถามเช็กความเข้าใจ ${qs.length} ข้อ` : ''}</p></div>
+        ${teacher ? `<section class="card teacher-tools"><p class="small muted" style="margin:0 0 8px"><b>โหมดครู</b> นี่คือบทเรียนที่นักเรียนอ่านก่อนฝึก ใช้อ่านเตรียมสอน ฉายหน้าห้องทีละขั้น หรือพิมพ์แจกได้</p>
+          <div class="row">${plan ? `<a class="btn" href="#/plan/${cid}/${uid}">แผนการสอนบทนี้</a>` : ''}${first ? `<button class="btn" data-teach="class|${cid}|${first.id}">สอนหน้าห้อง</button><button class="btn" data-teach="sheet|${cid}|${first.id}">ใบงาน</button>` : ''}<button class="btn primary" id="lessonPrint">พิมพ์ / บันทึก PDF</button></div></section>` : ''}
         <section class="card"><div class="lesson-body">${u.lesson}</div></section>
         ${qs.length ? `<section class="card"><h2>เช็กความเข้าใจ</h2><p class="muted small">ลองตอบจากที่เพิ่งอ่าน ไม่เก็บคะแนน ตอบแล้วเห็นเฉลยและวิธีคิดทันที ถ้าตอบไม่ได้ให้เลื่อนขึ้นไปอ่านส่วนนั้นอีกรอบ</p>
           ${qs.map((q, i) => `<div class="pv-q" id="pv${i}"></div>`).join('')}<p class="center small muted" id="pvScore"></p></section>` : ''}
-        <section class="trial pv-cta"><div><b>อ่านจบแล้ว</b> ${first ? `ไปต่อที่ “${esc(first.title)}” ดูตัวอย่างพร้อมวิธีคิดก่อน หรือเริ่มฝึกเลยก็ได้` : nextU ? 'ไปบทถัดไปได้เลย' : ''}</div>
-          <span class="row">${first && !first.exam ? `<a class="btn" href="#/learn/${cid}/${first.id}" data-read="${cid}/${uid}">ดูตัวอย่าง</a>` : ''}${first ? `<button class="btn primary" data-read="${cid}/${uid}" data-play="${cid}|${first.id}|${first.exam ? 'exam' : 'practice'}">เริ่มฝึก</button>` : `<a class="btn primary" data-read="${cid}/${uid}" href="#/course/${cid}">กลับไปที่คอร์ส</a>`}</span></section>
-      </main>${watermark(rec)}`;
+        ${teacher ? `<section class="trial pv-cta"><div><b>บทเรียนของคอร์สนี้</b> ${c.units.filter((x) => x.lesson).length} บท</div>
+          <span class="row">${prevU && prevU.lesson ? `<a class="btn" href="#/lesson/${cid}/${prevU.id}">← บทก่อนหน้า</a>` : ''}${nextU && nextU.lesson ? `<a class="btn primary" href="#/lesson/${cid}/${nextU.id}">บทถัดไป →</a>` : `<a class="btn primary" href="#/admin/teach">กลับไปหน้าสอน</a>`}</span></section>`
+        : `<section class="trial pv-cta"><div><b>อ่านจบแล้ว</b> ${first ? `ไปต่อที่ “${esc(first.title)}” ดูตัวอย่างพร้อมวิธีคิดก่อน หรือเริ่มฝึกเลยก็ได้` : nextU ? 'ไปบทถัดไปได้เลย' : ''}</div>
+          <span class="row">${first && !first.exam ? `<a class="btn" href="#/learn/${cid}/${first.id}" data-read="${cid}/${uid}">ดูตัวอย่าง</a>` : ''}${first ? `<button class="btn primary" data-read="${cid}/${uid}" data-play="${cid}|${first.id}|${first.exam ? 'exam' : 'practice'}">เริ่มฝึก</button>` : `<a class="btn primary" data-read="${cid}/${uid}" href="#/course/${cid}">กลับไปที่คอร์ส</a>`}</span></section>`}
+      </main>${teacher ? '' : watermark(rec)}`;
     $app.querySelectorAll('.lesson-staff:not([data-done])').forEach((el) => { try { Music.renderStaff(el, JSON.parse(el.dataset.n)); el.dataset.done = '1'; } catch (e) { el.remove(); } });
     qs.forEach((_, i) => pvDraw(i));
-    $app.querySelectorAll('[data-read]').forEach((b) => b.addEventListener('click', () => markRead(rec.code, b.dataset.read)));
+    if (rec) $app.querySelectorAll('[data-read]').forEach((b) => b.addEventListener('click', () => markRead(rec.code, b.dataset.read)));
+    const pr = document.getElementById('lessonPrint'); if (pr) pr.onclick = () => window.print();
   }
   function pageLearn(cid, sid) {
     const rec = requireStudent(); if (!rec) return;
@@ -501,14 +508,16 @@
      สร้างชุดคำถาม
      ========================================================= */
   const v2 = () => !!(Store.isV2 && Store.isV2());
+  // src.tags = หัวข้อใหญ่ · src.subs = หัวข้อย่อยในบท (q.sub) เช่น 'grouping', 'rests'
+  const srcMatch = (src) => (q) => (!src.tags || src.tags.includes(q.tag)) && (!src.subs || src.subs.includes(q.sub));
   function countQuestions(set) {
-    return set.source.reduce((n, src) => n + (src.n ?? (v2() ? Store.bankCount(src.bank, src.tags) : (BANKS[src.bank] || []).filter((q) => !src.tags || src.tags.includes(q.tag)).length)), 0);
+    return set.source.reduce((n, src) => n + (src.n ?? (v2() ? Store.bankCount(src.bank, src.tags) : (BANKS[src.bank] || []).filter(srcMatch(src)).length)), 0);
   }
   function buildQuestions(set) {
     const out = [];
     set.source.forEach((src) => {
       if (src.bank) {
-        const pool = (BANKS[src.bank] || []).filter((q) => !src.tags || src.tags.includes(q.tag));
+        const pool = (BANKS[src.bank] || []).filter(srcMatch(src));
         Music.shuffle(pool).slice(0, src.n ?? pool.length).forEach((q) => out.push({ ...q, part: src.part }));
       } else if (src.gen) {
         const seen = new Set();
@@ -1685,7 +1694,7 @@
       <section class="trial pv-cta"><div><b>ห้องเตรียมสอน</b> แผนการสอนรายบทและแผนรายเทอมของทุกคอร์ส พิมพ์ได้</div><a class="btn primary" href="#/plans">เปิดแผนการสอน</a></section>
       ${COURSES.filter((c) => !c.comingSoon).map((c) => `<details class="card teach-course" style="--c:${c.color}"><summary><b>${esc(c.title)}</b><span class="small muted"> · ${c.units.length} บท</span></summary>
         ${PLANS[c.id] ? `<p class="teach-links"><a href="#/term/${c.id}">แผนรายเทอม →</a></p>` : ''}
-        ${c.units.map((u, i) => `<div class="teach-unit"><p><span class="num" style="background:${c.color}">${i + 1}</span><b>${esc(u.title)}</b>${planOf(c.id, u.id) ? ` <a class="small" href="#/plan/${c.id}/${u.id}">แผนการสอน →</a>` : ''}</p>
+        ${c.units.map((u, i) => `<div class="teach-unit"><p><span class="num" style="background:${c.color}">${i + 1}</span><b>${esc(u.title)}</b>${u.lesson ? ` <a class="small" href="#/lesson/${c.id}/${u.id}">บทเรียน →</a>` : ''}${planOf(c.id, u.id) ? ` <a class="small" href="#/plan/${c.id}/${u.id}">แผนการสอน →</a>` : ''}</p>
           <ul class="sets">${u.sets.map((st) => `<li><div><b>${esc(st.title)}</b></div><div class="set-btns">
             <button class="btn primary" data-teach="class|${c.id}|${st.id}">สอนหน้าห้อง</button>
             <button class="btn" data-teach="sheet|${c.id}|${st.id}">ใบงาน</button></div></li>`).join('')}</ul></div>`).join('')}
