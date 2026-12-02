@@ -148,11 +148,19 @@ const Music = (() => {
     const avail = availPx / S;
     const width = Math.min(avail, Math.max(want, 170));
     const hasText = !!(n.tempo || (n.notes || []).some((x) => x.txt || x.txtAbove || x.grace));
+    // โน้ตที่อยู่สูงหรือต่ำกว่าบรรทัดมาก (เช่น E3 และ C7 ของคลาริเน็ต) ต้องมีพื้นที่เพิ่ม ไม่งั้นหัวโน้ตถูกตัดที่ขอบภาพ · ภาพที่โน้ตอยู่ในระยะปกติได้ขนาดเท่าเดิม
+    const topD = { treble: 38, bass: 26, alto: 32, tenor: 30 }[clef] || 38; // ลำดับโน้ต (dIndex) ของเส้นบนสุดในแต่ละกุญแจ
+    const y0 = hasText ? 30 : 8, baseH = hasText ? 172 : 125;
+    let hiD = null, loD = null, hiTxt = false, loTxt = false;
+    (n.notes || []).forEach((x) => { if (x.bar || x.rest || !x.keys) return; x.keys.forEach((k) => { const d = dIndex(k); if (hiD === null || d > hiD) { hiD = d; hiTxt = !!x.txtAbove; } if (loD === null || d < loD) { loD = d; loTxt = !!x.txt; } }); });
+    const noteY = (d) => y0 + 40 - (d - topD) * 5; // กึ่งกลางหัวโน้ต: เส้นบนสุดอยู่ที่ y0 + 40 และโน้ตห่างกันขั้นละ 5
+    const padTop = hiD === null ? 0 : Math.max(0, Math.ceil((hiTxt ? 28 : 12) - noteY(hiD)));
+    const padBottom = loD === null ? 0 : Math.max(0, Math.ceil(noteY(loD) + (loTxt ? 30 : 12) - baseH));
     const renderer = new VF.Renderer(el, VF.Renderer.Backends.SVG);
-    renderer.resize(width * S, (hasText ? 172 : 125) * S);
+    renderer.resize(width * S, (baseH + padTop + padBottom) * S);
     const c = renderer.getContext();
     c.scale(S, S);
-    const stave = new VF.Stave(4, hasText ? 30 : 8, width - 10);
+    const stave = new VF.Stave(4, y0 + padTop, width - 10);
     if (!noClef) stave.addClef(clef);
     if (n.key) stave.addKeySignature(n.key);
     if (n.time) stave.addTimeSignature(n.time);
