@@ -764,3 +764,97 @@ main.lesson-page .pv-q + .pv-q { margin-top: 26px; padding-top: 22px; border-top
 .lesson-body .play-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
 .lesson-body .lesson-play { font-size: .88rem; padding: 7px 14px; }
 .lesson-body td .lesson-play { padding: 5px 12px; font-size: .82rem; white-space: nowrap; }
+
+/* บทเรียนคลาริเน็ต (3 ธ.ค. 2569): กล่องภาพรวม เชื่อมโยง ทำไม ตัวอย่างทีละขั้น สรุป และแถบแผนที่ความคิด */
+.callout.big { background: linear-gradient(90deg, rgba(30,215,96,.16), rgba(30,215,96,.03)); }
+.callout.link { border-left: 4px solid var(--gold); }
+.callout.why { border-left: 4px solid #a78bfa; }
+.callout.eg { border: 1px solid var(--line-2); background: transparent; }
+.callout.sum { border: 1px solid rgba(30,215,96,.45); background: transparent; }
+.callout.eg ol, .callout.sum ol { margin: 6px 0 0; }
+.callout.eg .eg-ans, .callout.sum .sum-next { margin: 8px 0 0; color: var(--ink); }
+.lesson-body .chain-h { margin: 12px 0 0; font-size: .82rem; color: var(--muted); }
+.lesson-body .chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 14px; font-size: .86rem; }
+.lesson-body .chain span { padding: 4px 10px; border-radius: 999px; background: var(--paper-2); color: var(--ink-2); }
+.lesson-body .chain span.on { background: var(--gold); color: #0b0b0d; font-weight: 700; }
+.lesson-body .chain i { font-style: normal; color: var(--muted); }
+@media print {
+  main.lesson-page .chain span { background: #fff !important; border: 1px solid #bbb; }
+  main.lesson-page .chain span.on { border: 2px solid #111; }
+}
+
+/* ---------- เครื่องมือครู: กลุ่ม การบ้าน ใบงาน สมัครครู (js/teacher-tools.js · 4 ธ.ค. 2569) ---------- */
+.tt-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+.tt-trial { margin: 0 0 18px; }
+.tt-steps ol { margin: 8px 0 0; padding-left: 1.3em; display: grid; gap: 6px; }
+.tt-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-bottom: 16px; }
+.tt-group { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; margin: 0; transition: transform .12s; }
+.tt-group:hover { transform: translateY(-2px); color: var(--ink); }
+.tt-group h3 { margin: 0 0 4px; font-size: 1.08rem; }
+.tt-group p { margin: 0; }
+.tt-group.off { opacity: .6; }
+.tt-code { display: grid; justify-items: end; gap: 2px; }
+.tt-code span { font-size: .72rem; color: var(--muted); }
+.tt-code b { font: 700 1.15rem/1.1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .12em; color: var(--gold); }
+.tt-code.big b { font-size: 1.9rem; }
+.tt-code.big .btn { margin-top: 8px; }
+.tt-old { margin: 8px 0 16px; }
+.tt-old summary, .tt-set summary, .tt-add summary { cursor: pointer; font-weight: 600; }
+.tt-old summary { color: var(--muted); margin-bottom: 12px; }
+.tt-bar { margin-bottom: 10px; }
+.tt-bar h2 { margin: 0; }
+.tt-sum { margin: 0 0 10px; }
+.tt-late { color: var(--low); font-weight: 600; }
+.tt-list { list-style: none; margin: 0; padding: 0; }
+.tt-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.tt-list li:last-child { border-bottom: 0; }
+.tt-set form { margin: 14px 0 6px; }
+.tt-set .row { margin: 10px 0; }
+.tt-picks { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px 14px; max-height: 320px; overflow: auto; margin: 12px 0; }
+.tt-picks .toggle, .tt-unit .toggle { font-weight: 400; color: var(--ink-2); font-size: .92rem; }
+#ttFind { margin-top: 12px; }
+.tt-span { grid-column: 1 / -1; }
+main.tt .row .toggle input, .tt-home .row .toggle input { flex: none; min-width: 0; width: auto; }
+main.tt fieldset .row { gap: 8px 22px; }
+.form-grid .error.tt-span { margin: 0; }
+.tt-units { max-height: 440px; overflow: auto; }
+.tt-unit { display: grid; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.tt-unit:last-child { border-bottom: 0; }
+.tt-unit .tt-uh { color: var(--ink); }
+.tt-unit .toggle:not(.tt-uh) { padding-left: 26px; }
+.tt-preview { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+.tt-preview > p { margin: 0 0 6px; }
+.tt-qs { margin: 8px 0 0; padding-left: 1.6em; display: grid; gap: 10px; max-height: 480px; overflow: auto; }
+.tt-sheets { list-style: none; margin: 0; padding: 0; }
+.tt-sheets li { display: flex; justify-content: space-between; align-items: center; gap: 10px 16px; flex-wrap: wrap; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.tt-sheets li:last-child { border-bottom: 0; }
+.tt-sheets p { margin: 2px 0 0; }
+.tt-home h2 { margin: 0; }
+.tt-home.slim { margin: 0 0 16px; }
+.tt-hw { list-style: none; margin: 4px 0 8px; padding: 0; }
+.tt-hw li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.tt-hw li:last-child { border-bottom: 0; }
+.tt-hw li.done b { color: var(--ink-2); }
+.tt-hw p { margin: 2px 0 6px; }
+.tt-hw .score-pill { margin-left: 0; }
+.tt-note { color: var(--ink-2); }
+.tt-ok { color: var(--good); font-weight: 600; margin: 6px 0; }
+.tt-joinbox summary { cursor: pointer; color: var(--ink-2); font-size: .92rem; }
+.tt-joinbox form { margin-top: 10px; max-width: 420px; }
+.tt-joinbox input:not(:placeholder-shown) { text-transform: uppercase; letter-spacing: .14em; }
+.tt-joinbox .error { margin: 6px 0 0; }
+.tt-joinbox .link { margin-right: 14px; }
+.tt-signup h2 { margin: 2px 0 6px; }
+.tt-signup .form-grid { margin-top: 14px; }
+@media (max-width: 640px) {
+  .tt-code.big { justify-items: start; }
+  .tt-hw li { flex-direction: column; align-items: stretch; }
+  .tt-hw li .btn { width: 100%; }
+  .tt-sheets .set-btns { width: 100%; }
+}
+
+/* ใบงานบนจอมือถือ: ช่องชื่อและคะแนนขึ้นบรรทัดใหม่แทนการล้นขอบขวา (4 ธ.ค. 2569) */
+@media screen and (max-width: 600px) {
+  .sheet-head { flex-wrap: wrap; }
+  .sheet-name { align-items: flex-start; white-space: normal; }
+}

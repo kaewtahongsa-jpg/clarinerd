@@ -248,7 +248,7 @@
     'The speed of the beat, from slow to fast: Largo / Lento (very slow) · Adagio (slow) · Andante (walking pace) · Moderato (moderate) · Allegro (fast) · Vivace (lively) · Presto (very fast).\nrit. / rall. = gradually slower · accel. = gradually faster · a tempo = back to the original speed.\nA metronome mark such as ♩ = 120 means 120 crotchet beats per minute.',
     ['beat', 'dynamics']);
   add(c, 'articulation', 'การบังคับเสียง', 'Articulation', ['สตัคคาโต', 'เลกาโต', 'articulation', 'staccato', 'legato', 'tenuto', 'accent'],
-    'วิธีเล่นโน้ตแต่ละตัว\nStaccato (จุดเหนือหรือใต้หัวโน้ต): สั้น ขาดจากกัน\nLegato: ต่อเนื่อง ลื่นไหล มักเขียนด้วยเส้นสเลอร์\nTenuto (ขีด –): เล่นเต็มค่าโน้ต เน้นเล็กน้อย\nAccent (>): เน้นหนัก\nบนคลาริเน็ต การบังคับเสียงทำด้วยลิ้นแตะลิ้นปี่ ไม่ใช่การหยุดลม',
+    'วิธีเล่นโน้ตแต่ละตัว\nStaccato (จุดเหนือหรือใต้หัวโน้ต): สั้น ขาดจากกัน\nLegato: ต่อเนื่อง ลื่นไหล มักเขียนด้วยเส้นสเลอร์\nTenuto (ขีด –): เล่นเต็มค่าโน้ต เน้นเล็กน้อย\nAccent (>): เน้นหนัก\nบนคลาริเน็ต การบังคับเสียงทำด้วยลิ้นแตะลิ้นคลาริเน็ต ไม่ใช่การหยุดลม',
     'How each note is played.\nStaccato (a dot above or below the notehead): short and detached.\nLegato: smooth and joined, usually shown by a slur.\nTenuto (a line –): held for its full value, slightly stressed.\nAccent (>): strongly stressed.\nOn the clarinet, articulation is made by the tongue touching the reed, not by stopping the air.',
     ['slur', 'dynamics']);
   add(c, 'slur', 'เส้นสเลอร์', 'Slur', ['เส้นสเลอร์', 'สเลอร์', 'เส้นโค้งเชื่อมเสียง', 'slur'],

@@ -146,7 +146,9 @@ const Music = (() => {
     // ขยายโน้ตให้อ่านง่ายบนมือถือ (1.5 เท่า) แต่ถ้าโน้ตเยอะจนล้นจอ ให้ย่อลงพอดีความกว้าง
     const S = want * 1.5 > availPx ? Math.max(0.85, availPx / want) : 1.5;
     const avail = availPx / S;
-    const width = Math.min(avail, Math.max(want, 170));
+    // n._wide = รอบที่ 2 ของท่อนที่ยาวเกินจอจริง (ดูท้ายฟังก์ชัน): วาดเต็มความยาวแล้วเลื่อนดูด้านข้าง แทนการตัดโน้ตทิ้ง
+    const wide = !!n._wide;
+    const width = wide ? Math.max(want, 170) : Math.min(avail, Math.max(want, 170));
     const hasText = !!(n.tempo || (n.notes || []).some((x) => x.txt || x.txtAbove || x.grace));
     // โน้ตที่อยู่สูงหรือต่ำกว่าบรรทัดมาก (เช่น E3 และ C7 ของคลาริเน็ต) ต้องมีพื้นที่เพิ่ม ไม่งั้นหัวโน้ตถูกตัดที่ขอบภาพ · ภาพที่โน้ตอยู่ในระยะปกติได้ขนาดเท่าเดิม
     const topD = { treble: 38, bass: 26, alto: 32, tenor: 30 }[clef] || 38; // ลำดับโน้ต (dIndex) ของเส้นบนสุดในแต่ละกุญแจ
@@ -158,6 +160,15 @@ const Music = (() => {
     const padBottom = loD === null ? 0 : Math.max(0, Math.ceil(noteY(loD) + (loTxt ? 30 : 12) - baseH));
     const renderer = new VF.Renderer(el, VF.Renderer.Backends.SVG);
     renderer.resize(width * S, (baseH + padTop + padBottom) * S);
+    if (el.dataset.wide) { el.style.justifyContent = ''; delete el.dataset.wide; } // วาดซ้ำในกรอบเดิม: คืนค่าเดิมก่อน
+    const hint = el.nextElementSibling && el.nextElementSibling.classList.contains('staff-hint') ? el.nextElementSibling : null;
+    if (wide) { // กรอบ .staff เลื่อนด้านข้างได้อยู่แล้ว (overflow-x: auto) แค่ไม่ให้ย่อภาพ และชิดซ้ายเพื่อให้เลื่อนถึงต้นท่อน
+      el.dataset.wide = '1';
+      el.style.justifyContent = 'flex-start';
+      const svgEl = el.querySelector('svg'); if (svgEl) { svgEl.style.maxWidth = 'none'; svgEl.style.flexShrink = '0'; }
+      // บนมือถือแถบเลื่อนมักซ่อนอยู่ บอกให้รู้ว่ายังมีโน้ตต่อ
+      if (!hint && el.parentNode) { const p = document.createElement('p'); p.className = 'staff-hint'; p.textContent = '← เลื่อนดูโน้ตต่อ →'; p.style.cssText = 'margin:-10px 0 14px;font-size:.8rem;color:var(--muted,#888);text-align:center'; el.after(p); }
+    } else if (hint) hint.remove();
     const c = renderer.getContext();
     c.scale(S, S);
     const stave = new VF.Stave(4, y0 + padTop, width - 10);
@@ -199,6 +210,12 @@ const Music = (() => {
     // beams:[[เริ่ม, จบ]] = กำหนดเส้นคานเอง (ใช้แสดงการจับกลุ่มที่ผิดในโจทย์) · beam:true = จับกลุ่มอัตโนมัติ
     const beams = n.beams ? n.beams.map(([a, b]) => new VF.Beam(notes.slice(a, b + 1), true)) : n.beam ? VF.Beam.generateBeams(notes, bopt) : [];
     VF.Formatter.FormatAndDraw(c, stave, notes);
+    // ตรวจว่าโน้ตตัวท้ายล้นขอบภาพไหม (ท่อนยาวบนจอแคบ) ถ้าล้น วาดใหม่เต็มความยาวแล้วให้เลื่อนดู ภาพที่พอดีอยู่แล้วไม่เปลี่ยน
+    if (!wide) {
+      let right = 0;
+      notes.forEach((sn) => { try { right = Math.max(right, sn.getAbsoluteX() + (sn.getWidth ? sn.getWidth() : 0)); } catch (e) {} });
+      if (right > width - 2) { renderStaff(el, { ...n, minW: Math.ceil(right + 24), _wide: true }); return; }
+    }
     beams.forEach((b) => b.setContext(c).draw());
     tuplets.forEach((t) => t.setContext(c).draw());
     (n.ties || []).forEach(([a, b]) => new VF.StaveTie({ first_note: notes[a], last_note: notes[b], first_indices: [0], last_indices: [0] }).setContext(c).draw());

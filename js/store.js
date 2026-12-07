@@ -22,7 +22,7 @@ window.Store = (() => {
     return c;
   }
 
-  function codes() {
+  function rawCodes() {
     let list = read(K.codes, null);
     if (!list) {
       list = [{ code: 'DEMO-2026', name: 'นักเรียนทดลอง', courses: ['tpat22', 'abrsm', 'uni'], expires: addDays(365), active: true, note: 'รหัสตัวอย่าง', created: today() }];
@@ -30,6 +30,9 @@ window.Store = (() => {
     }
     return list;
   }
+  // รหัสที่ซื้อผ่านเว็บมี '*' ใน courses = เข้าได้ทุกคอร์ส รวมคอร์สที่เพิ่มทีหลัง → แตกเป็นรายชื่อคอร์สทั้งหมดตอนอ่าน
+  const openAll = (c) => ((c.courses || []).includes('*') ? { ...c, courses: [...new Set([...c.courses.filter((x) => x !== '*'), ...(window.COURSES || []).map((x) => x.id)])] } : c);
+  const codes = () => rawCodes().map(openAll);
   const saveCodes = (list) => write(K.codes, list);
   const findCode = (code) => codes().find((c) => c.code.toUpperCase() === String(code).trim().toUpperCase());
 
@@ -43,18 +46,18 @@ window.Store = (() => {
   }
 
   function createCode({ name, courses, expires, note }) {
-    const list = codes();
+    const list = rawCodes();
     const rec = { code: newCode(), name, courses, expires: expires || null, active: true, note: note || '', created: today() };
     list.unshift(rec);
     saveCodes(list);
     return rec;
   }
   function updateCode(code, patch) {
-    const list = codes();
+    const list = rawCodes();
     const i = list.findIndex((c) => c.code === code);
     if (i >= 0) { list[i] = { ...list[i], ...patch }; saveCodes(list); }
   }
-  function deleteCode(code) { saveCodes(codes().filter((c) => c.code !== code)); }
+  function deleteCode(code) { saveCodes(rawCodes().filter((c) => c.code !== code)); }
 
   const attempts = () => read(K.attempts, []);
   function addAttempt(a) {
@@ -114,7 +117,50 @@ window.Store = (() => {
     if (!Array.isArray(d.codes) || !Array.isArray(d.attempts)) throw new Error('ไฟล์ไม่ถูกต้อง');
     write(K.codes, d.codes); write(K.attempts, d.attempts);
   }
-  function resetAll() { [K.codes, K.attempts, K.session, K.questions].forEach((k) => localStorage.removeItem(k)); }
+  function resetAll() { [K.codes, K.attempts, K.session, K.questions, SIM].forEach((k) => localStorage.removeItem(k)); }
+
+  /* ---- จำลองการจ่ายเงิน: ใช้ดูหน้าจอและทดสอบขั้นตอนในเครื่องต้นฉบับ (localhost) เท่านั้น ไม่มีเงินจริง ----
+     กติกาเดียวกับ supabase/payments.sql: สมัครใหม่ = รหัสใหม่ 30 วัน · ต่ออายุ = ต่อจากวันหมดอายุเดิม (ถ้าหมดแล้วนับจากวันนี้) */
+  const SIM = 'cn_sim_orders', SIM_PRICE = 9000, SIM_DAYS = 30;
+  const LOCALHOST = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const payEnabled = LOCALHOST && ((window.CLARINERD_CONFIG || {}).payments === true || /[?&]pay=1/.test(location.search));
+  const simOrders = () => read(SIM, []);
+  const cleanName = (t) => String(t || '').replace(/[<>&"'`\\\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  async function payStart({ kind, name, code, teacher, courses }) {
+    if (!LOCALHOST) return { ok: false, reason: 'not_configured' };
+    let nm = cleanName(name), renew = null;
+    if (kind === 'renew') {
+      const c = rawCodes().find((x) => x.code.toUpperCase() === String(code || '').trim().toUpperCase());
+      if (!c) return { ok: false, reason: 'no_code' };
+      if (!c.active) return { ok: false, reason: 'inactive' };
+      if (!c.expires) return { ok: false, reason: 'no_expiry' };
+      nm = c.name; renew = c.code;
+    } else if (!nm) return { ok: false, reason: 'name' };
+    const o = { id: crypto.randomUUID(), kind: kind === 'renew' ? 'renew' : 'new', status: 'pending', name: nm, renew_code: renew, teacher: cleanName(teacher),
+      courses: (courses || []).filter((x) => /^[a-z0-9_-]{1,24}$/.test(x)), amount: SIM_PRICE, days: SIM_DAYS, email: null, code: null, expires: null, livemode: false, created_at: new Date().toISOString(), paid_at: null };
+    write(SIM, [o, ...simOrders()]);
+    return { ok: true, order: o.id, url: '#/pay-sim/' + o.id, kind: o.kind, name: o.name, amount: o.amount, days: o.days, test: true };
+  }
+  async function payCheck(order) {
+    const o = simOrders().find((x) => x.id === order);
+    if (!o) return { ok: true, status: 'none' };
+    const paid = o.status === 'paid';
+    return { ok: true, status: o.status, kind: o.kind, name: o.name, code: paid ? o.code : null, expires: paid ? o.expires : null };
+  }
+  /** หน้าจำลองกด "จ่ายสำเร็จ" หรือ "หมดเวลา" → ทำงานแทน Stripe และฟังก์ชัน pay_fulfil */
+  async function paySimulate(order, how) {
+    const list = simOrders(), o = list.find((x) => x.id === order);
+    if (!o || o.status !== 'pending') return;
+    if (how === 'expire') { o.status = 'expired'; write(SIM, list); return; }
+    const all = [...new Set(['*', ...o.courses])], cs = rawCodes(), td = today();
+    const plus = (from) => { const d = new Date(from + 'T12:00:00'); d.setDate(d.getDate() + o.days); return d.toISOString().slice(0, 10); };
+    let c = o.kind === 'renew' ? cs.find((x) => x.code === o.renew_code) : null;
+    if (c) { c.expires = c.expires ? plus(c.expires > td ? c.expires : td) : null; c.courses = [...new Set([...c.courses, ...all])]; }
+    else { c = { code: newCode(), name: o.name, courses: all, expires: plus(td), active: true, note: 'จ่ายผ่านเว็บ (จำลอง)' + (o.teacher ? ' · ครู: ' + o.teacher : ''), created: td }; cs.unshift(c); }
+    saveCodes(cs);
+    Object.assign(o, { status: 'paid', code: c.code, expires: c.expires, name: c.name, email: 'test@example.com', paid_at: new Date().toISOString() });
+    write(SIM, list);
+  }
 
   /* ---- ส่วนที่ทำให้ใช้แทนกันได้กับ store-remote.js (เวอร์ชันออนไลน์) ---- */
   const remote = false, canUpload = false;
@@ -124,5 +170,6 @@ window.Store = (() => {
   async function logout() { setSession(null); }
 
   async function loadCourseAdmin() { return true; }
-  return { loadCourseAdmin, board, setBoardProfile, remote, canUpload, prepare, login, adminLogin, logout, today, addDays, codes, findCode, checkCode, createCode, updateCode, deleteCode, attempts, addAttempt, attemptById, attemptsFor, session, setSession, adminPw, setAdminPw, exportAll, importAll, resetAll, askQuestion, myQuestions, markAnswersSeen, adminQuestions, answerQuestion, deleteQuestion };
+  return { loadCourseAdmin, board, setBoardProfile, remote, canUpload, prepare, login, adminLogin, logout, today, addDays, codes, findCode, checkCode, createCode, updateCode, deleteCode, attempts, addAttempt, attemptById, attemptsFor, session, setSession, adminPw, setAdminPw, exportAll, importAll, resetAll, askQuestion, myQuestions, markAnswersSeen, adminQuestions, answerQuestion, deleteQuestion,
+    payEnabled, payStart, payCheck, paySimulate, orders: simOrders };
 })();

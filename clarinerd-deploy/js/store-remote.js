@@ -6,7 +6,8 @@
 (() => {
   const cfg = window.CLARINERD_CONFIG || {};
   if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) return; // ยังไม่ได้ตั้งค่า → ใช้ store.js (ออฟไลน์)
-  if (/[?&]offline=1/.test(location.search)) return; // ดูตัวอย่างแบบออฟไลน์ (ใช้เนื้อหาในเครื่อง)
+  // ดูตัวอย่างแบบออฟไลน์ (ใช้เนื้อหาในเครื่อง) ได้เฉพาะเครื่องต้นฉบับ · เว็บจริงใส่ ?offline=1 แล้วยังเป็นโหมดออนไลน์ (กันการเข้าหน้าครูออฟไลน์แล้วออกรหัสเรียนฟรีเอง)
+  if (/[?&]offline=1/.test(location.search) && (location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname))) return;
   if (!window.supabase) { document.getElementById('app').innerHTML = '<p style="padding:24px">โหลดระบบไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่</p>'; return; }
 
   const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
@@ -21,14 +22,19 @@
     ? { courses: JSON.parse(JSON.stringify(window.COURSES)), banks: window.BANKS } : null;
   window.BANKS = window.BANKS || {};
 
-  const C = { adminCourses: new Set(), booted: false, rec: null, reason: '', attempts: [], codes: [], allAttempts: [], loadedCourses: new Set(), isAdmin: false, myQ: [], adminQ: [], qReady: true, bankIndex: {}, role: 'owner', staff: null, invites: [], usage: [] };
+  const C = { adminCourses: new Set(), booted: false, rec: null, reason: '', attempts: [], codes: [], allAttempts: [], loadedCourses: new Set(), isAdmin: false, myQ: [], adminQ: [], qReady: true, bankIndex: {}, role: 'owner', staff: null, invites: [], usage: [], orders: null };
+
+  // จ่ายเงินออนไลน์: เปิดด้วย payments: true ใน config.js (ในเครื่องต้นฉบับลองได้ด้วย ?pay=1)
+  const PAY_ON = cfg.payments === true || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]pay=1/.test(location.search));
+  // รหัสที่ซื้อผ่านเว็บมี '*' ใน courses = เข้าได้ทุกคอร์ส รวมคอร์สที่เพิ่มทีหลัง → แตกเป็นรายชื่อคอร์สทั้งหมดตอนอ่าน
+  const openAll = (list) => { const l = list || []; return l.includes('*') ? [...new Set([...l.filter((x) => x !== '*'), ...(window.COURSES || []).map((c) => c.id)])] : l; };
 
   const session = () => { try { return JSON.parse(localStorage.getItem(SKEY)); } catch (e) { return null; } };
   const setSession = (s) => { try { s ? localStorage.setItem(SKEY, JSON.stringify(s)) : localStorage.removeItem(SKEY); } catch (e) {} };
 
   const rowToAttempt = (r) => ({ id: r.id, code: r.code, name: r.name, courseId: r.course_id, setId: r.set_id, setTitle: r.set_title, mode: r.mode, score: r.score, total: r.total, durSec: r.dur_sec, items: r.items || [], date: r.created_at });
   const rowToQ = (r) => ({ id: r.id, code: r.code, name: r.name, courseId: r.course_id, setId: r.set_id, qId: r.q_id, snapshot: r.snapshot || {}, message: r.message, answer: r.answer, answeredAt: r.answered_at, seen: r.seen, date: r.created_at });
-  const rowToCode = (r) => ({ nick: r.nick || '', teacherId: r.teacher_id || null, code: r.code, name: r.name, courses: r.courses || [], expires: r.expires, active: r.active, note: r.note || '', created: (r.created_at || '').slice(0, 10) });
+  const rowToCode = (r) => ({ nick: r.nick || '', teacherId: r.teacher_id || null, code: r.code, name: r.name, courses: openAll(r.courses), expires: r.expires, active: r.active, note: r.note || '', created: (r.created_at || '').slice(0, 10) });
   const fail = (error, what) => { if (error) { console.error(what, error); throw new Error(what + ': ' + (error.message || error)); } };
 
   async function rpc(fn, args) { const { data, error } = await sb.rpc(fn, args); fail(error, fn); return data; }
@@ -48,7 +54,7 @@
     if (!C.rec || C.rec.code !== s.code || force) {
       const r = await rpc('student_login', { p_code: s.code });
       if (!r.ok) { C.rec = null; C.reason = r.reason; return; }
-      C.rec = r.rec; C.reason = '';
+      C.rec = { ...r.rec, courses: openAll(r.rec.courses) }; C.reason = '';
     }
     C.attempts = (await rpc('my_attempts', { p_code: C.rec.code })).map(rowToAttempt);
   }
@@ -120,6 +126,12 @@
     }
     C.codes = codes.data.map(rowToCode);
     C.allAttempts = att.data.map(rowToAttempt);
+    // รายการรับเงินออนไลน์ (เจ้าของเท่านั้น · ตารางมีเมื่อรัน supabase/payments.sql แล้ว)
+    C.orders = null;
+    if (PAY_ON && C.role === 'owner') {
+      const od = await sb.from('pay_orders').select('id,kind,status,name,renew_code,teacher,amount,email,code,expires,livemode,created_at,paid_at').order('created_at', { ascending: false }).limit(500);
+      if (!od.error) C.orders = od.data;
+    }
   }
 
   /** เรียกก่อน render ทุกหน้า */
@@ -143,10 +155,10 @@
   async function login(code) {
     const r = await rpc('student_login', { p_code: code });
     if (!r.ok) return r;
-    C.rec = r.rec; C.reason = '';
+    C.rec = { ...r.rec, courses: openAll(r.rec.courses) }; C.reason = '';
     setSession({ type: 'student', code: r.rec.code });
     C.attempts = (await rpc('my_attempts', { p_code: r.rec.code })).map(rowToAttempt);
-    return r;
+    return { ...r, rec: C.rec };
   }
   function checkCode(code) {
     if (C.rec && C.rec.code.toUpperCase() === String(code).trim().toUpperCase()) return { ok: true, rec: C.rec };
@@ -267,10 +279,27 @@
     const a = (C.staff || []).find((x) => x.user_id === userId); if (a) a.paid_until = date || null;
   }
 
+  /* ---------- จ่ายเงินออนไลน์: Edge Function "pay" (ดู docs/payments-setup.md) ----------
+     หน้าเว็บทำได้แค่ขอเปิดรายการและถามสถานะ ราคาและการออกรหัสตัดสินที่เซิร์ฟเวอร์ทั้งหมด */
+  async function payCall(body) {
+    const r = await fetch(cfg.supabaseUrl.replace(/\/+$/, '') + '/functions/v1/pay', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: cfg.supabaseAnonKey, Authorization: 'Bearer ' + cfg.supabaseAnonKey },
+      body: JSON.stringify(body),
+    });
+    let d = null;
+    try { d = await r.json(); } catch (e) { d = null; }
+    if (!d || typeof d.ok !== 'boolean') throw new Error('pay ' + r.status);
+    return d;
+  }
+  const payStart = (o) => payCall({ action: 'create', kind: o.kind, name: o.name, code: o.code, teacher: o.teacher, courses: o.courses, ret: location.origin + location.pathname });
+  const payCheck = (order) => payCall({ action: 'check', order });
+
   function exportAll() { return JSON.stringify({ codes: C.codes, attempts: C.allAttempts, exported: new Date().toISOString() }, null, 1); }
 
   window.Store = {
     remote: true,
+    _sb: sb, // ให้ js/teacher-tools.js ใช้การเชื่อมต่อเดียวกัน (กลุ่ม การบ้าน ใบงาน)
     canUpload: !!LOCAL,
     prepare, login, adminLogin, logout, uploadContent, setAdminPw, exportAll,
     today, addDays, session, setSession, checkCode,
@@ -291,5 +320,7 @@
     staff: () => C.staff,
     invites: () => C.invites,
     usage: () => C.usage,
+    payEnabled: PAY_ON, payStart, payCheck,
+    orders: () => C.orders,
   };
 })();
