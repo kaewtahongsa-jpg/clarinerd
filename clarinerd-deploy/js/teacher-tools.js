@@ -58,7 +58,7 @@
 
   const gRow = (r) => ({ id: r.id, name: r.name, join: r.join_code, archived: !!r.archived, created: r.created_at });
   const mRow = (r) => ({ group: r.group_id, code: r.code, joined: r.joined_at });
-  const aRow = (r) => ({ id: r.id, group: r.group_id, course: r.course_id, set: r.set_id, title: r.set_title, sheet: r.sheet_id || null, mode: r.mode || 'practice', pass: r.pass_pct ?? 80, due: r.due || null, note: r.note || '', created: r.created_at, archived: !!r.archived, groupName: r.group_name || '', teacher: r.teacher_name || '' });
+  const aRow = (r) => ({ id: r.id, group: r.group_id, course: r.course_id, set: r.set_id, title: r.set_title, sheet: r.sheet_id || null, mode: r.mode || 'practice', pass: r.pass_pct ?? 80, due: r.due || null, time: r.time_min || null, note: r.note || '', created: r.created_at, archived: !!r.archived, groupName: r.group_name || '', teacher: r.teacher_name || '' });
   const sRow = (r) => ({ id: r.id, title: r.title, course: r.course_id, sets: r.sets || [], items: r.items || null, n: r.n ?? (r.items || []).length, created: r.created_at });
   const SHEET_COLS = 'id,title,course_id,sets,n,created_at';
 
@@ -123,7 +123,7 @@
     },
     async createAssignment(a) { // { id, group, course, set, title, sheet, mode, pass, due, note }
       if (!remote()) { const all = LS.get(K.assign), x = { ...a, archived: false, created: new Date().toISOString() }; all.unshift(x); LS.set(K.assign, all); return x; }
-      const { data, error } = await sb().from('assignments').insert({ id: a.id, group_id: a.group, course_id: a.course, set_id: a.set, set_title: a.title, sheet_id: a.sheet || null, mode: a.mode, pass_pct: a.pass, due: a.due, note: a.note || '' }).select().single(); chk(error);
+      const { data, error } = await sb().from('assignments').insert({ id: a.id, group_id: a.group, course_id: a.course, set_id: a.set, set_title: a.title, sheet_id: a.sheet || null, mode: a.mode, pass_pct: a.pass, due: a.due, note: a.note || '', time_min: a.time || null }).select().single(); chk(error);
       return aRow(data);
     },
     async updateAssignment(id, patch) { // { due?, pass?, note?, archived? }
@@ -162,13 +162,13 @@
     },
 
     /* ---------- ครู: คะแนนของนักเรียนในกลุ่ม (ออนไลน์ดึงตรง ไม่พึ่งรายการที่โหลดไว้ซึ่งจำกัดจำนวน) ---------- */
-    async attemptsOf(codes, sinceISO) {
+    async attemptsOf(codes, sinceISO, withItems) { // withItems = เอาคำตอบรายข้อมาด้วย (ใช้หาหัวข้อที่อ่อน)
       if (!codes.length) return [];
       const since = ms(sinceISO || '2000-01-01');
       if (!remote()) return window.Store.attempts().filter((a) => codes.includes(a.code) && ms(a.date) >= since);
-      const { data, error } = await sb().from('attempts').select('id,code,course_id,set_id,set_title,mode,score,total,created_at')
+      const { data, error } = await sb().from('attempts').select('id,code,course_id,set_id,set_title,mode,score,total,created_at' + (withItems ? ',items' : ''))
         .in('code', codes).gte('created_at', new Date(since).toISOString()).order('created_at').limit(10000); chk(error);
-      return data.map((r) => ({ id: r.id, code: r.code, courseId: r.course_id, setId: r.set_id, setTitle: r.set_title, mode: r.mode, score: r.score, total: r.total, date: r.created_at }));
+      return data.map((r) => ({ id: r.id, code: r.code, courseId: r.course_id, setId: r.set_id, setTitle: r.set_title, mode: r.mode, score: r.score, total: r.total, date: r.created_at, items: r.items || [] }));
     },
     async account() {
       if (!remote()) return { role: 'owner', name: '', paidUntil: null };
@@ -214,10 +214,10 @@
       if (!remote()) {
         const a = LS.get(K.assign).find((x) => x.id === id), s = a && a.sheet && LS.get(K.sheets).find((x) => x.id === a.sheet);
         const inGroup = a && LS.get(K.members).some((m) => m.group === a.group && m.code === code);
-        return s && inGroup ? { title: a.title, course: a.course, mode: a.mode, items: s.items } : null;
+        return s && inGroup ? { title: a.title, course: a.course, mode: a.mode, time: a.time || null, items: s.items } : null;
       }
       const { data, error } = await sb().rpc('assignment_sheet', { p_code: code, p_id: id });
-      return error || !data ? null : { title: data.title, course: data.course_id, mode: data.mode, items: data.items || [] };
+      return error || !data ? null : { title: data.title, course: data.course_id, mode: data.mode, time: data.time_min || null, items: data.items || [] };
     },
 
     /* ---------- สมัครครูทดลองใช้ ---------- */
@@ -374,7 +374,7 @@
       const mem = await TT.members([id]);
       const hws = as.filter((a) => a.group === id && !a.archived);
       const since30 = Date.now() - 30 * 864e5, from = Math.min(since30, ...hws.map((a) => ms(a.created)));
-      const [att, inv] = await Promise.all([TT.attemptsOf(mem.map((m) => m.code), new Date(from).toISOString()), inviteText(g)]);
+      const [att, inv] = await Promise.all([TT.attemptsOf(mem.map((m) => m.code), new Date(from).toISOString(), true), inviteText(g)]);
       if (!alive()) return;
       const codes = window.Store.codes(), byCode = Object.fromEntries(codes.map((c) => [c.code, c]));
       const rows = mem.map((m) => {
@@ -386,6 +386,16 @@
       const inGroup = new Set(mem.map((m) => m.code)), today = todayKey();
       const addable = codes.filter((c) => !inGroup.has(c.code) && c.active !== false && (!c.expires || c.expires >= today)).sort((a, b) => a.name.localeCompare(b.name, 'th'));
       const dash = '<span class="muted">—</span>';
+      // หัวข้อที่กลุ่มยังอ่อน: รวมคำตอบรายข้อ 30 วันล่าสุด เอาหัวข้อที่ตอบมาแล้วอย่างน้อย 5 ข้อ และถูกไม่ถึง 80%
+      const tagStat = {};
+      rows.forEach((r) => r.mine.filter((a) => ms(a.date) >= since30).forEach((a) => (a.items || []).forEach((x) => {
+        if (!x || !x.tag) return;
+        const k = a.courseId + '|' + x.tag;
+        const t = (tagStat[k] = tagStat[k] || { course: a.courseId, tag: x.tag, n: 0, ok: 0, who: new Set(), wrong: new Set() });
+        t.n++; t.who.add(r.code); if (x.ok) t.ok++; else t.wrong.add(r.code);
+      })));
+      const weak = Object.values(tagStat).filter((t) => t.n >= 5 && t.ok / t.n < 0.8).sort((a, b) => a.ok / a.n - b.ok / b.n).slice(0, 6);
+      const hasItems = Object.keys(tagStat).length > 0;
       view('groups', `<a class="back" href="#/admin/groups">← กลุ่มทั้งหมด</a>
         <div class="page-head tt-head"><div><p class="eyebrow">กลุ่ม${g.archived ? ' · เก็บแล้ว' : ''}</p><h1>${esc(g.name)}</h1><p class="muted">นักเรียน ${rows.length} คน · การบ้านที่ยังเปิด ${hws.length} งาน</p></div>
           <div class="tt-code big"><span>รหัสกลุ่ม</span><b>${esc(g.join)}</b><button class="btn primary" id="ttInv">คัดลอกข้อความชวนนักเรียน</button></div></div>
@@ -396,6 +406,10 @@
               <td class="small">${r.last ? thDay(r.last) : 'ยังไม่เคยทำ'}</td><td class="actions"><button class="link danger" data-tt="rm" data-g="${g.id}" data-code="${esc(r.code)}" data-name="${esc(r.name)}">เอาออก</button></td></tr>`).join('')}
           </tbody></table></div>` : `<p class="muted">ยังไม่มีนักเรียน ส่งรหัสกลุ่ม <b>${esc(g.join)}</b> ให้นักเรียนใส่ที่หน้าห้องเรียนของตัวเอง${addable.length ? ' หรือเพิ่มจากรายชื่อด้านล่าง' : ''}</p>`}
         </section>
+        ${hasItems ? `<section class="card"><h2>หัวข้อที่กลุ่มยังอ่อน</h2><p class="small muted">จากคำตอบของนักเรียนในกลุ่ม 30 วันล่าสุด นับเฉพาะหัวข้อที่ตอบมาแล้วอย่างน้อย 5 ข้อ</p>
+          ${weak.length ? `<ul class="tt-list tt-weak">${weak.map((t) => `<li><div><b>${esc(t.tag)}</b><span class="small muted"> · ${esc(courseShort(t.course))} · ผิด ${t.wrong.size} จาก ${t.who.size} คน</span></div>
+            <span class="score-pill ${cls(pct(t.ok, t.n))}">ถูก ${pct(t.ok, t.n)}%</span><button class="btn" data-tt="weak-sheet" data-course="${esc(t.course)}" data-tag="${esc(t.tag)}">ทำใบงานฝึกเรื่องนี้</button></li>`).join('')}</ul>`
+          : '<p class="muted">ทุกหัวข้อที่ทำมาถูกเกิน 80% แล้ว</p>'}</section>` : ''}
         ${hws.length ? `<section class="card"><h2>การบ้านของกลุ่มนี้</h2><ul class="tt-list">${hws.map((a) => { const ok = rows.filter((r) => hwStatus(a, r.mine).passed).length;
           return `<li><a href="#/admin/homework/${a.id}"><b>${esc(a.title)}</b></a><span class="small muted">${esc(courseShort(a.course))} · ส่ง ${thDate(a.due)}</span><span class="score-pill ${cls(pct(ok, rows.length))}">ผ่าน ${ok}/${rows.length}</span></li>`; }).join('')}</ul></section>` : ''}
         ${addable.length && !g.archived ? `<details class="card tt-add"><summary>เพิ่มนักเรียนที่มีรหัสอยู่แล้ว (${addable.length} คน)</summary>
@@ -471,6 +485,7 @@
       const hasSheet = sheets.some((s) => s.id === o.s);
       const f = HWF && HWF.at === location.hash ? HWF : (HWF = { at: location.hash, kind: hasSheet ? 'sheet' : 'set', group: live.some((g) => g.id === o.g) ? o.g : live[0].id,
         course: cs[0].id, set: setsOf(cs[0])[0].id, sheet: hasSheet ? o.s : (sheets[0] || {}).id || '', mode: 'practice', due: addDaysKey(7), pass: 80, note: '' });
+      const defTime = () => { const s = sheets.find((x) => x.id === f.sheet); return Math.max(5, Math.ceil(((s && s.n) || 10) * 1.2)); };
       const draw = () => {
         const c = courseOf(f.course) || cs[0];
         if (!setsOf(c).some((s) => s.id === f.set)) f.set = setsOf(c)[0].id;
@@ -485,7 +500,8 @@
             ${f.kind === 'set' ? `<label>คอร์ส<select id="fC">${cs.map((x) => `<option value="${x.id}" ${x.id === c.id ? 'selected' : ''}>${esc(x.short || x.title)}</option>`).join('')}</select></label>
               <label>ชุดฝึก<select id="fS">${c.units.map((u) => (u.sets.length ? `<optgroup label="${esc(u.title)}">${u.sets.map((s) => `<option value="${s.id}" ${s.id === f.set ? 'selected' : ''}>${esc(s.title)}${s.exam ? ' (โหมดสอบ)' : ''}</option>`).join('')}</optgroup>` : '')).join('')}</select></label>`
             : `<label>ใบงาน<select id="fW">${sheets.map((s) => `<option value="${s.id}" ${s.id === f.sheet ? 'selected' : ''}>${esc(s.title)} · ${s.n} ข้อ</option>`).join('')}</select></label>
-              <label>วิธีทำ<select id="fM"><option value="practice" ${f.mode === 'practice' ? 'selected' : ''}>ฝึก: เห็นเฉลยทีละข้อ ทำซ้ำได้</option><option value="exam" ${f.mode === 'exam' ? 'selected' : ''}>สอบ: จับเวลา เห็นเฉลยตอนส่ง</option></select></label>`}
+              <label>วิธีทำ<select id="fM"><option value="practice" ${f.mode === 'practice' ? 'selected' : ''}>ฝึก: เห็นเฉลยทีละข้อ ทำซ้ำได้</option><option value="exam" ${f.mode === 'exam' ? 'selected' : ''}>สอบ: จับเวลา เห็นเฉลยตอนส่ง</option></select></label>
+              ${f.mode === 'exam' ? `<label>เวลาสอบ (นาที)<input type="number" id="fT" min="1" max="300" value="${f.time || defTime()}"></label>` : ''}`}
             <label>กำหนดส่ง<input type="date" id="fD" value="${f.due}" min="${todayKey()}" required></label>
             <label>ต้องได้อย่างน้อย<select id="fP">${PASS.map((p) => `<option value="${p}" ${p === +f.pass ? 'selected' : ''}>${p}%</option>`).join('')}</select></label>
             <label class="tt-span">ข้อความถึงนักเรียน (ไม่ใส่ก็ได้)<input id="fN" maxlength="200" value="${esc(f.note)}" placeholder="เช่น ทำก่อนเรียนคาบหน้า ทำซ้ำได้จนผ่าน"></label>
@@ -496,9 +512,12 @@
           f.group = $('fG').value; f.due = $('fD').value; f.pass = +$('fP').value; f.note = $('fN').value.trim();
           if ($('fC')) { f.course = $('fC').value; f.set = $('fS').value; }
           if ($('fW')) { f.sheet = $('fW').value; f.mode = $('fM').value; }
+          if ($('fT')) f.time = Math.min(300, Math.max(1, +$('fT').value || defTime()));
         };
         X().$app.querySelectorAll('input[name=fK]').forEach((r) => { r.onchange = () => { read(); f.kind = r.value; draw(); }; });
         const fc = $('fC'); if (fc) fc.onchange = () => { read(); f.set = setsOf(courseOf(f.course))[0].id; draw(); };
+        const fm = $('fM'); if (fm) fm.onchange = () => { read(); f.time = null; draw(); };
+        const fw = $('fW'); if (fw) fw.onchange = () => { read(); f.time = null; draw(); };
         $('hwF').onsubmit = async (e) => {
           e.preventDefault(); read();
           const err = $('fErr'), b = e.target.querySelector('button');
@@ -509,7 +528,7 @@
             Object.assign(a, { course: cc.id, set: s.id, title: s.title, sheet: null, mode: s.exam ? 'exam' : 'practice' });
           } else {
             const s = sheets.find((x) => x.id === f.sheet); if (!s) { err.textContent = 'เลือกใบงาน'; return; }
-            Object.assign(a, { course: s.course, set: 'hw:' + id, title: s.title, sheet: s.id, mode: f.mode });
+            Object.assign(a, { course: s.course, set: 'hw:' + id, title: s.title, sheet: s.id, mode: f.mode, time: f.mode === 'exam' ? (f.time || defTime()) : null });
           }
           b.disabled = true;
           try { await TT.createAssignment(a); HWF = null; X().go('#/admin/homework/' + id); }
@@ -541,7 +560,7 @@
       const dash = '<span class="muted">—</span>';
       view('homework', `<a class="back" href="#/admin/homework">← การบ้านทั้งหมด</a>
         <div class="page-head"><p class="eyebrow">การบ้าน · ${esc(g.name)}${a.archived ? ' · เก็บแล้ว' : ''}</p><h1>${esc(a.title)}</h1>
-          <p class="muted">${esc(courseShort(a.course))}${a.sheet ? ' · ใบงาน' : ''} · ${a.mode === 'exam' ? 'โหมดสอบ' : 'โหมดฝึก'} · ต้องได้ ${a.pass}% · ส่งภายใน ${thDate(a.due)} · สั่งเมื่อ ${thDay(a.created)}</p>${a.note ? `<p>${esc(a.note)}</p>` : ''}</div>
+          <p class="muted">${esc(courseShort(a.course))}${a.sheet ? ' · ใบงาน' : ''} · ${a.mode === 'exam' ? 'โหมดสอบ' + (a.time ? ` ${a.time} นาที` : '') : 'โหมดฝึก'} · ต้องได้ ${a.pass}% · ส่งภายใน ${thDate(a.due)} · สั่งเมื่อ ${thDay(a.created)}</p>${a.note ? `<p>${esc(a.note)}</p>` : ''}</div>
         <section class="card"><div class="row between tt-bar"><h2>ผ่านแล้ว ${nOk + nLate} / ${rows.length} คน</h2>
           <span class="row"><button class="btn primary" id="hwCopy">คัดลอกข้อความสั่งงาน</button>${behind.length ? '<button class="btn" id="hwRemind">คัดลอกข้อความตามคนที่ยังไม่ผ่าน</button>' : ''}</span></div>
           <p class="small muted tt-sum">ผ่านทันเวลา ${nOk} · ผ่านแต่ส่งช้า ${nLate} · ทำแล้วยังไม่ถึงเกณฑ์ ${nTry} · ยังไม่ทำ ${nNone}</p>
@@ -581,13 +600,13 @@
     if (!chosen.length) throw new Error('เลือกหัวข้ออย่างน้อย 1 ชุด');
     let ok = false; try { ok = await window.Store.loadCourseAdmin(c.id); } catch (e) { ok = false; }
     if (!ok) throw new Error('บัญชีนี้ยังเปิดคลังข้อสอบของคอร์สนี้ไม่ได้');
-    const pools = chosen.map((s) => X().buildQuestions(s).map(raw)), seen = new Set(), out = [];
+    const pools = chosen.map((s) => X().buildQuestions(s).map(raw).filter((q) => !B.focus || q.tag === B.focus)), seen = new Set(), out = [];
     while (out.length < B.n && pools.some((p) => p.length)) {
       for (const p of pools) {
         while (p.length && out.length < B.n) { const q = p.shift(), k = qk(q); if (!seen.has(k)) { seen.add(k); out.push(q); break; } }
       }
     }
-    if (!out.length) throw new Error('หัวข้อที่เลือกยังไม่มีโจทย์');
+    if (!out.length) throw new Error(B.focus ? `ชุดที่เลือกไม่มีข้อเรื่อง “${B.focus}” ลองเลือกชุดอื่นเพิ่ม` : 'หัวข้อที่เลือกยังไม่มีโจทย์');
     B.genSets = chosen.map((s) => s.id);
     return shuffle(out);
   }
@@ -604,6 +623,7 @@
     view('teach', `<a class="back" href="#/admin/teach">← สอน</a>
       <div class="page-head"><h1>ใบงานและแบบทดสอบ</h1><p class="muted">เลือกหัวข้อได้หลายชุดในคอร์สเดียวกัน กำหนดจำนวนข้อ แล้วบันทึกไว้ใช้ซ้ำ จะพิมพ์แจก ฉายหน้าห้อง หรือสั่งเป็นการบ้านให้ทำออนไลน์ก็ได้</p></div>
       <section class="card"><h2>สร้างชุดใหม่</h2>
+        ${B.focus ? `<p class="tt-focus">สุ่มเฉพาะข้อเรื่อง <b>${esc(B.focus)}</b> จากชุดที่เลือกไว้ให้ <button class="link" id="bNoFocus">เอาทุกเรื่องในชุดที่เลือก</button></p>` : ''}
         <div class="form-grid">
           <label>คอร์ส<select id="bC">${cs.map((x) => `<option value="${x.id}" ${x.id === c.id ? 'selected' : ''}>${esc(x.short || x.title)}</option>`).join('')}</select></label>
           <label>จำนวนข้อ<select id="bN">${[5, 10, 15, 20, 25, 30, 40, 50].map((n) => `<option value="${n}" ${n === B.n ? 'selected' : ''}>${n} ข้อ</option>`).join('')}</select></label>
@@ -625,6 +645,7 @@
       </section>`);
     const sync = () => { B.title = $('bT').value.trim(); B.n = +$('bN').value; B.sets = [...X().$app.querySelectorAll('input[data-set]:checked')].map((i) => i.dataset.set); };
     $('bC').onchange = () => { B = { course: $('bC').value, sets: [], n: +$('bN').value, title: '', items: null }; drawSheets(list, cs); };
+    const nf = $('bNoFocus'); if (nf) nf.onclick = () => { sync(); B.focus = null; B.items = null; drawSheets(list, cs); };
     X().$app.querySelectorAll('input[data-unit]').forEach((u) => {
       u.onchange = () => { c.units.find((x) => x.id === u.dataset.unit).sets.forEach((s) => { const box = X().$app.querySelector(`input[data-set="${s.id}"]`); if (box) box.checked = u.checked; }); };
     });
@@ -643,6 +664,18 @@
         list.unshift(s); B = { course: c.id, sets: [], n: B.n, title: '', items: null }; drawSheets(list, cs);
       } catch (x) { sv.disabled = false; $('bErr').textContent = sqlMsg(x, 'ใบงาน'); }
     };
+  }
+  /** จากหัวข้อที่กลุ่มยังอ่อน → เปิดหน้าสร้างใบงาน เลือกชุดที่มีหัวข้อนั้นไว้ให้ และสุ่มเฉพาะข้อของหัวข้อนั้น */
+  const GTAG = {};
+  const genTagOf = (g) => { if (!(g in GTAG)) { try { GTAG[g] = Music.GEN[g] ? Music.GEN[g]().tag : null; } catch (e) { GTAG[g] = null; } } return GTAG[g]; };
+  const setTags = (st) => new Set((st.source || []).flatMap((src) => (src.bank
+    ? (window.BANKS[src.bank] || []).filter((q) => (!src.tags || src.tags.includes(q.tag)) && (!src.subs || src.subs.includes(q.sub))).map((q) => q.tag)
+    : (src.gen || []).map(genTagOf))));
+  async function focusSheet(courseId, tag) {
+    const c = courseOf(courseId); if (!c) return;
+    try { await window.Store.loadCourseAdmin(c.id); } catch (e) {}
+    B = { course: c.id, sets: setsOf(c).filter((s) => setTags(s).has(tag)).map((s) => s.id), n: 10, title: 'ฝึกเรื่อง ' + tag, items: null, focus: tag };
+    X().go('#/admin/sheets');
   }
   /** เปิดใบงานที่บันทึกไว้ในโหมดพิมพ์หรือโหมดสอนหน้าห้องของ app.js */
   async function openSheet(id, kind) {
@@ -663,7 +696,7 @@
     const l = a.due ? daysLeft(a.due) : null;
     const when = l === null ? '' : l < 0 ? ` · <span class="tt-late">เลยกำหนด ${-l} วัน</span>` : l === 0 ? ' · <b>ส่งวันนี้</b>' : ` · ส่งภายใน ${thDate(a.due)}`;
     const st = s.passed ? `<span class="score-pill good">ผ่านแล้ว ${s.best}%</span>` : s.n ? `<span class="score-pill ${cls(s.best)}">ดีที่สุด ${s.best}% · ต้องได้ ${a.pass}%</span>` : `<span class="small muted">ต้องได้ ${a.pass}% ขึ้นไป</span>`;
-    return `<li class="${s.passed ? 'done' : ''}"><div><b>${esc(a.title)}</b><p class="small muted">${esc(courseShort(a.course))}${when}</p>${a.note ? `<p class="small tt-note">${esc(a.note)}</p>` : ''}${st}</div>
+    return `<li class="${s.passed ? 'done' : ''}"><div><b>${esc(a.title)}</b><p class="small muted">${esc(courseShort(a.course))}${a.mode === 'exam' ? ` · สอบจับเวลา${a.time ? ' ' + a.time + ' นาที' : ''}` : ''}${when}</p>${a.note ? `<p class="small tt-note">${esc(a.note)}</p>` : ''}${st}</div>
       <button class="btn${s.passed ? '' : ' primary'}" data-play="${esc(a.course)}|${esc(a.set)}|${a.mode === 'exam' ? 'exam' : 'practice'}">${s.passed ? 'ทำอีกครั้ง' : s.n ? 'ทำอีกรอบ' : 'เริ่มทำ'}</button></li>`;
   }
   async function fillHome(rec, note) {
@@ -702,7 +735,7 @@
     const s = window.Store.session(); if (!s || s.type !== 'student') return;
     const w = await TT.assignmentSheet(s.code, aid).catch(() => null);
     if (!w || !w.items.length) return alert('เปิดงานนี้ไม่ได้ ครูอาจลบใบงานไปแล้ว ลองถามครู');
-    const ok = X().playCustom(w.course || courseId, { id: 'hw:' + aid, title: w.title }, w.items.map((q) => X().prepare(q)), (w.mode || mode) === 'exam' ? 'exam' : 'practice');
+    const ok = X().playCustom(w.course || courseId, { id: 'hw:' + aid, title: w.title, timeLimitMin: w.time || undefined }, w.items.map((q) => X().prepare(q)), (w.mode || mode) === 'exam' ? 'exam' : 'practice');
     if (!ok) alert('เปิดงานนี้ไม่ได้ ลองใหม่อีกครั้ง');
   }
 
@@ -760,6 +793,7 @@
     const act = t.dataset.tt, id = t.dataset.id;
     try {
       if (act === 'sh-print' || act === 'sh-class') return await openSheet(id, act === 'sh-class' ? 'class' : 'print');
+      if (act === 'weak-sheet') return await focusSheet(t.dataset.course, t.dataset.tag);
       if (act === 'sh-del') {
         if (!confirm(`ลบใบงาน “${t.dataset.name}”? การบ้านที่ใช้ใบงานนี้จะเปิดไม่ได้อีก`)) return;
         await TT.deleteSheet(id); return sheetsRoute();

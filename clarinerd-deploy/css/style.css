@@ -858,3 +858,8 @@ main.tt fieldset .row { gap: 8px 22px; }
   .sheet-head { flex-wrap: wrap; }
   .sheet-name { align-items: flex-start; white-space: normal; }
 }
+/* เครื่องมือครูสอนทฤษฎี (7 ธ.ค. 2569): หัวข้อที่กลุ่มยังอ่อน และใบงานเฉพาะเรื่อง */
+.tt-weak li > div { flex: 1 1 220px; }
+.tt-weak li .btn { padding: 7px 16px; }
+.tt-focus { margin: 4px 0 14px; padding: 10px 14px; border-radius: 10px; background: var(--gold-soft, rgba(30,215,96,.12)); color: var(--ink-2); font-size: .92rem; }
+.tt-focus .link { margin-left: 8px; }
