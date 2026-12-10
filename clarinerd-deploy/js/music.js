@@ -155,11 +155,12 @@ const Music = (() => {
     // โน้ตที่อยู่สูงหรือต่ำกว่าบรรทัดมาก (เช่น E3 และ C7 ของคลาริเน็ต) ต้องมีพื้นที่เพิ่ม ไม่งั้นหัวโน้ตถูกตัดที่ขอบภาพ · ภาพที่โน้ตอยู่ในระยะปกติได้ขนาดเท่าเดิม
     const topD = { treble: 38, bass: 26, alto: 32, tenor: 30 }[clef] || 38; // ลำดับโน้ต (dIndex) ของเส้นบนสุดในแต่ละกุญแจ
     const y0 = hasText ? 30 : 8, baseH = hasText ? 172 : 125;
-    let hiD = null, loD = null, hiTxt = false, loTxt = false;
-    (n.notes || []).forEach((x) => { if (x.bar || x.rest || !x.keys) return; x.keys.forEach((k) => { const d = dIndex(k); if (hiD === null || d > hiD) { hiD = d; hiTxt = !!x.txtAbove; } if (loD === null || d < loD) { loD = d; loTxt = !!x.txt; } }); });
+    let hiD = null, loD = null, hiTxt = false, loTxt = false, hiAcc = '', loAcc = '';
+    (n.notes || []).forEach((x) => { if (x.bar || x.rest || !x.keys) return; x.keys.forEach((k, j) => { const d = dIndex(k), a = x.hideAcc ? '' : ((x.accs ? x.accs[j] : parse(k).acc) || ''); if (hiD === null || d > hiD) { hiD = d; hiTxt = !!x.txtAbove; hiAcc = ''; } if (loD === null || d < loD) { loD = d; loTxt = !!x.txt; loAcc = ''; } if (d === hiD && a && a !== '##') hiAcc = hiAcc === 'b' || a[0] === 'b' ? 'b' : '#'; if (d === loD && (a === '#' || a === 'n')) loAcc = '#'; }); });
     const noteY = (d) => y0 + 40 - (d - topD) * 5; // กึ่งกลางหัวโน้ต: เส้นบนสุดอยู่ที่ y0 + 40 และโน้ตห่างกันขั้นละ 5
-    const padTop = hiD === null ? 0 : Math.max(0, Math.ceil((hiTxt ? 28 : 12) - noteY(hiD)));
-    const padBottom = loD === null ? 0 : Math.max(0, Math.ceil(noteY(loD) + (loTxt ? 30 : 12) - baseH));
+    // เครื่องหมายแปลงเสียงสูงกว่าหัวโน้ต: แฟลตยื่นขึ้นเหนือกึ่งกลางหัวโน้ตราว 18 หน่วย ชาร์ปและเนเชอรัลยื่นขึ้นและลงราว 14 หน่วย · เผื่อ 12 เท่าหัวโน้ตไม่พอ ปลายเครื่องหมายถูกตัดที่ขอบภาพเมื่อโน้ตอยู่สูงหรือต่ำกว่าบรรทัดมาก (เช่น A♭4 กุญแจฟา F♯3 กุญแจซอล)
+    const padTop = hiD === null ? 0 : Math.max(0, Math.ceil((hiTxt ? 28 : hiAcc === 'b' ? 19 : hiAcc ? 16 : 12) - noteY(hiD)));
+    const padBottom = loD === null ? 0 : Math.max(0, Math.ceil(noteY(loD) + (loTxt ? 30 : loAcc ? 16 : 12) - baseH));
     const renderer = new VF.Renderer(el, VF.Renderer.Backends.SVG);
     renderer.resize(width * S, (baseH + padTop + padBottom) * S);
     if (el.dataset.wide) { el.style.justifyContent = ''; delete el.dataset.wide; } // วาดซ้ำในกรอบเดิม: คืนค่าเดิมก่อน
