@@ -141,7 +141,9 @@ const Music = (() => {
     const noClef = n.clef === 'none'; // ไม่วาดกุญแจ (โจทย์ “เลือกกุญแจให้บันไดเสียง”) ตำแหน่งโน้ตคิดแบบกุญแจซอล
     const clef = noClef ? 'treble' : (n.clef || 'treble');
     const count = (n.notes || []).length;
-    const want = Math.max(n.minW || 0, 90 + (n.key ? 70 : 0) + (n.time ? 30 : 0) + Math.max(count, 1) * (count > 4 ? 44 : 70));
+    const ghostOnly = count > 0 && n.notes.every((x) => x.ghost); // key signature ที่วาดเอง: ให้เครื่องหมายชิดกันเหมือนของจริง
+    // ghost: VexFlow ใช้ราว 28 หน่วยต่อเครื่องหมาย 1 ตัว · เดิมคิด 16 ทำให้ตัวที่ 5 ขึ้นไปตกขอบภาพ (5♯ 5♭ ของ Grade 4) · ใช้ minW ได้เพื่อให้รอบ _wide ขยายภาพจริง
+    const want = ghostOnly ? Math.max(n.minW || 0, 70 + count * 30) : Math.max(n.minW || 0, 90 + (n.key ? 70 : 0) + (n.time ? 30 : 0) + Math.max(count, 1) * (count > 4 ? 44 : 70));
     const availPx = Math.max((el.clientWidth || 320) - 12, 240);
     // ขยายโน้ตให้อ่านง่ายบนมือถือ (1.5 เท่า) แต่ถ้าโน้ตเยอะจนล้นจอ ให้ย่อลงพอดีความกว้าง
     const S = want * 1.5 > availPx ? Math.max(0.85, availPx / want) : 1.5;
@@ -149,7 +151,7 @@ const Music = (() => {
     // n._wide = รอบที่ 2 ของท่อนที่ยาวเกินจอจริง (ดูท้ายฟังก์ชัน): วาดเต็มความยาวแล้วเลื่อนดูด้านข้าง แทนการตัดโน้ตทิ้ง
     const wide = !!n._wide;
     const width = wide ? Math.max(want, 170) : Math.min(avail, Math.max(want, 170));
-    const hasText = !!(n.tempo || (n.notes || []).some((x) => x.txt || x.txtAbove || x.grace));
+    const hasText = !!(n.tempo || n.barNums || (n.hairpins && n.hairpins.length) || (n.brackets && n.brackets.length) || (n.notes || []).some((x) => x.txt || x.txtAbove || x.grace));
     // โน้ตที่อยู่สูงหรือต่ำกว่าบรรทัดมาก (เช่น E3 และ C7 ของคลาริเน็ต) ต้องมีพื้นที่เพิ่ม ไม่งั้นหัวโน้ตถูกตัดที่ขอบภาพ · ภาพที่โน้ตอยู่ในระยะปกติได้ขนาดเท่าเดิม
     const topD = { treble: 38, bass: 26, alto: 32, tenor: 30 }[clef] || 38; // ลำดับโน้ต (dIndex) ของเส้นบนสุดในแต่ละกุญแจ
     const y0 = hasText ? 30 : 8, baseH = hasText ? 172 : 125;
@@ -161,13 +163,15 @@ const Music = (() => {
     const renderer = new VF.Renderer(el, VF.Renderer.Backends.SVG);
     renderer.resize(width * S, (baseH + padTop + padBottom) * S);
     if (el.dataset.wide) { el.style.justifyContent = ''; delete el.dataset.wide; } // วาดซ้ำในกรอบเดิม: คืนค่าเดิมก่อน
-    const hint = el.nextElementSibling && el.nextElementSibling.classList.contains('staff-hint') ? el.nextElementSibling : null;
+    // ภาพหลายบรรทัด (multi): วางคำบอกไว้ใต้แถว ไม่ใช่ข้างบรรทัดโน้ต (ไม่งั้นแถวแบบ flex จะบีบบรรทัดโน้ตจนแคบ)
+    const hintHost = el.parentNode && el.parentNode.classList && el.parentNode.classList.contains('sm-item') ? el.parentNode : el;
+    const hint = hintHost.nextElementSibling && hintHost.nextElementSibling.classList.contains('staff-hint') ? hintHost.nextElementSibling : null;
     if (wide) { // กรอบ .staff เลื่อนด้านข้างได้อยู่แล้ว (overflow-x: auto) แค่ไม่ให้ย่อภาพ และชิดซ้ายเพื่อให้เลื่อนถึงต้นท่อน
       el.dataset.wide = '1';
       el.style.justifyContent = 'flex-start';
       const svgEl = el.querySelector('svg'); if (svgEl) { svgEl.style.maxWidth = 'none'; svgEl.style.flexShrink = '0'; }
       // บนมือถือแถบเลื่อนมักซ่อนอยู่ บอกให้รู้ว่ายังมีโน้ตต่อ
-      if (!hint && el.parentNode) { const p = document.createElement('p'); p.className = 'staff-hint'; p.textContent = '← เลื่อนดูโน้ตต่อ →'; p.style.cssText = 'margin:-10px 0 14px;font-size:.8rem;color:var(--muted,#888);text-align:center'; el.after(p); }
+      if (!hint && el.parentNode) { const p = document.createElement('p'); p.className = 'staff-hint'; p.textContent = '← เลื่อนดูโน้ตต่อ →'; p.style.cssText = 'margin:-10px 0 14px;font-size:.8rem;color:var(--muted,#888);text-align:center'; if (hintHost !== el) p.style.margin = '0 0 6px'; hintHost.after(p); }
     } else if (hint) hint.remove();
     const c = renderer.getContext();
     c.scale(S, S);
@@ -176,10 +180,19 @@ const Music = (() => {
     if (n.key) stave.addKeySignature(n.key);
     if (n.time) stave.addTimeSignature(n.time);
     if (n.tempo && stave.setText) { try { stave.setText(n.tempo, VF.Modifier.Position.ABOVE, { shift_y: -6, justification: VF.TextJustification ? VF.TextJustification.LEFT : 1 }); } catch (e) {} } // คำบอกความเร็ว เช่น Andante (มุมซ้ายบน)
+    // เส้นกั้นห้องแบบพิเศษ (7 ธ.ค. 2569): begin:'repeat' · end:'repeat' | 'final' | 'double' · ในโน้ตใช้ {bar:'double' | 'final' | 'repeat-begin' | 'repeat-end'}
+    const BT = VF.Barline && VF.Barline.type ? VF.Barline.type : null;
+    const barType = (t) => (BT ? { double: BT.DOUBLE, final: BT.END, 'repeat-begin': BT.REPEAT_BEGIN, 'repeat-end': BT.REPEAT_END, repeat: BT.REPEAT_END }[t] : undefined);
+    try { if (BT && n.begin === 'repeat') stave.setBegBarType(BT.REPEAT_BEGIN); if (BT && n.end && barType(n.end) !== undefined) stave.setEndBarType(barType(n.end)); } catch (e) {}
     stave.setContext(c).draw();
+    // multiRest: N = ตัวหยุดหลายห้อง (multiple-bar rest) เต็มบรรทัด
+    if (n.multiRest && VF.MultiMeasureRest) { try { new VF.MultiMeasureRest(n.multiRest, { number_of_measures: n.multiRest }).setStave(stave).setContext(c).draw(); } catch (e) {} return; }
     if (!count) return;
+    // ห้องที่เท่าไรเริ่มที่โน้ตตัวไหน (ใช้กับ barNums)
+    const BARSTART = {};
+    if (n.barNums) { let b = n.barStart || 1, fresh = true; n.notes.forEach((x, i) => { if (x.bar) { b++; fresh = true; return; } if (fresh) { BARSTART[i] = b; fresh = false; } }); } // barStart = เลขห้องแรกของบรรทัด (บรรทัดที่ 2 ของเพลง)
     const notes = n.notes.map((x) => {
-      if (x.bar) return new VF.BarNote(); // เส้นกั้นห้อง
+      if (x.bar) return typeof x.bar === 'string' && barType(x.bar) !== undefined ? new VF.BarNote(barType(x.bar)) : new VF.BarNote(); // เส้นกั้นห้อง
       const dur = (x.dur || 'w');
       if (x.rest) {
         return new VF.StaveNote({ clef, keys: [clef === 'bass' ? 'd/3' : 'b/4'], duration: dur + 'r', dots: x.dots || 0 });
@@ -187,9 +200,15 @@ const Music = (() => {
       const sn = new VF.StaveNote({ clef, keys: x.keys.map(vexKey), duration: dur, dots: x.dots || 0, auto_stem: true });
       x.keys.forEach((k, i) => {
         const a = x.accs ? x.accs[i] : parse(k).acc; // accs = เครื่องหมายที่ต้องเขียนจริง (หลังหักกุญแจเสียงแล้ว)
-        if (a && !x.hideAcc) sn.addModifier(new VF.Accidental(a), i);
+        if (a && !x.hideAcc) { const ac = new VF.Accidental(a); if (x.ghost) ac.setStyle({ fillStyle: '#000', strokeStyle: '#000' }); sn.addModifier(ac, i); }
       });
-      if (x.art && VF.Articulation) sn.addModifier(new VF.Articulation(x.art).setPosition(VF.Modifier.Position.ABOVE), 0); // เช่น 'a.' = staccato, 'a>' = accent, 'a-' = tenuto, 'a@a' = fermata
+      // ghost: ซ่อนหัวโน้ตและเส้นน้อย เหลือแต่เครื่องหมาย ใช้วาด key signature ที่เขียนผิดตำแหน่งหรือผิดลำดับในโจทย์ “ข้อใดเขียนถูก”
+      if (x.ghost) { const hide = { fillStyle: 'rgba(0,0,0,0)', strokeStyle: 'rgba(0,0,0,0)' }; try { x.keys.forEach((_, i) => sn.setKeyStyle(i, hide)); if (sn.setLedgerLineStyle) sn.setLedgerLineStyle(hide); if (sn.setStemStyle) sn.setStemStyle(hide); } catch (e) {} }
+      // barNums: เลขห้องเล็ก ๆ เหนือโน้ตตัวแรกของแต่ละห้อง (แบบในข้อสอบ Music in Context)
+      if (n.barNums && BARSTART[n.notes.indexOf(x)] && VF.Annotation) sn.addModifier(new VF.Annotation(String(BARSTART[n.notes.indexOf(x)])).setFont('Times', 10, 'italic').setVerticalJustification(VF.Annotation.VerticalJustify.TOP), 0);
+      // เช่น 'a.' = staccato, 'a>' = accent, 'a-' = tenuto, 'a@a' = fermata · staccato/accent/tenuto วางฝั่งหัวโน้ต (ก้านขึ้น = ใต้โน้ต) ส่วน fermata อยู่เหนือเสมอ
+      // art เป็นรายการได้ เช่น ['a.', 'a-'] = semi-staccato · 'a^' = strong accent · 'av' = staccatissimo
+      if (x.art && VF.Articulation) { let below = false; try { below = VF.Stem && sn.getStemDirection() === VF.Stem.UP; } catch (e) {} [].concat(x.art).forEach((a) => sn.addModifier(new VF.Articulation(a).setPosition(below && a !== 'a@a' && a !== 'a^' ? VF.Modifier.Position.BELOW : VF.Modifier.Position.ABOVE), 0)); }
       if (x.orn && VF.Ornament) { try { sn.addModifier(new VF.Ornament(x.orn), 0); } catch (e) {} } // 'tr' 'mordent' (upper) 'mordent_inverted' (lower) 'turn'
       if (x.grace && VF.GraceNoteGroup) { // โน้ตประดับ: grace: {keys:['D5'], dur:'8', slash:true} (slash = acciaccatura)
         try {
@@ -200,6 +219,7 @@ const Music = (() => {
       }
       if (x.txt && VF.Annotation) sn.addModifier(new VF.Annotation(x.txt).setFont('Times', 12, 'italic').setVerticalJustification(VF.Annotation.VerticalJustify.BOTTOM), 0); // ข้อความใต้โน้ต เช่น p, cresc., rit.
       if (x.txtAbove && VF.Annotation) sn.addModifier(new VF.Annotation(x.txtAbove).setFont('Arial', 11, 'bold').setVerticalJustification(VF.Annotation.VerticalJustify.TOP), 0); // ป้ายเหนือโน้ต เช่น A B C
+      if (x.ghost) { try { sn.getModifiers().forEach((m) => { if (m.setStyle) m.setStyle({ fillStyle: '#000', strokeStyle: '#000' }); }); } catch (e) {} } // ghost: เครื่องหมายและป้ายต้องมองเห็น (หัวโน้ตซ่อน)
       return sn;
     });
     notes.forEach((sn, i) => { for (let d = 0; d < (n.notes[i].dots || 0); d++) if (VF.Dot && VF.Dot.buildAndAttach) VF.Dot.buildAndAttach([sn], { all: true }); });
@@ -219,6 +239,11 @@ const Music = (() => {
     beams.forEach((b) => b.setContext(c).draw());
     tuplets.forEach((t) => t.setContext(c).draw());
     (n.ties || []).forEach(([a, b]) => new VF.StaveTie({ first_note: notes[a], last_note: notes[b], first_indices: [0], last_indices: [0] }).setContext(c).draw());
+    // slurs:[[เริ่ม, จบ]] = เส้นโค้งเชื่อมโน้ตต่างระดับเสียง · hairpins:[[เริ่ม, จบ, '<' | '>']] = เครื่องหมาย crescendo / diminuendo ใต้บรรทัด
+    (n.slurs || []).forEach(([a, b]) => { try { if (VF.Curve) new VF.Curve(notes[a], notes[b], { cps: [{ x: 0, y: 10 }, { x: 0, y: 10 }] }).setContext(c).draw(); } catch (e) {} });
+    // brackets:[[เริ่ม, จบ, ข้อความ, 'volta' | '8va']] = วงเล็บเหนือโน้ต: volta (1. 2.) เส้นทึบ · 8va เส้นประ
+    (n.brackets || []).forEach(([a, b, t, kind]) => { try { if (VF.TextBracket) { const tb = new VF.TextBracket({ start: notes[a], stop: notes[b], text: kind === '8va' ? '8' : t, superscript: kind === '8va' ? 'va' : '', position: VF.TextBracket.Positions ? VF.TextBracket.Positions.TOP : 1 }); tb.render_options.dashed = kind === '8va'; tb.render_options.font = { family: 'Arial', size: 11, weight: kind === 'volta' ? 'bold' : 'normal' }; tb.setContext(c).draw(); } } catch (e) {} });
+    (n.hairpins || []).forEach(([a, b, t]) => { try { if (VF.StaveHairpin) { const hp = new VF.StaveHairpin({ first_note: notes[a], last_note: notes[b] }, t === '>' ? VF.StaveHairpin.type.DECRESC : VF.StaveHairpin.type.CRESC); hp.setContext(c).setPosition(VF.Modifier.Position.BELOW).setRenderOptions({ height: 9, y_shift: 0, left_shift_px: 0, right_shift_px: 0 }); hp.draw(); } } catch (e) {} });
   }
 
   /* =========================================================

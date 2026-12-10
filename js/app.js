@@ -241,13 +241,13 @@
   }
   function studentNav(rec) {
     const unread = Store.myQuestions ? Store.myQuestions(rec.code).filter((q) => q.answer && !q.seen).length : 0;
-    return header(`<a href="#/courses">คอร์ส</a><a href="#/me">ผลของฉัน</a><a href="#/glossary">คลังศัพท์</a><a href="#/questions">ถามครู${unread ? `<span class="badge">${unread}</span>` : ''}</a><span class="who">${esc(rec.name)}</span><button class="link" data-act="logout">ออก</button>`);
+    return header(`<a href="#/courses">คอร์ส</a><a href="#/me">ผลของฉัน</a>${(window.CN_PAGES || {}).practice ? '<a href="#/practice">ห้องซ้อม</a>' : ''}<a href="#/glossary">คลังศัพท์</a><a href="#/questions">ถามครู${unread ? `<span class="badge">${unread}</span>` : ''}</a><span class="who">${esc(rec.name)}</span><button class="link" data-act="logout">ออก</button>`);
   }
   function adminNav(active) {
     const t = (id, label) => `<a href="#/admin/${id}" class="${active === id ? 'on' : ''}">${label}</a>`;
     const open = Store.adminQuestions ? Store.adminQuestions().filter((q) => !q.answer).length : 0;
     const owner = Store.role ? Store.role() === 'owner' && Store.staff && Store.staff() : false;
-    return header(`${t('codes', Store.role && Store.role() === 'teacher' ? 'นักเรียนของฉัน' : 'รหัสนักเรียน')}${(window.CN_PAGES || {})['admin/groups'] ? t('groups', 'กลุ่ม') : ''}${t('results', 'ผลคะแนน')}${t('questions', 'คำถาม' + (open ? `<span class="badge">${open}</span>` : ''))}${t('teach', 'สอน')}${t('homework', 'การบ้าน')}${PAY() && Store.orders && Store.orders() && (!Store.role || Store.role() === 'owner') ? t('payments', 'รับเงิน') : ''}${owner ? t('staff', 'ครู') + t('usage', 'การใช้งาน') : ''}${t('settings', 'ตั้งค่า')}<button class="link" data-act="logout">ออก</button>`);
+    return header(`${t('codes', Store.role && Store.role() === 'teacher' ? 'นักเรียนของฉัน' : 'รหัสนักเรียน')}${(window.CN_PAGES || {})['admin/groups'] ? t('groups', 'กลุ่ม') : ''}${t('results', 'ผลคะแนน')}${t('questions', 'คำถาม' + (open ? `<span class="badge">${open}</span>` : ''))}${t('teach', 'สอน')}${t('homework', 'การบ้าน')}${(window.CN_PAGES || {})['admin/practice'] ? t('practice', 'ใบซ้อม') : ''}${PAY() && Store.orders && Store.orders() && (!Store.role || Store.role() === 'owner') ? t('payments', 'รับเงิน') : ''}${owner ? t('staff', 'ครู') + t('usage', 'การใช้งาน') : ''}${t('settings', 'ตั้งค่า')}<button class="link" data-act="logout">ออก</button>`);
   }
 
   /* ---------------- ตรวจสิทธิ์ ---------------- */
@@ -278,7 +278,7 @@
     if (s && s.type === 'admin') return go('#/admin/codes');
     const msg = flash, msgCode = flashCode; flash = ''; flashCode = '';
     $app.innerHTML = `
-      ${header('<a href="' + YT + '" target="_blank" rel="noopener">YouTube</a><a href="#/teachers">สำหรับครู</a>')}
+      ${header('<a href="' + YT + '" target="_blank" rel="noopener">YouTube</a>' + ((window.CN_PAGES || {}).practice ? '<a href="#/practice">ห้องซ้อม</a>' : '') + '<a href="#/teachers">สำหรับครู</a>')}
       <div class="landing">
         <section class="hero">
           <div>
@@ -298,6 +298,7 @@
               <button class="btn primary block" type="submit">เข้าเรียน</button>
               ${PAY() ? '<p class="small muted center" style="margin:10px 0 0">ยังไม่มีรหัส? <a href="#/buy">สมัครสมาชิก</a> · รหัสหมดอายุ? <a href="#/buy/renew">ต่ออายุ</a></p>' : ''}
             </form>
+            ${(window.CN_PAGES || {}).live ? '<p class="small muted center" style="margin:0">ครูให้รหัสห้องเรียนสด? <a href="#/live">เข้าห้องเรียนสด</a></p>' : ''}
           </div>
         </section>
         <section class="shelf">
@@ -399,7 +400,8 @@
     const c = courseById(id);
     if (!c || !rec.courses.includes(id) || c.comingSoon) return go('#/courses');
     const best = bestScores(rec.code), read = readSet(rec.code);
-    const units = c.units.map((u, i) => `
+    // u.part = หัวข้อกลุ่มบท (เช่น Grade 1 · Grade 2 ในคอร์ส ABRSM G1–4) แสดงเมื่อเริ่มกลุ่มใหม่
+    const units = c.units.map((u, i) => `${u.part && (i === 0 || c.units[i - 1].part !== u.part) ? `<h2 class="unit-part" style="--c:${c.color}">${esc(u.part)}</h2>` : ''}
       <section class="card unit">
         <div class="unit-head"><span class="num" style="background:${c.color}">${i + 1}</span>
           <div><h2>${esc(u.title)}</h2><p class="muted">${esc(u.desc || '')}</p></div></div>
@@ -1508,6 +1510,7 @@
     </main>`;
     if (q.notation) Music.renderStaff(document.getElementById('klStaff'), q.notation);
     if (K.shown) renderExImages(q);
+    if (window.CN_HOOKS && window.CN_HOOKS.classRendered) window.CN_HOOKS.classRendered(K); // ห้องสด: นักเรียนตอบจากมือถือ (js/live.js)
   }
   function klassStep(act) {
     const K = CLASS; if (!K) return;
@@ -1566,6 +1569,7 @@
         <section class="shelf"><h2>ลองพิมพ์ใบงาน</h2>
           <p class="muted">ใบงาน A4 พร้อมภาพโน้ต ช่องชื่อ–คะแนน และหน้าเฉลยแยก กดพิมพ์หรือบันทึกเป็น PDF ได้ทันที</p>
           <div class="tdemo">${POSTERS.filter(([id]) => !PREVIEW[id].gen).map(([id, k, big]) => `<a href="#/sheet-demo/${id}" style="--c:${PREVIEW[id].color}"><span>${k}</span><b>${big.replace('<br>', ' ')}</b><i>ดูใบงาน →</i></a>`).join('')}</div></section>
+        ${window.CN_HOOKS && window.CN_HOOKS.teachersShelf ? window.CN_HOOKS.teachersShelf() : ''}
         <section class="shelf"><h2>แผนการสอนพร้อมใช้</h2>
           <p class="muted">แผนรายบทบอกเวลาเป็นนาที ขั้นตอนในคาบ คำถามที่ใช้ถาม จุดที่นักเรียนมักเข้าใจผิดพร้อมวิธีแก้ การบ้าน และเกณฑ์ผ่าน แผนบทแรกของทุกคอร์สและแผนรายเทอมเปิดอ่านและพิมพ์ได้ฟรี</p>
           <div class="tdemo">${planCourses().map((c) => `<a href="#/plan/${c.id}/${freePlan(c.id)}" style="--c:${c.color}"><span>แผนบทแรก · ฟรี</span><b>${esc(c.short || c.title)}</b><i>อ่านแผน →</i></a>`).join('')}</div>

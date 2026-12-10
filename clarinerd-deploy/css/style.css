@@ -176,6 +176,7 @@ a.course-card:hover { transform: translateY(-6px) scale(1.015); box-shadow: 0 22
 }
 
 /* ---------- course page ---------- */
+.unit-part { margin: 30px 0 12px; padding-left: 12px; border-left: 4px solid var(--c, var(--gold)); font-size: 1.35rem; } /* หัวกลุ่มบท เช่น Grade 1 */
 .unit-head { display: flex; gap: 16px; align-items: flex-start; }
 .unit-head h2 { margin: 0; font-size: 1.28rem; }
 .unit-head p { margin: 2px 0 0; font-size: .9rem; }
@@ -238,7 +239,7 @@ main.play { max-width: 700px; }
 .staff.staff-multi { flex-direction: column; align-items: stretch; gap: 4px; padding: 8px; }
 .sm-item { display: flex; align-items: center; gap: 8px; }
 .sm-label { flex: none; min-width: 2.2em; font-weight: 700; font-size: .9rem; color: #333; text-align: right; }
-.sm-item .staff { flex: 1; margin: 0; padding: 2px; min-height: 0; background: transparent; }
+.sm-item .staff { flex: 1; min-width: 0; margin: 0; padding: 2px; min-height: 0; background: transparent; }
 .sheet .sm-item .staff svg { width: 240px; }
 /* กล่องแบบหนังสือเรียน: รู้ไหมว่า · ลองฟัง · อย่าลืม · ความคืบหน้า · แบบฝึกหัด */
 .callout.know { border-left: 4px solid #f59e0b; }

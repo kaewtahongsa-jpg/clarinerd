@@ -153,19 +153,19 @@
     ['rs01', 'Which time signature fits this bar?', ['4/4', '6/4', '5/4', '12/8'],
       'นับ: sextuplet (1 จังหวะ) + crotchet (1) + triplet (1) + crotchet (1) = 4 จังหวะ crotchet → 4/4', 'Sextuplet (1 beat) + crotchet + triplet (1 beat) + crotchet = 4 crotchet beats → 4/4.',
       ['6/4 ต้องมี 6 crotchet', '5/4 ต้องมี 5 crotchet', '12/8 มี 4 จังหวะแต่จังหวะเป็น dotted crotchet และไม่ใช้ triplet'], ['6/4 needs six crotchets', '5/4 needs five', '12/8 has dotted-crotchet beats'],
-      { clef: 'treble', time: '4/4', beam: true, tuplets: [{ start: 0, count: 6, occupied: 4 }, { start: 7, count: 3 }], notes: [N('C5', '16'), N('D5', '16'), N('E5', '16'), N('D5', '16'), N('C5', '16'), N('B4', '16'), N('C5', 'q'), N('D5', '8'), N('E5', '8'), N('F5', '8'), N('E5', 'q')] }],
+      { clef: 'treble', beam: true, tuplets: [{ start: 0, count: 6, occupied: 4 }, { start: 7, count: 3 }], notes: [N('C5', '16'), N('D5', '16'), N('E5', '16'), N('D5', '16'), N('C5', '16'), N('B4', '16'), N('C5', 'q'), N('D5', '8'), N('E5', '8'), N('F5', '8'), N('E5', 'q')] }],
     ['rs02', 'Which time signature fits this bar?', ['6/8', '2/4', '5/8', '9/8'],
       'duplet (2 ตัวในเวลาของ 3) = 1 จังหวะ dotted crotchet + เขบ็ต 3 ตัว = อีก 1 จังหวะ → 2 จังหวะ compound = 6/8', 'A duplet (two in the time of three) = one dotted-crotchet beat, plus three quavers = another beat → 6/8.',
       ['ใน 2/4 ไม่ใช้ duplet', '5/8 มี 5 quaver', '9/8 มี 3 จังหวะ'], ['Duplets are not used in 2/4', '5/8 has five quavers', '9/8 has three beats'],
-      { clef: 'treble', time: '6/8', beam: true, groups: ['3/8'], tuplets: [{ start: 0, count: 2, occupied: 3 }], notes: [N('G4', '8'), N('B4', '8'), N('C5', '8'), N('B4', '8'), N('A4', '8')] }],
+      { clef: 'treble', beam: true, groups: ['3/8'], tuplets: [{ start: 0, count: 2, occupied: 3 }], notes: [N('G4', '8'), N('B4', '8'), N('C5', '8'), N('B4', '8'), N('A4', '8')] }],
     ['rs03', 'Which time signature fits this bar?', ['5/4', '4/4', '6/4', '7/4'],
       'minim (2) + quaver triplet (1) + minim (2) = 5 จังหวะ crotchet → 5/4 (irregular)', 'Minim (2) + quaver triplet (1) + minim (2) = 5 crotchet beats → 5/4.',
       ['4/4 สั้นไป 1 จังหวะ', '6/4 ยาวไป 1 จังหวะ', '7/4 ยาวไป 2 จังหวะ'], ['4/4 is one beat short', '6/4 is one too many', '7/4 is two too many'],
-      { clef: 'treble', time: '5/4', beam: true, tuplets: [{ start: 1, count: 3 }], notes: [N('D5', 'h'), N('E5', '8'), N('D5', '8'), N('C5', '8'), N('B4', 'h')] }],
+      { clef: 'treble', beam: true, tuplets: [{ start: 1, count: 3 }], notes: [N('D5', 'h'), N('E5', '8'), N('D5', '8'), N('C5', '8'), N('B4', 'h')] }],
     ['rs04', 'Which time signature fits this bar?', ['7/8', '6/8', '5/8', '4/4'],
       'เขบ็ต 3 ตัว + crotchet (2) + crotchet (2) = 7 quaver แบ่ง 3 + 2 + 2 → 7/8', 'Three quavers + crotchet + crotchet = 7 quavers grouped 3 + 2 + 2 → 7/8.',
       ['6/8 มี 6 quaver', '5/8 มี 5 quaver', '4/4 มี 8 quaver'], ['6/8 has six quavers', '5/8 has five', '4/4 has eight'],
-      { clef: 'treble', time: '7/8', beam: true, groups: ['3/8', '2/8', '2/8'], notes: [N('A4', '8'), N('B4', '8'), N('C5', '8'), N('D5', 'q'), N('C5', 'q')] }],
+      { clef: 'treble', beam: true, groups: ['3/8', '2/8', '2/8'], notes: [N('A4', '8'), N('B4', '8'), N('C5', '8'), N('D5', 'q'), N('C5', 'q')] }],
   ]);
   // เติมตัวเลข (ข้อ 1.3)
   add('Rhythm & metre', 'count', [

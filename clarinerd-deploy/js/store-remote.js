@@ -99,6 +99,19 @@
     C.adminCourses.add(id); return true;
   }
 
+  // ผลการทำล่าสุดไม่เกิน max รายการ เรียงเก่า→ใหม่ตามที่หน้าครูใช้
+  // (Supabase ส่งได้ครั้งละไม่เกิน 1,000 แถว จึงดึงทีละหน้าจากใหม่ไปเก่า เดิมดึงจากเก่าสุดทำให้ผลล่าสุดหายเมื่อข้อมูลเยอะ)
+  async function newestAttempts(max = 5000) {
+    const out = [], page = 1000;
+    for (let from = 0; from < max; from += page) {
+      const { data, error } = await sb.from('attempts').select('*').order('created_at', { ascending: false }).range(from, Math.min(from + page, max) - 1);
+      if (error) return { data: null, error };
+      out.push(...data);
+      if (data.length < page) break;
+    }
+    return { data: out.reverse(), error: null };
+  }
+
   async function loadAdmin() {
     const { data: { session: auth } } = await sb.auth.getSession();
     if (!auth) { C.isAdmin = false; return; }
@@ -107,7 +120,7 @@
     { const { data, error } = await sb.rpc('my_role'); C.role = !error && data ? data : 'owner'; C.v2Admin = !error; }
     const [codes, att, qs] = await Promise.all([
       sb.from('access_codes').select('*').order('created_at', { ascending: false }),
-      sb.from('attempts').select('*').order('created_at', { ascending: true }).limit(5000),
+      newestAttempts(5000),
       sb.from('questions').select('*').order('created_at', { ascending: false }).limit(1000),
     ]);
     fail(codes.error, 'access_codes'); fail(att.error, 'attempts');

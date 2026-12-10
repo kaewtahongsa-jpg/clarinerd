@@ -94,8 +94,10 @@
         en: `1) Add up the notes and rests: ${durs.join(' ')} = ${total} quavers\n2) Look at the grouping (beams, dotted notes): ${compound ? 'groups of three quavers with dotted main beats → compound' : /^(5|7)\//.test(sig) ? '5 or 7 beats that cannot divide equally → irregular' : 'beats divide into two → simple'}\n3) ${SIGS[sig].type} → ${sig}`,
         why: wrong.map(whyOf), whyEn: wrong.map(whyEnOf),
         tip: 'นับความยาวทั้งห้องก่อน แล้วดูว่าเส้นคานจับกลุ่มละ 2 หรือ 3 quaver', tipEn: 'Count the whole bar first, then check whether beams group quavers in twos or threes',
+        // ภาพในเฉลยใส่อัตราจังหวะให้เห็น ส่วนภาพในโจทย์ต้องไม่มี (8 ธ.ค. 2569 เดิมพิมพ์คำตอบไว้ในโจทย์)
+        img: [{ cap: `ใส่อัตราจังหวะ ${sig} แล้ว`, capEn: `With the ${sig} time signature`, n: { clef, key, time: sig, beam: true, groups, notes } }],
       },
-      notation: { clef, key, time: sig, beam: true, groups, notes },
+      notation: { clef, key, beam: true, groups, notes },
     };
   };
 

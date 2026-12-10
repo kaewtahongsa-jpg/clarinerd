@@ -1,0 +1,193 @@
+/* =========================================================
+   ห้องซ้อม · ใบซ้อม · ตอบสดในห้องเรียน (js/practice.js, js/live.js)
+   ใช้สีและตัวแปรจาก css/style.css
+   ========================================================= */
+.pr-page .page-head { margin-bottom: 10px; }
+.pr-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 12px; scrollbar-width: none; }
+.pr-tabs::-webkit-scrollbar { display: none; }
+.pr-tabs a { flex: none; padding: 8px 16px; border-radius: 999px; background: var(--paper-2); color: var(--ink-2); font-weight: 600; font-size: .92rem; text-decoration: none; }
+.pr-tabs a.on { background: var(--ink); color: #000; }
+.pr-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
+.pr-side { display: grid; gap: 0; }
+@media (max-width: 860px) { .pr-layout { grid-template-columns: 1fr; } }
+.pr-tool { padding: 22px; }
+.pr-what { margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; background: var(--gold-soft); color: var(--ink-2); }
+.pr-sm { padding: 7px 14px; font-size: .86rem; }
+.pr-main { justify-content: center; margin: 14px 0; }
+.pr-go { min-width: 170px; font-size: 1.02rem; padding: 13px 26px; }
+.pr-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px 12px; margin: 10px 0; align-items: end; }
+.pr-opts label { font-size: .82rem; }
+.pr-opts input, .pr-opts select { margin-top: 4px; padding: 8px 10px; }
+.pr-opts .check { padding: 8px 0; }
+.center-row { justify-content: center; }
+.pr-tip h2 { margin-bottom: .3em; }
+.pr-tip p { font-size: .93rem; color: var(--ink-2); }
+
+/* ปุ่มแบ่งช่อง */
+.pr-seg { display: flex; gap: 4px; background: var(--paper-2); border-radius: 12px; padding: 4px; margin: 8px 0; }
+.pr-seg.wrap { flex-wrap: wrap; }
+.pr-seg button { flex: 1; min-width: 0; border: 0; border-radius: 9px; padding: 9px 8px; background: transparent; color: var(--ink-2); font: 600 .86rem var(--sans); cursor: pointer; }
+.pr-seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--line-2); }
+.pr-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+.pr-chips button { border: 1px solid var(--line-2); background: transparent; color: var(--ink-2); border-radius: 999px; padding: 6px 12px; font: 600 .84rem var(--sans); cursor: pointer; }
+.pr-chips button.on { background: var(--gold); border-color: var(--gold); color: #000; }
+
+/* เมโทรนอม */
+.pr-bpm { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.pr-pm { width: 54px; height: 54px; padding: 0; font-size: 1.6rem; }
+.pr-bpm-n { display: flex; align-items: baseline; gap: 8px; }
+.pr-bpm-n span { color: var(--muted); font-size: 1.2rem; }
+.pr-bpm-n b { font-size: clamp(3rem, 12vw, 4.6rem); line-height: 1; font-variant-numeric: tabular-nums; min-width: 2.2ch; text-align: center; }
+.pr-metro input[type=range], .pr-tone input[type=range] { accent-color: var(--gold); padding: 0; background: none; margin: 10px 0 4px; }
+.pr-beat { position: relative; margin: 12px auto 4px; height: 92px; border-radius: 18px; background: var(--paper-2); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.pr-dots { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.pr-dot { width: 26px; height: 26px; border-radius: 50%; background: var(--line-2); transition: background .06s, transform .06s; }
+.pr-dot.acc { box-shadow: 0 0 0 2px var(--line-2) inset, 0 0 0 3px var(--paper-2), 0 0 0 5px var(--line-2); }
+.pr-dot.on { background: var(--gold); transform: scale(1.18); }
+.pr-beat.idle .pr-dot.on { background: var(--line-2); transform: none; }
+.pr-beat.flash { animation: prflash .16s ease-out; }
+.pr-beat.flash2 { animation: prflash2 .14s ease-out; }
+@keyframes prflash { from { background: rgba(30, 215, 96, .35); } to { background: var(--paper-2); } }
+@keyframes prflash2 { from { background: rgba(255, 255, 255, .1); } to { background: var(--paper-2); } }
+.pr-quiet-l { position: absolute; bottom: 6px; font-size: .78rem; color: var(--muted); opacity: 0; }
+.pr-beat.quiet .pr-quiet-l { opacity: 1; }
+.pr-beat.quiet .pr-dot.on { background: #556; }
+.pr-ladder { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+.pr-track { display: flex; align-items: center; gap: 10px; font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pr-track .progress { flex: 1; margin: 0; }
+.pr-judge { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 8px; }
+.pr-judge .btn { padding: 18px 10px; font-size: 1.12rem; border-radius: 16px; }
+.pr-ok { border-color: color-mix(in srgb, var(--good) 60%, transparent); color: var(--good); }
+.pr-ok:hover { background: var(--good-bg); color: var(--good); }
+.pr-bad { border-color: color-mix(in srgb, var(--low) 55%, transparent); color: var(--low); }
+.pr-bad:hover { background: var(--low-bg); color: var(--low); }
+.pr-streak { display: flex; justify-content: center; gap: 8px; margin: 6px 0; }
+.pr-streak i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--line-2); }
+.pr-streak i.on { background: var(--good); border-color: var(--good); }
+
+/* โดรน + เสียงยาว */
+.pr-keys { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 8px 0; }
+.pr-keys button { border: 1px solid var(--line-2); background: var(--paper-2); color: var(--ink); border-radius: 10px; padding: 11px 0; font: 700 1rem var(--sans); cursor: pointer; }
+.pr-keys button.on { background: var(--gold); color: #000; border-color: var(--gold); }
+.pr-oct { gap: 6px; margin: 6px 0; }
+.pr-hz { text-align: center; color: var(--ink-2); margin: 10px 0 0; }
+.pr-lt { margin: 12px 0 4px; padding: 16px; border-radius: 16px; background: var(--paper-2); transition: background .25s; }
+.pr-lt-top { display: flex; align-items: baseline; gap: 12px; }
+.pr-lt-phase { font-size: 1.5rem; }
+.pr-lt-left { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pr-lt-round { margin-left: auto; }
+.pr-lt.inh { background: #10233a; }
+.pr-lt.hold { background: var(--good-bg); }
+.pr-lt.rest { background: #241c2e; }
+.pr-lt-bar { height: 8px; border-radius: 99px; background: rgba(255, 255, 255, .08); margin: 10px 0; overflow: hidden; }
+.pr-lt-bar i { display: block; height: 100%; width: 0; background: var(--gold); }
+.pr-lt-dyn { position: relative; height: 54px; color: var(--line-2); }
+.pr-lt-dyn svg { width: 100%; height: 100%; display: block; }
+.pr-lt-dyn i { position: absolute; width: 14px; height: 14px; margin: 0 0 -7px -7px; border-radius: 50%; background: var(--gold); left: 0; bottom: 70%; opacity: .25; }
+
+/* อัดเสียง */
+.pr-recbox { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; margin: 14px 0; padding: 18px; border-radius: 16px; background: var(--paper-2); }
+.pr-recbox.live { background: #2a1214; }
+.pr-recbox b { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.pr-recdot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: var(--low); animation: prpulse 1s infinite; }
+@keyframes prpulse { 50% { opacity: .3; } }
+.pr-level { flex: 1; min-width: 120px; height: 10px; border-radius: 99px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.pr-level i { display: block; height: 100%; width: 0; background: var(--gold); transition: width .05s; }
+.pr-level i.hot { background: var(--low); }
+.pr-take { border: 1px solid var(--line-2); border-radius: 14px; padding: 12px 14px; margin: 10px 0; }
+.pr-take.model { border-color: color-mix(in srgb, var(--gold) 45%, transparent); background: var(--gold-soft); }
+.pr-take audio { width: 100%; margin: 8px 0; height: 40px; }
+.pr-take label { margin: 6px 0; }
+.pr-rate { display: flex; flex-wrap: wrap; gap: 6px; }
+.pr-rate button { border: 1px solid var(--line-2); background: transparent; color: var(--ink-2); border-radius: 999px; padding: 6px 12px; font: 600 .84rem var(--sans); cursor: pointer; }
+.pr-rate button.yes { border-color: var(--good); color: var(--good); background: var(--good-bg); }
+.pr-rate button.no { border-color: var(--low); color: var(--low); background: var(--low-bg); }
+
+/* สุ่มลำดับ */
+.pr-call { text-align: center; padding: 30px 16px; border-radius: 18px; background: var(--paper-2); margin: 6px 0 12px; display: grid; gap: 6px; }
+.pr-call b { font-size: clamp(1.7rem, 6vw, 2.6rem); line-height: 1.25; }
+.pr-call.done b { color: var(--good); }
+.pr-art { justify-self: center; padding: 4px 14px; border-radius: 999px; background: var(--gold-soft); color: var(--gold); font-weight: 700; }
+.pr-tally { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.pr-tally span { font-size: .8rem; padding: 3px 10px; border-radius: 999px; background: var(--paper-2); color: var(--muted); }
+.pr-tally span.yes { background: var(--good-bg); color: var(--good); }
+.pr-tally span.no { background: var(--low-bg); color: var(--low); }
+.pr-builder { margin: 8px 0 12px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+.pr-builder summary { cursor: pointer; font-weight: 600; }
+
+/* แถบสถานะ ลิงก์ใบซ้อม */
+.pr-live { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 14px; margin: 0 0 12px; border-radius: 12px; background: var(--gold-soft); font-size: .9rem; }
+.pr-live > i { width: 1px; height: 16px; background: var(--line-2); margin: 0 4px; }
+.pr-savebar { border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent); }
+.pr-sheetlink { display: grid; gap: 2px; padding: 10px 12px; margin: 6px 0; border-radius: 12px; background: var(--paper-2); text-decoration: none; }
+.pr-sheetlink:hover { background: var(--line-2); color: var(--ink); }
+.pr-home { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.pr-home > div { flex: 1; min-width: 220px; }
+.pr-tpl { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.pr-tpl .link:first-child { text-align: left; flex: 1; }
+
+/* ใบซ้อม (นักเรียน) */
+.ps-week { padding: 16px; }
+.ps-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
+.ps-days span { display: grid; gap: 2px; padding: 8px 0; border-radius: 12px; background: var(--paper-2); font-weight: 700; color: var(--ink-2); }
+.ps-days span i { font-style: normal; font-size: .72rem; font-weight: 500; color: var(--muted); }
+.ps-days span.on { background: var(--gold); color: #000; }
+.ps-days span.on i { color: #134; }
+.ps-days span.today { box-shadow: 0 0 0 2px var(--ink) inset; }
+.ps-note p { margin: .2em 0 .5em; }
+.ps-item { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 14px; padding: 20px; }
+.ps-n { width: 34px; height: 34px; border-radius: 50%; background: var(--paper-2); display: grid; place-items: center; font-weight: 700; }
+.ps-body h2 { margin-bottom: .3em; }
+.ps-how { margin: 6px 0 10px; }
+.ps-how summary { cursor: pointer; color: var(--ink-2); font-size: .92rem; }
+.ps-today { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.ps-parent summary { cursor: pointer; }
+.ps-parent ul { margin: 10px 0 0; padding-left: 20px; color: var(--ink-2); }
+
+/* ตัวสร้างใบซ้อม */
+.ps-edit { border: 1px solid var(--line-2); border-radius: 14px; padding: 12px 14px; margin: 10px 0; }
+.ps-edit .form-grid { margin-top: 8px; }
+.ps-tool { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--paper-2); }
+.ps-tool label { font-size: .8rem; flex: 1; min-width: 92px; }
+.ps-tool input { padding: 7px 10px; margin-top: 4px; background: var(--card); }
+@media (max-width: 600px) {
+  .pr-page:not(.ps) .page-head h1 { font-size: 1.45rem; }
+  .pr-page:not(.ps) .page-head p.muted { display: none; }
+  .pr-tool { padding: 18px 14px; }
+  .pr-judge .btn { padding: 16px 8px; }
+  .ps-item { grid-template-columns: 1fr; gap: 6px; }
+  .ps-n { width: 28px; height: 28px; font-size: .9rem; }
+  .pr-keys { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* ตอบสดในห้องเรียน (js/live.js) */
+.lv-panel { margin: 14px auto 0; max-width: 980px; padding: 14px 18px; border-radius: 16px; background: var(--card); border: 1px solid var(--line-2); }
+.lv-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.lv-code { font: 700 1.9rem ui-monospace, Menlo, monospace; letter-spacing: .12em; color: var(--gold); }
+.lv-qr { width: 92px; height: 92px; background: #fff; border-radius: 8px; padding: 5px; display: grid; place-items: center; }
+.lv-qr img, .lv-qr canvas, .lv-qr svg { width: 100%; height: 100%; image-rendering: pixelated; }
+.lv-stats { margin-left: auto; text-align: right; }
+.lv-stats b { font-size: 1.4rem; }
+.lv-bars { display: grid; gap: 6px; margin: 12px 0 4px; }
+.lv-bar { display: grid; grid-template-columns: 34px minmax(0, 1fr) 48px; align-items: center; gap: 10px; font-weight: 700; }
+.lv-bar .track { height: 22px; border-radius: 8px; background: var(--paper-2); overflow: hidden; }
+.lv-bar .track i { display: block; height: 100%; width: 0; background: var(--line-2); border-radius: 8px; transition: width .3s; }
+.lv-bar.right .track i { background: var(--gold); }
+.lv-bar .n { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.lv-round { font-size: .85rem; color: var(--muted); }
+.lv-bar.lv-hand { grid-template-columns: 34px minmax(0, 1fr) auto; }
+.lv-hand .n { display: flex; align-items: center; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.lv-hand .n b { min-width: 2ch; text-align: center; font-size: 1.15rem; color: var(--ink); }
+.lv-hand .n small { flex-basis: 100%; text-align: right; }
+.lv-hand .n .btn { width: 40px; height: 36px; padding: 0; font-size: 1.2rem; }
+.lv-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.lv-join { max-width: 520px; margin: 0 auto; }
+.lv-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+.lv-choices button { min-height: 92px; border-radius: 18px; border: 2px solid var(--line-2); background: var(--paper-2); color: var(--ink); font: 700 1.05rem var(--sans); cursor: pointer; padding: 10px; display: grid; place-items: center; gap: 4px; }
+.lv-choices button b { font-size: 1.8rem; line-height: 1; }
+.lv-choices button span { font-size: .9rem; font-weight: 500; color: var(--ink-2); }
+.lv-choices button.on { border-color: var(--gold); background: var(--gold-soft); }
+.lv-choices button.right { border-color: var(--good); background: var(--good-bg); }
+.lv-choices button.wrong { border-color: var(--low); background: var(--low-bg); }
+.lv-choices button:disabled { cursor: default; }
+.lv-wait { text-align: center; padding: 34px 10px; color: var(--ink-2); }
