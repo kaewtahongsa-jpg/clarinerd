@@ -27,7 +27,7 @@
   const sum = (a) => (a || []).reduce((x, y) => x + y, 0);
   const LET = 'กขคงจฉ';
   const SITE = 'kaewtahongsa-jpg.github.io/clarinerd';
-  const RIGHTS = 'ครูสมาชิกใช้กับนักเรียนของตัวเองได้ ห้ามขายต่อหรือเผยแพร่ซ้ำ'; // ตรงกับหน้าข้อตกลงการใช้งาน
+  const RIGHTS = `© ${(() => { const y = new Date().getFullYear() + 543; return y > 2569 ? '2569–' + y : '2569'; })()} Kaewta Hongsa (ครูดรีม) · ใช้สอนนักเรียนของตัวเองได้ ห้ามขายต่อหรือเผยแพร่ซ้ำ`; // ตรงกับหน้าข้อตกลงการใช้งาน
   const thDate = (d, long) => new Date(d).toLocaleDateString('th-TH', { day: 'numeric', month: long ? 'long' : 'short', year: 'numeric' });
   const thTime = (d) => new Date(d).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
   const firstWhy = (q) => (q.why != null ? q.why : String((q.ex && q.ex.th) || q.e || '').split('\n')[0]);
@@ -358,7 +358,7 @@
           <div class="sheet-name"><span>ชื่อ ______________________________</span><span>วันที่ ________________</span><span>คะแนน ______ / ${n}</span></div></header>
         <p class="xp-rule"><b>คำชี้แจง</b> <span id="xpRule">${esc(pRule(P))}</span>${P.skipped ? ` · ฉบับพิมพ์ไม่รวมข้อฟังเสียง ${P.skipped} ข้อ` : ''}</p>
         ${secs.map((sc) => `${sc.key ? `<h2 class="xp-sec"><span>${esc(secName(sc.key))}</span><i>${sc.qs.length} คะแนน</i></h2>` : ''}<ol class="sheet-qs" start="${sc.from + 1}">${sc.qs.map((q, k) => qLi(q, sc.from + k)).join('')}</ol>`).join('')}
-        <footer class="sheet-foot">Clarinerd · ${SITE} · ฉบับ ${P.code}<br>${NOT_REAL}</footer>
+        <footer class="sheet-foot">Clarinerd · ${SITE} · ฉบับ ${P.code} · ${RIGHTS}<br>${NOT_REAL}</footer>
         <section class="xp-ans"><h2>กระดาษคำตอบ · ${esc(P.name)}</h2>
           <p class="xp-fill"><span>ชื่อ ______________________________</span><span>วันที่ ________________</span><span>ฉบับ ${P.code}</span><span>คะแนน ______ / ${n}</span></p>
           <p class="small">วงกลมตัวอักษรของคำตอบที่เลือก ข้อละหนึ่งตัวเลือก</p>
@@ -370,7 +370,7 @@
             <p class="small">${esc(bd.note)}</p></div></div>
           <div class="xp-why"><h3>คำอธิบายรายข้อ</h3><ol>${P.qs.map((q) => `<li><b>${LET[q.answer]}. ${esc(q.choices[q.answer])}</b>${q.why ? `<span>${esc(q.why)}</span>` : ''}</li>`).join('')}</ol></div></section>
       </main>
-      ${P.demo ? `<section class="trial pv-cta sheet-cta"><div><b>นี่คือตัวอย่าง ${n} ข้อ</b> ${P.full ? `บัญชีครูเปิดฉบับเต็มได้ เช่น ${esc(P.full.name)} ${P.full.n} ข้อ${P.full.time ? ` ${P.full.time} นาที` : ''}` : 'บัญชีครูเปิดฉบับเต็มของทุกคอร์สได้'} สุ่มฉบับใหม่ได้ไม่ซ้ำ และโหลดเป็น Word ไปแก้ต่อได้</div><a class="btn primary" href="#/teachers">ขอบัญชีครูทดลองฟรี</a></section>` : ''}`;
+      ${P.demo ? `<section class="trial pv-cta sheet-cta"><div><b>นี่คือตัวอย่าง ${n} ข้อ</b> ${P.full ? `บัญชีครูเปิดฉบับเต็มได้ เช่น ${esc(P.full.name)} ${P.full.n} ข้อ${P.full.time ? ` ${P.full.time} นาที` : ''}` : 'บัญชีครูเปิดฉบับเต็มของทุกคอร์สได้'} สุ่มฉบับใหม่ได้ไม่ซ้ำ และโหลดเป็น Word ไปแก้ต่อได้</div><a class="btn primary" href="#/teachers">ขอบัญชีครูฟรี</a></section>` : ''}`;
     X.$app.querySelectorAll('.sheet-staff').forEach((el) => { try { Music.renderStaff(el, P.qs[+el.dataset.i].notation); } catch (e) { el.remove(); } });
     fitStaffs(X.$app.querySelector('main.sheet.xp'), 0.95);
   }
@@ -522,7 +522,7 @@
           : '<p>คาบนี้ยังไม่มีคำตอบที่เก็บได้</p>'}
         <footer class="sheet-foot">Clarinerd · ${SITE} · ${SUM_NOTE}${pub ? '' : ' · บันทึกนี้เก็บอยู่ในเครื่องนี้เท่านั้น'}</footer>
       </main>
-      ${pub ? '<section class="trial pv-cta sheet-cta"><div><b>บัญชีครูเก็บสรุปแบบนี้ไว้ให้ทุกคาบ</b> เปิดดูย้อนหลัง พิมพ์ หรือโหลดเป็น Word ได้</div><a class="btn primary" href="#/teachers">ขอบัญชีครูทดลองฟรี</a></section>' : ''}`;
+      ${pub ? '<section class="trial pv-cta sheet-cta"><div><b>บัญชีครูเก็บสรุปแบบนี้ไว้ให้ทุกคาบ</b> เปิดดูย้อนหลัง พิมพ์ หรือโหลดเป็น Word ได้</div><a class="btn primary" href="#/teachers">ขอบัญชีครูฟรี</a></section>' : ''}`;
     X.$app.querySelectorAll('.cs-staff').forEach((el) => { const x = st.rows.find((y) => y.no === +el.dataset.no); try { Music.renderStaff(el, x.nt); } catch (e) { el.remove(); } });
     const main = X.$app.querySelector('main.sheet.cs'); if (main) fitStaffs(main, 0.62);
   }

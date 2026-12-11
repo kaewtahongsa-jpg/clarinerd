@@ -185,8 +185,8 @@
           : list.slice(0, 4).map((st, k) => `<button class="btn${k === 0 ? ' primary big' : ''}" data-tk="class" data-set="${st.id}">${k === 0 ? 'ฉายโจทย์: ' : ''}${esc(st.title)}</button>`).join('')}</div></div>`;
     }
     if (s.kind === 'cut') return `<div class="dk-title"><p class="dk-kicker">ตัวอย่างจบที่ตรงนี้</p><h1>${s.more ? `ชุดสอนฉบับเต็มของบทนี้มี ${D.full} สไลด์` : 'นี่คือชุดสอนของบทแรก'}</h1>
-      <p class="dk-sub">บัญชีครูเปิดชุดสอนได้ทุกบทในทุกคอร์ส พร้อมโน้ตของครู ใบงานพร้อมเฉลย และพิมพ์สไลด์เป็น PDF ได้ ทดลองใช้ฟรี 30 วัน</p>
-      <div class="dk-acts"><a class="btn primary big" href="#/teachers" data-tk="to-signup">ขอบัญชีครูทดลองฟรี</a><a class="btn" href="#/teachers">กลับไปหน้าสำหรับครู</a></div></div>`;
+      <p class="dk-sub">บัญชีครูเปิดชุดสอนได้ทุกบทในทุกคอร์ส พร้อมโน้ตของครู ใบงานพร้อมเฉลย และพิมพ์สไลด์เป็น PDF ได้ สมัครบัญชีครูได้ฟรี</p>
+      <div class="dk-acts"><a class="btn primary big" href="#/teachers" data-tk="to-signup">สมัครบัญชีครูฟรี</a><a class="btn" href="#/teachers">กลับไปหน้าสำหรับครู</a></div></div>`;
     // จบบท
     const nextU = c.units.slice(c.units.indexOf(u) + 1).find((x) => x.lesson), first = u.sets.find((x) => !x.exam && canPrint(x)) || u.sets.find(canPrint);
     return `<div class="dk-title"><p class="dk-kicker">จบบท</p><h1>สั่งงานต่อจากคาบนี้</h1>
@@ -279,7 +279,7 @@
             <p class="eyebrow">สำหรับครูสอนดนตรี</p>
             <h1>เปิดบทเรียนเป็นสไลด์<br>แล้ว<em>สอนได้ทั้งคาบ</em></h1>
             <p class="lead">ทฤษฎีดนตรีตั้งแต่พื้นฐานถึง ABRSM Grade 5, TPAT22 และสอบตรง ${nLessons} บท ทุกบทมีสไลด์สำหรับฉาย คำถามถามทั้งห้อง โน้ตของครู ใบงานพร้อมเฉลย และการบ้านที่ระบบตรวจให้</p>
-            <div class="lp-cta"><a class="btn primary big" href="#/deck-demo/${demos.some((c) => c.id === 'abrsm') ? 'abrsm' : (demos[0] || {}).id}">ลองเปิดชุดสอนตัวอย่าง</a><a class="btn big" href="#tkJoin" data-tk="to-join">ขอบัญชีครูทดลองฟรี 30 วัน</a></div>
+            <div class="lp-cta"><a class="btn primary big" href="#/deck-demo/${demos.some((c) => c.id === 'abrsm') ? 'abrsm' : (demos[0] || {}).id}">ลองเปิดชุดสอนตัวอย่าง</a><a class="btn big" href="#tkJoin" data-tk="to-join">สมัครบัญชีครูฟรี</a></div>
             <p class="small muted lp-note">ลองได้เลย ไม่ต้องสมัคร ไม่ต้องมีรหัส</p>
           </div>
           <div class="tk-pack card"><p class="eyebrow">ในชุดสอนหนึ่งบท</p>
@@ -307,11 +307,11 @@
             ${tt ? `<tr><td>ตั้งกลุ่ม สั่งการบ้าน และดูผลรายกลุ่ม</td>${no}${yes}</tr>` : `<tr><td>ดูคะแนนและหัวข้อที่อ่อนของนักเรียนรายคน</td>${no}${yes}</tr>`}
             ${PAGES['admin/practice'] ? `<tr><td>ใบซ้อมเครื่องดนตรีส่งเป็นลิงก์ทาง LINE</td>${no}${yes}</tr>` : ''}
           </tbody></table></div></section>
-        <section class="lp-sec"><h2>ครูจ่ายคนเดียว ใช้ได้ทั้งห้อง</h2><p class="sub">ของเหล่านี้นักเรียนไม่ต้องมีรหัส ไม่ต้องสมัคร</p>
+        <section class="lp-sec"><h2>ครูมีบัญชีเดียว ใช้ได้ทั้งห้อง</h2><p class="sub">ของเหล่านี้นักเรียนไม่ต้องมีรหัส ไม่ต้องสมัคร</p>
           <ol class="how"><li><b>ดูสไลด์และตอบคำถามในห้อง</b><span>ครูฉายจากเครื่องเดียว นักเรียนสแกน QR แล้วตอบจากมือถือ หรือยกมือให้ครูนับ</span></li>
             <li><b>ทำใบงานที่ครูพิมพ์แจก</b><span>ใบงาน A4 พร้อมภาพโน้ต มีหน้าเฉลยแยกสำหรับครู</span></li>
             <li><b>${PAGES['admin/practice'] ? 'เปิดใบซ้อมจากลิงก์ใน LINE' : 'ทำแบบฝึกที่ครูฉายหน้าห้อง'}</b><span>${PAGES['admin/practice'] ? 'เป้าหมาย วิธีซ้อม และเครื่องมือที่ครูตั้งค่าไว้ เปิดได้ทันที' : 'โจทย์สุ่มใหม่ทุกครั้ง ใช้ซ้ำกับหลายห้องได้'}</span></li></ol>
-          <p class="small muted" style="margin-top:12px">ถ้านักเรียนสมัครสมาชิกของตัวเองด้วย ครูจะเห็นคะแนนรายคนและสั่งการบ้านที่ระบบตรวจให้ได้</p></section>
+          <p class="small muted" style="margin-top:12px">ถ้านักเรียนมีรหัสเข้าเรียนของตัวเองด้วย (ขอได้ฟรี) ครูจะเห็นคะแนนรายคนและสั่งการบ้านที่ระบบตรวจให้ได้</p></section>
         <section class="lp-sec"><h2>ลองของอื่นได้เลย</h2>
           <div class="goals" style="margin-top:14px">${row('#/plans', '#f3ead3', 'แผนการสอน', 'แผนบทแรกของทุกคอร์สและแผนรายเทอม อ่านและพิมพ์ได้ฟรี')}
             ${row('#/teach-demo/basics', '#ff7a1a', 'ฉายโจทย์หน้าห้อง', 'โจทย์ตัวใหญ่ทีละข้อ กดเฉลยเมื่อพร้อม')}
@@ -319,10 +319,10 @@
             ${TF && pdemo ? row('#/paper-demo/' + pdemo, '#2d6cf6', 'ข้อสอบจำลองฉบับพิมพ์', 'ตัวอย่างพร้อมกระดาษคำตอบ เฉลย และตารางเทียบผล') : ''}
             ${PAGES.practice ? row('#/practice/build', '#f59e0b', 'ใบซ้อมเครื่องดนตรี', 'เขียนเป้าหมายและวิธีซ้อม ได้ลิงก์เดียวส่งใน LINE') : ''}</div></section>
         ${X.priceHTML(true)}
-        <div id="tkJoin">${HOOKS.teacherSignup ? HOOKS.teacherSignup() : `<section class="trial pv-cta"><div><b>อยากใช้กับนักเรียนของตัวเอง?</b> ทัก LINE บอกว่าเป็นครูและสอนอะไร ครูดรีมจะเปิดบัญชีครูให้ทดลองใช้ฟรี 30 วัน</div><a class="btn primary" href="${X.LINE}" target="_blank" rel="noopener">ทัก LINE k.kaewta19</a></section>`}</div>
+        <div id="tkJoin">${HOOKS.teacherSignup ? HOOKS.teacherSignup() : `<section class="trial pv-cta"><div><b>อยากใช้กับนักเรียนของตัวเอง?</b> ทัก LINE บอกว่าเป็นครูและสอนอะไร ครูดรีมจะเปิดบัญชีครูให้ใช้ฟรี</div><a class="btn primary" href="${X.LINE}" target="_blank" rel="noopener">ทัก LINE k.kaewta19</a></section>`}</div>
       </div>${X.footer()}`;
     const pb = HOOKS.teacherSignup ? X.$app.querySelector('.tland .price .price-cta a.btn.primary') : null;
-    if (pb) { pb.href = '#tkJoin'; pb.dataset.tk = 'to-join'; pb.removeAttribute('target'); pb.removeAttribute('rel'); pb.textContent = 'ขอบัญชีครูทดลองฟรี 30 วัน'; }
+    if (pb) { pb.href = '#tkJoin'; pb.dataset.tk = 'to-join'; pb.removeAttribute('target'); pb.removeAttribute('rel'); pb.textContent = 'สมัครบัญชีครูฟรี'; }
   };
 
   /* ---------- การคลิกและคีย์ลัด ---------- */

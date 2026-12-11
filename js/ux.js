@@ -61,11 +61,11 @@
   }).join('');
   const feedbackHTML = (q, r) => `<div class="feedback ${r === q.answer ? 'ok' : 'no'}"><b>${r === q.answer ? '✓ ถูกต้อง!' : '✗ ยังไม่ถูก คำตอบคือ “' + esc(q.choices[q.answer]) + '”'}</b>${C().explainHTML(q, true)}</div>`;
   const drawExImgs = (root, q) => { if (q.ex && q.ex.img) root.querySelectorAll('.ex-img').forEach((el) => { const im = q.ex.img[+el.dataset.img]; if (im) Music.renderStaff(el, im.n); }); };
-  const lineMsg = (title) => `สวัสดีค่ะ อยากทดลองเรียนคอร์ส “${title}” ใน Clarinerd 7 วันค่ะ`;
-  /** ลิงก์หน้าจ่ายเงินภายนอก (เช่น Easy Donate ของครูดรีม) ตั้งที่ payLink ใน js/config.js · ว่าง = ไม่แสดงปุ่ม */
-  const payLink = () => { const u = String((window.CLARINERD_CONFIG || {}).payLink || '').trim(); return /^https:\/\//.test(u) ? u : ''; };
-  const payName = () => String((window.CLARINERD_CONFIG || {}).payName || 'Easy Donate');
-  const payCard = () => (payLink() ? `<section class="card lp-teacher lp-pay"><div><p class="eyebrow">พร้อมสมัครแล้ว</p><h2>สมัครสมาชิก ${C().PRICE} บาทต่อเดือน</h2><p class="muted">จ่ายผ่าน ${esc(payName())} แล้วทัก LINE k.kaewta19 แจ้งชื่อที่ใช้จ่าย ครูดรีมจะส่งรหัสเข้าเรียนให้</p></div><a class="btn primary" href="${esc(payLink())}" target="_blank" rel="noopener">ไปหน้าจ่ายเงิน</a></section>` : '');
+  const lineMsg = (title) => `สวัสดีค่ะ อยากขอรหัสเข้าเรียนคอร์ส “${title}” ใน Clarinerd ค่ะ`;
+  /** โดเนท (ไม่บังคับ): ลิงก์ตั้งที่ donateLink ใน js/config.js · ว่าง = ไม่แสดง (ดรีมตัดสินใจ 11 ธ.ค. 2569 ให้ใช้ฟรีทุกคอร์ส) */
+  const donateURL = () => { const X = C(); return X.DONATE ? X.DONATE() : ''; };
+  const donateCard = () => (donateURL() ? `<section class="card lp-teacher lp-pay"><div><p class="eyebrow">ใช้ฟรีทุกคอร์ส</p><h2>อยากให้กำลังใจครูดรีม?</h2><p class="muted">Clarinerd เปิดให้ใช้ฟรี ถ้าเว็บนี้ช่วยให้เรียนง่ายขึ้น โดเนทเป็นกำลังใจได้ตามสะดวก ไม่โดเนทก็ใช้ได้ทุกอย่างเหมือนกัน</p></div><a class="btn primary" href="${esc(donateURL())}" target="_blank" rel="noopener">โดเนทผ่าน ${esc(C().DONATE_NAME())}</a></section>` : '');
+  const donateLine = () => (donateURL() ? ` · อยากให้กำลังใจครูดรีม <a href="${esc(donateURL())}" target="_blank" rel="noopener">โดเนทผ่าน ${esc(C().DONATE_NAME())}</a>` : '');
 
   /* =========================================================
      หน้าแรก: ลองทำได้ทันที แล้วค่อยขอรหัส
@@ -118,7 +118,7 @@
           <input id="code" class="code-input" placeholder="CN-XXXX-XXXX" required autocapitalize="characters" spellcheck="false">
           <p class="error" id="uxErr">${f.msg ? esc(f.msg) + X.renewHint(f.msg, f.code) : ''}</p>
           <button class="btn primary block" type="submit">เข้าเรียน</button>
-          <p class="small muted center" style="margin:12px 0 0">ยังไม่มีรหัส? ${pay ? '<a href="#/buy">สมัครสมาชิก</a> · รหัสหมดอายุ? <a href="#/buy/renew">ต่ออายุ</a>' : `<a href="${X.LINE}" target="_blank" rel="noopener">ทัก LINE ขอทดลองฟรี 7 วัน</a>`}</p>
+          <p class="small muted center" style="margin:12px 0 0">ยังไม่มีรหัส? ${pay ? '<a href="#/buy">สมัครสมาชิก</a> · รหัสหมดอายุ? <a href="#/buy/renew">ต่ออายุ</a>' : `<a href="${X.LINE}" target="_blank" rel="noopener">ทัก LINE ขอรหัสฟรี</a>`}</p>
           ${PAGES.live ? '<p class="small muted center" style="margin:4px 0 0">ครูให้รหัสห้องเรียนสด? <a href="#/live">เข้าห้องเรียนสด</a></p>' : ''}
         </form>
         <section class="lp-hero">
@@ -127,7 +127,7 @@
             <h1>เรียนทฤษฎีดนตรีทีละขั้น<br>จน<em>ทำข้อสอบได้เอง</em></h1>
             <p class="lead">เริ่มได้ตั้งแต่ยังอ่านโน้ตไม่ออก ไปจนถึง ABRSM Theory เกรด 5, TPAT22 และสอบตรงคณะดนตรี ทุกข้อมีเฉลยบอกเหตุผล ตอบผิดเรื่องไหนก็ได้ฝึกเรื่องนั้นซ้ำ</p>
             <div class="lp-cta"><a class="btn primary big" href="#/try">ลองทำ 5 ข้อ ไม่ต้องมีรหัส</a><button class="btn big" data-ux="code-open">มีรหัสแล้ว เข้าเรียน</button></div>
-            <p class="small muted lp-note">ทดลองใช้ฟรี 7 วัน จากนั้น ${X.PRICE} บาทต่อเดือน เข้าได้ทุกคอร์ส</p>
+            <p class="small muted lp-note">ตอนนี้ใช้ฟรีทุกคอร์ส ไม่มีค่าสมาชิก · ยังไม่มีรหัส <a href="${X.LINE}" target="_blank" rel="noopener">ทัก LINE ขอได้เลย</a></p>
             <div class="lp-by"><img src="img/dream.jpg" alt="ครูดรีม Kaewta Hongsa"><div><b>Kaewta Hongsa (Dream)</b><span>ครูคลาริเน็ต · ABRSM · Audition prep</span></div></div>
           </div>
           <div class="lp-try" id="lpTry"></div>
@@ -139,7 +139,7 @@
             <li><b>ทำโจทย์ แล้วเห็นเฉลยทันที</b><span>เฉลยบอกวิธีคิดทีละขั้น และบอกว่าทำไมตัวเลือกอื่นจึงผิด</span></li>
             <li><b>ผิดเรื่องไหน ได้ฝึกเรื่องนั้นซ้ำ</b><span>ครูดรีมเห็นคะแนนของทุกคน จึงช่วยดูได้ว่าควรฝึกอะไรต่อ</span></li></ol></section>
         ${X.priceHTML(false)}
-        ${payCard()}
+        ${donateCard()}
         <section class="card lp-teacher"><div><p class="eyebrow">สำหรับครูสอนดนตรี</p><h2>ครูมีห้องของครูแยกต่างหาก</h2><p class="muted">แผนการสอน ใบงาน โจทย์ฉายหน้าห้อง และการบ้านที่ระบบตรวจให้</p></div><a class="btn" href="#/teachers">ดูฝั่งครู</a></section>
         ${newsLine(['นักเรียน', 'บทเรียน', 'ข้อสอบ'])}
         <section class="yt">
@@ -210,9 +210,9 @@
     const msg = ok === n ? 'ตอบถูกหมดเลย ไปลองของจริงในคอร์สได้เลย' : ok >= n / 2 ? 'พื้นฐานดีแล้ว ในคอร์สมีโจทย์ไล่ระดับให้ฝึกต่อ' : 'ไม่เป็นไร ในคอร์สมีบทเรียนให้อ่านก่อนทำโจทย์ เริ่มจากพื้นฐานได้เลย';
     const cta = mine ? `<a class="btn primary big" href="#/course/${T.id}">เข้าเรียนคอร์สนี้</a>`
       : rec ? `<a class="btn primary big" href="${X.LINE}" target="_blank" rel="noopener">ทัก LINE ครูเพื่อเปิดคอร์สนี้</a>`
-      : X.PAY() ? `<a class="btn primary big" href="#/buy">สมัครสมาชิก ${X.PRICE} บาท ได้รหัสทันที</a><p class="try-msg">อยากลองก่อน? <a href="${X.LINE}" target="_blank" rel="noopener">ทัก LINE ขอทดลองฟรี 7 วัน</a></p>`
-      : `<a class="btn primary big" href="${X.LINE}" target="_blank" rel="noopener">ขอรหัสทดลองฟรี 7 วันทาง LINE</a>
-         <p class="try-msg">ทัก LINE k.kaewta19 แล้วบอกชื่อคอร์สที่อยากลอง <button class="link" data-ux="copy" data-msg="${esc(lineMsg(m.title))}">คัดลอกข้อความไว้ส่ง</button><br>ครบ 7 วันแล้ว สมาชิก ${X.PRICE} บาทต่อเดือน เข้าได้ทุกคอร์ส ไม่ต่ออายุอัตโนมัติ${payLink() ? ` · <a href="${esc(payLink())}" target="_blank" rel="noopener">สมัครเลยผ่าน ${esc(payName())}</a>` : ''}</p>`;
+      : X.PAY() ? `<a class="btn primary big" href="#/buy">สมัครสมาชิก ${X.PRICE} บาท ได้รหัสทันที</a><p class="try-msg">อยากลองก่อน? <a href="${X.LINE}" target="_blank" rel="noopener">ทัก LINE ขอรหัสฟรี</a></p>`
+      : `<a class="btn primary big" href="${X.LINE}" target="_blank" rel="noopener">ขอรหัสเข้าเรียนฟรีทาง LINE</a>
+         <p class="try-msg">ทัก LINE k.kaewta19 แล้วบอกชื่อคอร์สที่อยากเรียน <button class="link" data-ux="copy" data-msg="${esc(lineMsg(m.title))}">คัดลอกข้อความไว้ส่ง</button><br>ตอนนี้ใช้ฟรีทุกคอร์ส ไม่มีค่าสมาชิก${donateLine()}</p>`;
     X.$app.innerHTML = `${pubTop('<a href="#/">← หน้าแรก</a>')}
       <main class="play"><section class="card try-end">
         <div class="ring ${X.scoreClass(p)}" style="--p:${p}"><span>${ok}/${n}</span></div>
@@ -230,13 +230,13 @@
     const rec = student(), mine = rec && rec.courses.includes(id), can = !!trySrc(id);
     const join = mine ? `<a class="btn big" href="#/course/${id}">เข้าเรียนคอร์สนี้</a>`
       : X.PAY() && !rec ? `<a class="btn big" href="#/buy">สมัครสมาชิก ${X.PRICE} บาท</a>`
-      : `<a class="btn big" href="${X.LINE}" target="_blank" rel="noopener">${rec ? 'ทัก LINE ครูเพื่อเปิดคอร์สนี้' : 'ขอรหัสทดลองฟรี 7 วัน'}</a>`;
+      : `<a class="btn big" href="${X.LINE}" target="_blank" rel="noopener">${rec ? 'ทัก LINE ครูเพื่อเปิดคอร์สนี้' : 'ขอรหัสเข้าเรียนฟรี'}</a>`;
     X.$app.innerHTML = `${pubTop(rec ? '<a href="#/courses">← ห้องเรียน</a>' : '<a href="#/">← หน้าแรก</a><a class="btn sm" href="#/" data-ux="code-go">เข้าเรียน</a>')}
       <main class="preview" style="--c:${m.color}">
         <section class="pv-hero"><p class="eyebrow">${esc(m.kicker)} · แนะนำคอร์ส</p><h1>${esc(m.title)}</h1>
           <p class="lead"><b>เหมาะกับ</b> ${esc(m.who)}</p>
           <div class="pv-actions">${can ? `<a class="btn primary big" href="#/try/${id}">ลองทำ 5 ข้อ ไม่ต้องมีรหัส</a>` : ''}${join}</div>
-          <p class="pv-facts">${units.length} บท · ${sets} ชุดฝึก · สมาชิก ${X.PRICE} บาทต่อเดือน เข้าได้ทุกคอร์ส</p></section>
+          <p class="pv-facts">${units.length} บท · ${sets} ชุดฝึก · ใช้ฟรี ไม่มีค่าสมาชิก</p></section>
         <div class="pv-cols">
           <section class="card"><h2>เรียนอะไรบ้าง</h2><p class="chips">${m.topics.map((t) => `<span>${esc(t)}</span>`).join('')}</p></section>
           <section class="card"><h2>ในคอร์สมีอะไร</h2><ul class="pv-get">${m.get.map((t) => `<li>${esc(t)}</li>`).join('')}<li>ตอบผิดเรื่องไหน ระบบเพิ่มโจทย์เรื่องนั้นให้ฝึกซ้ำ และครูเห็นคะแนนเพื่อช่วยดูว่าควรฝึกอะไรต่อ</li></ul></section>
@@ -244,7 +244,7 @@
         ${units.length ? `<details class="card ux-outline"><summary>สารบัญ ${units.length} บท</summary>
           <ol>${units.map((u) => `<li><b>${esc(u.title)}</b>${u.desc ? `<p>${esc(u.desc)}</p>` : ''}</li>`).join('')}</ol>
           <p class="small muted" style="margin:0 0 14px">บทเรียนเต็มและแบบฝึกหัดทุกชุดเปิดเมื่อมีรหัส</p></details>` : ''}
-        ${mine ? '' : `<section class="trial pv-cta"><div><b>อยากเรียนทั้งคอร์ส?</b> ทดลองใช้ฟรี 7 วัน ทัก LINE บอกว่าอยากลองคอร์ส “${esc(m.title)}” แล้วครูดรีมจะส่งรหัสให้</div>
+        ${mine ? '' : `<section class="trial pv-cta"><div><b>อยากเรียนทั้งคอร์ส?</b> ตอนนี้ใช้ฟรี ทัก LINE บอกว่าอยากเรียนคอร์ส “${esc(m.title)}” แล้วครูดรีมจะส่งรหัสเข้าเรียนให้</div>
           <a class="btn primary" href="${X.LINE}" target="_blank" rel="noopener">ทัก LINE k.kaewta19</a></section>`}
       </main>${X.footer()}`;
   };
@@ -298,7 +298,7 @@
     const fresh = !list.length && !read.size;
     const pickFirst = fresh && open.length > 1; // ยังไม่เคยเรียนและมีหลายคอร์ส: ให้เลือกเองว่าจะเริ่มคอร์สไหน
     const soon = rec.expires && rec.expires <= S().addDays(7);
-    const exp = rec.expires ? `รหัสใช้ได้ถึง ${X.fmtDate(rec.expires)}${soon ? (X.PAY() ? ` · <a href="#/buy/renew/${encodeURIComponent(rec.code)}">ต่ออายุอีก 30 วัน</a>` : ` · <a href="${X.LINE}" target="_blank" rel="noopener">ทัก LINE ครูเพื่อต่ออายุ</a>`) : ''}` : '';
+    const exp = rec.expires ? `รหัสใช้ได้ถึง ${X.fmtDate(rec.expires)}${soon ? (X.PAY() ? ` · <a href="#/buy/renew/${encodeURIComponent(rec.code)}">ต่ออายุอีก 30 วัน</a>` : ` · <a href="${X.LINE}" target="_blank" rel="noopener">ทัก LINE ขอต่ออายุฟรี</a>`) : ''}` : '';
     let stats = '';
     if (list.length) {
       const k = X.streakOf(list), b = S().board ? S().board() : null, t = b ? X.tierOf(b.total || 0) : null;

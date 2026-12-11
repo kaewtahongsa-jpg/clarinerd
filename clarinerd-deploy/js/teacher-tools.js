@@ -322,12 +322,12 @@
     const a = await account();
     if (!a || a.role !== 'teacher' || !a.paidUntil) return '';
     const left = Math.max(0, daysLeft(a.paidUntil));
-    return `<section class="trial tt-trial"><div><b>บัญชีครูใช้ได้ถึง ${thDate(a.paidUntil)}</b> · เหลือ ${left} วัน${left <= 7 ? ` · ใช้ต่อ ${X().PRICE} บาทต่อเดือน ทัก LINE <a href="${X().LINE}" target="_blank" rel="noopener">k.kaewta19</a>` : ''}</div></section>`;
+    return `<section class="trial tt-trial"><div><b>บัญชีครูใช้ได้ถึง ${thDate(a.paidUntil)}</b> · เหลือ ${left} วัน${left <= 7 ? ` · ต่ออายุฟรี ทัก LINE <a href="${X().LINE}" target="_blank" rel="noopener">k.kaewta19</a>` : ''}</div></section>`;
   }
   const thDateLong = (key) => new Date(key + 'T12:00:00').toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long' });
   async function inviteText(g) {
     const a = await account(), site = X().siteURL();
-    const join = window.Store.payEnabled ? `สมัครได้ที่ ${site}#/buy ได้รหัสทันที` : 'ทดลองฟรี 7 วัน ทัก LINE k.kaewta19';
+    const join = window.Store.payEnabled ? `สมัครได้ที่ ${site}#/buy ได้รหัสทันที` : 'ขอรหัสฟรีทาง LINE k.kaewta19';
     return `${a && a.name ? a.name : 'ครู'}ชวนเข้ากลุ่ม “${g.name}” ในเว็บ Clarinerd\n1) เข้า ${site} แล้วใส่รหัสเข้าเรียนของตัวเอง\n2) ที่หน้าห้องเรียนของฉัน กด “มีรหัสกลุ่มจากครู” แล้วใส่รหัสกลุ่ม ${g.join}\nยังไม่มีรหัสเข้าเรียน? ${join}`;
   }
 
@@ -745,7 +745,7 @@
      ========================================================= */
   HOOKS.teacherSignup = () => {
     setTimeout(fillSignup, 0);
-    return `<section class="trial pv-cta" id="ttSignup"><div><b>อยากใช้กับนักเรียนของตัวเอง?</b> บัญชีครูทดลองใช้ฟรี 30 วัน ทัก LINE บอกว่าเป็นครูและสอนอะไร ดรีมจะเปิดบัญชีให้ ครูและนักเรียนสมัครสมาชิกแยกกัน คนละ ${X().PRICE} บาทต่อเดือน</div>
+    return `<section class="trial pv-cta" id="ttSignup"><div><b>อยากใช้กับนักเรียนของตัวเอง?</b> บัญชีครูใช้ฟรี ทัก LINE บอกว่าเป็นครูและสอนอะไร ดรีมจะเปิดบัญชีให้ นักเรียนของครูขอรหัสเข้าเรียนได้ฟรีเหมือนกัน</div>
       <a class="btn primary" href="${X().LINE}" target="_blank" rel="noopener">ทัก LINE k.kaewta19</a></section>`;
   };
   async function fillSignup() {
@@ -753,15 +753,15 @@
     const box = $('ttSignup'); if (!on || !ok || !box) return;
     const L = X().LINE;
     box.className = 'card tt-signup';
-    box.innerHTML = `<p class="eyebrow">บัญชีครู</p><h2>ทดลองใช้ฟรี 30 วัน เริ่มได้เลยตอนนี้</h2>
-      <p class="muted">ไม่ต้องรอ ไม่ต้องจ่ายก่อน ตั้งกลุ่ม สั่งการบ้าน และทำใบงานได้ทันที ครบ 30 วันถ้าจะใช้ต่อ ค่าสมาชิก ${X().PRICE} บาทต่อเดือน ไม่มีการตัดเงินอัตโนมัติ</p>
+    box.innerHTML = `<p class="eyebrow">บัญชีครู</p><h2>สมัครบัญชีครูฟรี เริ่มได้เลยตอนนี้</h2>
+      <p class="muted">ไม่ต้องรอ ไม่มีค่าสมาชิก ตั้งกลุ่ม สั่งการบ้าน และทำใบงานได้ทันที บัญชีเปิดให้ครั้งละ 30 วัน ครบแล้วทัก LINE k.kaewta19 ขอต่ออายุได้ฟรี</p>
       <form class="form-grid" id="suF">
         <label>ชื่อที่นักเรียนจะเห็น<input id="suName" required maxlength="60" placeholder="เช่น ครูแอน" autocomplete="name"></label>
         <label>อีเมล<input id="suEmail" type="email" required autocomplete="email"></label>
         <label>ตั้งรหัสผ่าน อย่างน้อย 8 ตัว<input id="suPw" type="password" required minlength="8" autocomplete="new-password"></label>
         <label class="toggle tt-span"><input type="checkbox" id="suOk" required> อ่านและยอมรับ <a href="#/terms" target="_blank" rel="noopener">ข้อตกลงและนโยบาย</a> แล้ว</label>
         <p class="error tt-span" id="suErr"></p>
-        <button class="btn primary">เริ่มทดลองใช้ฟรี</button>
+        <button class="btn primary">สมัครบัญชีครูฟรี</button>
       </form>
       <p class="small muted">มีบัญชีแล้ว? <a href="#/teacher">เข้าสู่ระบบครู</a> · สงสัยอะไร ทัก LINE <a href="${L}" target="_blank" rel="noopener">k.kaewta19</a>${on === 'test' ? ' · <b>โหมดทดสอบในเครื่อง ไม่สร้างบัญชีจริง</b>' : ''}</p>`;
     $('suF').onsubmit = async (e) => {
@@ -772,7 +772,7 @@
       if (pw.length < 8) { err.textContent = 'รหัสผ่านต้องยาวอย่างน้อย 8 ตัว'; return; }
       b.disabled = true; b.textContent = 'กำลังสร้างบัญชี…';
       let r; try { r = await TT.signUp(name, email, pw); } catch (x) { r = { ok: false, reason: 'เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง' }; }
-      if (!r.ok) { err.textContent = r.reason; b.disabled = false; b.textContent = 'เริ่มทดลองใช้ฟรี'; return; }
+      if (!r.ok) { err.textContent = r.reason; b.disabled = false; b.textContent = 'สมัครบัญชีครูฟรี'; return; }
       if (r.in) { ACC = { at: 0, p: null }; return X().go('#/admin/groups'); }
       box.innerHTML = r.test ? '<h2>โหมดทดสอบ</h2><p class="muted">ฟอร์มทำงานถูกต้อง แต่ในเครื่องนี้ไม่ได้สร้างบัญชีจริง</p>'
         : `<p class="eyebrow">อีกขั้นเดียว</p><h2>เปิดอีเมลเพื่อยืนยันบัญชี</h2><p>ส่งลิงก์ยืนยันไปที่ <b>${esc(email)}</b> แล้ว กดลิงก์ในอีเมล จากนั้นกลับมาที่ <a href="#/teacher">เข้าสู่ระบบครู</a> ด้วยอีเมลและรหัสผ่านที่เพิ่งตั้ง</p>

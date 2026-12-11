@@ -7,6 +7,9 @@
    ========================================================= */
 window.CLARINERD_CONFIG = {
   payments: false,
+  // โดเนท (ไม่บังคับ) ตั้งแต่ 11 ธ.ค. 2569 เว็บใช้ฟรีทุกคอร์ส: ใส่ลิงก์หน้าโดเนทของครูดรีมที่คนทั่วไปเปิดได้ (รูปแบบ https://ezdn.app/ชื่อ) · ว่าง = ไม่แสดงปุ่มโดเนท
+  donateLink: '',
+  donateName: 'Easy Donate',
   supabaseUrl: 'https://pavchyapgiwapqzxzwgu.supabase.co',
   supabaseAnonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBhdmNoeWFwZ2l3YXBxenh6d2d1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQxMTY1MjYsImV4cCI6MjEwOTY5MjUyNn0.fGX3xPlH7d15lwB5Av-mi8adGCTZQZ8X9_pRSrS_LZI',
 };

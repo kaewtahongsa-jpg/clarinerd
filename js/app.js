@@ -232,12 +232,16 @@
   const LOGO = `<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="13" y="3" width="6" height="22" rx="2" fill="currentColor"/><path d="M10 25h12l-2 5h-8z" fill="currentColor"/><circle cx="16" cy="9" r="1.6" fill="var(--paper)"/><circle cx="16" cy="14" r="1.6" fill="var(--paper)"/><circle cx="16" cy="19" r="1.6" fill="var(--paper)"/></svg>`;
 
   const YT = 'https://www.youtube.com/@Clarinerdth', LINE = 'https://line.me/ti/p/~k.kaewta19';
+  /* ตอนนี้ใช้ฟรีทุกคอร์ส (ดรีมตัดสินใจ 11 ธ.ค. 2569) · โดเนทไม่บังคับ ตั้งลิงก์ที่ donateLink ใน js/config.js · ว่าง = ไม่แสดงปุ่มโดเนท */
+  const DONATE = () => { const u = String((window.CLARINERD_CONFIG || {}).donateLink || '').trim(); return /^https:\/\//.test(u) ? u : ''; };
+  const DONATE_NAME = () => String((window.CLARINERD_CONFIG || {}).donateName || 'Easy Donate');
+  const COPY_YEARS = () => { const y = new Date().getFullYear() + 543; return y > 2569 ? `2569–${y}` : '2569'; };
   function header(right = '') {
     return `<header class="top"><a class="brand" href="#/"><span class="dot"></span><b>Clarinerd</b><i>by Dream</i></a><nav>${right}</nav></header>`;
   }
   function footer() {
-    return `<footer class="foot"><span>© ${new Date().getFullYear() + 543} Clarinerd · ครูดรีม (Kaewta Hongsa)</span>
-      <span class="links"><a href="#/about">เกี่ยวกับและข้อชี้แจง</a><a href="#/terms">ข้อตกลงและนโยบาย</a><a href="#/news">มีอะไรใหม่</a><a href="${YT}" target="_blank" rel="noopener">YouTube</a><a href="${LINE}" target="_blank" rel="noopener">LINE: k.kaewta19</a></span></footer>`;
+    return `<footer class="foot"><span>© ${COPY_YEARS()} Kaewta Hongsa (ครูดรีม) · Clarinerd · สงวนลิขสิทธิ์</span>
+      <span class="links"><a href="#/about">เกี่ยวกับและข้อชี้แจง</a><a href="#/terms">ลิขสิทธิ์และข้อตกลง</a><a href="#/news">มีอะไรใหม่</a>${DONATE() ? `<a href="${esc(DONATE())}" target="_blank" rel="noopener">สนับสนุนครูดรีม</a>` : ''}<a href="${YT}" target="_blank" rel="noopener">YouTube</a><a href="${LINE}" target="_blank" rel="noopener">LINE: k.kaewta19</a></span></footer>`;
   }
   function studentNav(rec) {
     const unread = Store.myQuestions ? Store.myQuestions(rec.code).filter((q) => q.answer && !q.seen).length : 0;
@@ -289,7 +293,7 @@
             <h1>ฝึกทฤษฎีดนตรี<br>และทำข้อสอบ <em>ทุกวัน</em></h1>
             <p class="lead">ดรีมทำเว็บนี้ให้น้อง ๆ เรียนทฤษฎีดนตรีและทำข้อสอบเองได้ทุกวัน ตั้งแต่อ่านโน้ตตัวแรกไปจนถึง ABRSM Theory, TPAT22 และสอบตรงคณะดนตรี บทเรียนอธิบายทีละขั้น ทุกข้อมีเฉลยบอกเหตุผล ตอบผิดตรงไหนจะได้ฝึกเรื่องนั้นซ้ำ และดรีมเห็นคะแนนของทุกคน เลยช่วยดูได้ว่าควรฝึกอะไรต่อ</p>
             <p class="chips"><span>บทเรียนทฤษฎีทีละขั้น</span><span>เฉลยละเอียดทุกข้อ</span><span>ไทย | English</span><span>ฝึกซ้ำเรื่องที่ผิด</span></p>
-            <p class="trial"><b>ทดลองใช้ฟรี 7 วัน</b> — ทัก LINE <a href="${LINE}" target="_blank" rel="noopener">k.kaewta19</a> บอกคอร์สที่อยากลอง แล้วดรีมจะส่งรหัสให้ จากนั้นสมาชิก <b>${PRICE} บาท/เดือน</b> เข้าได้ทุกคอร์ส มีเนื้อหาใหม่ทุกสัปดาห์${PAY() ? ' หรือ <a href="#/buy">สมัครและจ่ายออนไลน์ ได้รหัสทันที</a>' : ''}</p>
+            <p class="trial"><b>ตอนนี้ใช้ฟรีทุกคอร์ส</b> — ทัก LINE <a href="${LINE}" target="_blank" rel="noopener">k.kaewta19</a> บอกคอร์สที่อยากเรียน แล้วดรีมจะส่งรหัสเข้าเรียนให้ ไม่มีค่าสมาชิก มีเนื้อหาใหม่ทุกสัปดาห์${DONATE() ? ` · อยากให้กำลังใจดรีม <a href="${esc(DONATE())}" target="_blank" rel="noopener">โดเนทผ่าน ${esc(DONATE_NAME())}</a>` : ''}</p>
           </div>
           <div class="side">
             <div class="teacher"><img src="img/dream.jpg" alt="ครูดรีม Kaewta Hongsa"><div><b>Kaewta Hongsa (Dream)</b><span>ครูคลาริเน็ต · ABRSM · Audition prep</span></div></div>
@@ -342,7 +346,7 @@
           <button class="btn primary block">เข้าสู่ระบบ</button>
           ${Store.remote ? '' : '<p class="small muted">โหมดออฟไลน์ใช้รหัสผ่านเริ่มต้น <code>clarinerd</code> เปลี่ยนได้ในหน้าตั้งค่า</p>'}
         </form>
-        <p class="small muted center">ยังไม่มีบัญชีครู? <a href="#/teachers">ทดลองใช้ฟรี 30 วัน</a></p>
+        <p class="small muted center">ยังไม่มีบัญชีครู? <a href="#/teachers">สมัครฟรี</a></p>
       </main>`;
     document.getElementById('tForm').onsubmit = async (e) => {
       e.preventDefault();
@@ -906,7 +910,7 @@
     const list = Store.codes(), att = Store.attempts();
     $app.innerHTML = `${adminNav('codes')}
       <main>
-        <div class="page-head"><h1>นักเรียนของฉัน</h1><p class="muted">${window.CN_PAGES && window.CN_PAGES['admin/groups'] ? 'นักเรียนที่เข้ากลุ่มของครูด้วยรหัสกลุ่ม และนักเรียนที่ครูดรีมผูกให้ จะขึ้นในรายชื่อนี้' : 'นักเรียนสมัครสมาชิก Clarinerd ของตัวเอง แล้วแจ้งชื่อครูตอนสมัคร ครูดรีมจะผูกนักเรียนเข้ามาในรายชื่อนี้ให้'}</p></div>
+        <div class="page-head"><h1>นักเรียนของฉัน</h1><p class="muted">${window.CN_PAGES && window.CN_PAGES['admin/groups'] ? 'นักเรียนที่เข้ากลุ่มของครูด้วยรหัสกลุ่ม และนักเรียนที่ครูดรีมผูกให้ จะขึ้นในรายชื่อนี้' : 'นักเรียนขอรหัสเข้าเรียน Clarinerd ได้ฟรี แล้วแจ้งชื่อครูตอนขอรหัส ครูดรีมจะผูกนักเรียนเข้ามาในรายชื่อนี้ให้'}</p></div>
         ${window.CN_PAGES && window.CN_PAGES['admin/groups'] ? '<section class="trial pv-cta"><div><b>เพิ่มนักเรียนเอง</b> ตั้งกลุ่มในแท็บ “กลุ่ม” แล้วส่งรหัสกลุ่มให้นักเรียนใส่ที่หน้าห้องเรียนของตัวเอง ถ้านักเรียนยังไม่มีรหัสเข้าเรียน ส่งข้อความชวนสมัครให้ก่อน</div><span class="row"><a class="btn primary" href="#/admin/groups">ไปที่กลุ่ม</a><button class="btn" id="invCopy">คัดลอกข้อความชวนสมัคร</button></span></section>' : '<section class="trial pv-cta"><div><b>ให้นักเรียนสมัครอย่างไร</b> ส่งข้อความนี้ให้นักเรียนหรือผู้ปกครอง แล้วให้บอกชื่อครูตอนทัก LINE</div><button class="btn primary" id="invCopy">คัดลอกข้อความชวนนักเรียน</button></section>'}
         <section class="card">
           <h2>รายชื่อ (${list.length})</h2>
@@ -919,7 +923,7 @@
       </main>`;
     const me = ((Store.staff && Store.staff()) || []).find((a) => a.role === 'teacher');
     const site = siteURL();
-    document.getElementById('invCopy').onclick = (e) => copyText(e.target, `ครูใช้เว็บ Clarinerd ให้ฝึกทำข้อสอบดนตรีและส่งการบ้าน\nสมัครสมาชิก ${PRICE} บาทต่อเดือน ทดลองฟรี 7 วัน\n1) ดูตัวอย่างที่ ${site}\n2) ทัก LINE k.kaewta19 แล้วบอกว่าเป็นนักเรียนของ${me && me.name ? ' ' + me.name : 'ครูคนไหน'}\nเมื่อได้รหัสแล้ว ครูจะเห็นคะแนนและการบ้านในระบบ`);
+    document.getElementById('invCopy').onclick = (e) => copyText(e.target, `ครูใช้เว็บ Clarinerd ให้ฝึกทำข้อสอบดนตรีและส่งการบ้าน\nใช้ฟรีทุกคอร์ส ไม่มีค่าสมาชิก\n1) ดูตัวอย่างที่ ${site}\n2) ทัก LINE k.kaewta19 แล้วบอกว่าเป็นนักเรียนของ${me && me.name ? ' ' + me.name : 'ครูคนไหน'}\nเมื่อได้รหัสแล้ว ครูจะเห็นคะแนนและการบ้านในระบบ`);
   }
   function pageAdminCodes() {
     if (!requireAdmin()) return;
@@ -931,7 +935,7 @@
     const att = Store.attempts();
     $app.innerHTML = `${adminNav('codes')}
       <main>
-        <div class="page-head"><h1>รหัสนักเรียน</h1><p class="muted">สร้างรหัสให้นักเรียนหลังจากชำระเงินแล้ว แล้วส่งรหัสให้นักเรียนทาง LINE${tCol ? ' ถ้านักเรียนบอกว่าเรียนกับครูสมาชิกคนไหน ให้เลือกชื่อครูในช่อง “ครูผู้ดูแล” ครูคนนั้นจะเห็นคะแนนของนักเรียน' : ''}</p></div>
+        <div class="page-head"><h1>รหัสนักเรียน</h1><p class="muted">สร้างรหัสให้นักเรียน แล้วส่งรหัสให้นักเรียนทาง LINE (ตอนนี้ใช้ฟรี ไม่ต้องรอชำระเงิน)${tCol ? ' ถ้านักเรียนบอกว่าเรียนกับครูสมาชิกคนไหน ให้เลือกชื่อครูในช่อง “ครูผู้ดูแล” ครูคนนั้นจะเห็นคะแนนของนักเรียน' : ''}</p></div>
         <section class="card">
           <h2>สร้างรหัสใหม่</h2>
           <form id="newCode" class="form-grid">
@@ -1446,7 +1450,7 @@
         ${outlineHTML(id)}
         <div class="page-head"><h2>ลองทำ ${src.length} ข้อ</h2><p class="muted">มีทั้งข้อง่าย กลาง และยาก กดตอบแล้วจะเห็นเฉลยแบบเดียวกับที่นักเรียนเห็นในคอร์ส <span id="pvScore" class="pv-score"></span></p></div>
         ${PV.qs.map((q, i) => `<article class="card question pv-q" id="pv${i}"></article>`).join('')}
-        <section class="trial pv-cta"><div><b>อยากทำต่อทั้งคอร์ส?</b> ทดลองใช้ฟรี 7 วัน ทัก LINE บอกว่าอยากลองคอร์ส “${esc(m.title)}” แล้วดรีมจะส่งรหัสให้</div>
+        <section class="trial pv-cta"><div><b>อยากทำต่อทั้งคอร์ส?</b> ตอนนี้ใช้ฟรี ทัก LINE บอกว่าอยากเรียนคอร์ส “${esc(m.title)}” แล้วดรีมจะส่งรหัสเข้าเรียนให้</div>
           <a class="btn primary" href="${LINE}" target="_blank" rel="noopener">ทัก LINE k.kaewta19</a></section>
       </main>${footer()}`;
     PV.qs.forEach((_, i) => pvDraw(i));
@@ -1510,7 +1514,7 @@
         ${K.shown ? (last ? `<a class="btn primary" href="${K.back}">จบ</a>` : '<button class="btn primary" data-act="kl-next">ข้อต่อไป →</button>') : '<button class="btn primary" data-act="kl-show">เฉลย</button>'}
         <span class="small muted klass-keys">คีย์ลัด: Space = เฉลย/ถัดไป · ← → = เลื่อนข้อ</span>
       </footer>
-      ${K.demo && K.shown && last ? `<section class="trial pv-cta"><div><b>นี่คือตัวอย่าง 5 ข้อ</b> บัญชีครูเปิดได้ทุกชุดในทุกคอร์ส พร้อมใบงานและคะแนนนักเรียนรายคน</div><a class="btn primary" href="${LINE}" target="_blank" rel="noopener">ขอบัญชีครูทดลองฟรี</a></section>` : ''}
+      ${K.demo && K.shown && last ? `<section class="trial pv-cta"><div><b>นี่คือตัวอย่าง 5 ข้อ</b> บัญชีครูเปิดได้ทุกชุดในทุกคอร์ส พร้อมใบงานและคะแนนนักเรียนรายคน</div><a class="btn primary" href="${LINE}" target="_blank" rel="noopener">ขอบัญชีครูฟรี</a></section>` : ''}
     </main>`;
     if (q.notation) Music.renderStaff(document.getElementById('klStaff'), q.notation);
     if (K.shown) renderExImages(q);
@@ -1550,11 +1554,11 @@
         <ol class="sheet-qs">${S.qs.map((q, i) => `<li><p class="sq">${esc(q.q)}</p>
           ${q.notation ? `<div class="staff sheet-staff" data-i="${i}"></div>` : ''}
           <div class="sc">${q.choices.map((ch, j) => `<span><b>${LETTERS[j] || j + 1}.</b> ${esc(ch)}</span>`).join('')}</div></li>`).join('')}</ol>
-        <footer class="sheet-foot">Clarinerd · kaewtahongsa-jpg.github.io/clarinerd${S.demo ? ' · ใบงานตัวอย่าง' : ''}</footer>
+        <footer class="sheet-foot">© ${COPY_YEARS()} Kaewta Hongsa · Clarinerd · kaewtahongsa-jpg.github.io/clarinerd${S.demo ? ' · ใบงานตัวอย่าง' : ''} · ใช้สอนนักเรียนของตัวเองได้ ห้ามเผยแพร่ซ้ำหรือขาย</footer>
         <section class="sheet-key"><h2>เฉลย · ${esc(S.title)}</h2><p class="small">${esc(S.sub || '')} · พิมพ์เมื่อ ${today}</p>
           <ol>${S.qs.map((q) => { const x = q.ex || {}; const why = (x.th || q.e || '').split('\n')[0]; return `<li><b>${LETTERS[q.answer]}. ${esc(q.choices[q.answer])}</b>${why ? `<span>${esc(why)}</span>` : ''}</li>`; }).join('')}</ol></section>
       </main>
-      ${S.demo ? `<section class="trial pv-cta sheet-cta"><div><b>นี่คือใบงานตัวอย่าง 5 ข้อ</b> บัญชีครูเลือกหัวข้อ จำนวนข้อ และสุ่มชุดใหม่ได้ไม่ซ้ำ</div><a class="btn primary" href="${LINE}" target="_blank" rel="noopener">ขอบัญชีครูทดลองฟรี</a></section>` : ''}`;
+      ${S.demo ? `<section class="trial pv-cta sheet-cta"><div><b>นี่คือใบงานตัวอย่าง 5 ข้อ</b> บัญชีครูเลือกหัวข้อ จำนวนข้อ และสุ่มชุดใหม่ได้ไม่ซ้ำ</div><a class="btn primary" href="${LINE}" target="_blank" rel="noopener">ขอบัญชีครูฟรี</a></section>` : ''}`;
     document.querySelectorAll('.sheet-staff').forEach((el) => Music.renderStaff(el, S.qs[+el.dataset.i].notation));
     document.getElementById('shKey').onchange = (e) => { S.key = e.target.checked; document.querySelector('main.sheet').classList.toggle('nokey', !S.key); };
     if (window.CN_HOOKS && window.CN_HOOKS.sheetRendered) window.CN_HOOKS.sheetRendered(S); // ปุ่มดาวน์โหลด Word อยู่ใน js/teachfiles.js
@@ -1582,11 +1586,11 @@
         <section class="shelf"><h2>เมื่อมีบัญชีครู</h2>
           <div class="pv-cols">
             <section class="card"><h2>ในห้องเรียน</h2><ul class="pv-get"><li>แผนการสอนรายบทฉบับเต็มทุกบท และแผนรายเทอมทุกคอร์ส</li><li>สอนหน้าห้องได้ทุกชุดในทุกคอร์ส ไม่จำกัดจำนวนข้อ</li>${tt ? '<li>ใบงานและแบบทดสอบเลือกหลายหัวข้อและจำนวนข้อได้ บันทึกเก็บไว้พิมพ์หรือสั่งเป็นการบ้าน</li>' : '<li>ใบงานพิมพ์ได้ทุกชุด พร้อมหน้าเฉลย สุ่มชุดใหม่ได้</li>'}<li>โจทย์สุ่มสร้างใหม่ทุกครั้ง ใช้ซ้ำกับหลายห้องได้</li></ul></section>
-            <section class="card"><h2>นอกห้องเรียน</h2><ul class="pv-get">${tt ? '<li>ตั้งกลุ่ม ส่งรหัสกลุ่มให้นักเรียนเข้ากลุ่มเอง</li><li>สั่งการบ้านทั้งกลุ่ม มีวันส่งและคะแนนที่ต้องได้ ระบบนับให้ว่าใครผ่านแล้ว</li>' : ''}<li>นักเรียนของครูสมัครสมาชิกของตัวเอง แล้วฝึกเองที่บ้านได้ทุกคอร์ส</li><li>เห็นคะแนนรายคน หัวข้อที่อ่อน และใครหายไปหลายวัน</li><li>นักเรียนส่งคำถามใต้เฉลย ครูตอบได้ในระบบ</li></ul></section>
+            <section class="card"><h2>นอกห้องเรียน</h2><ul class="pv-get">${tt ? '<li>ตั้งกลุ่ม ส่งรหัสกลุ่มให้นักเรียนเข้ากลุ่มเอง</li><li>สั่งการบ้านทั้งกลุ่ม มีวันส่งและคะแนนที่ต้องได้ ระบบนับให้ว่าใครผ่านแล้ว</li>' : ''}<li>นักเรียนของครูขอรหัสเข้าเรียนได้ฟรี แล้วฝึกเองที่บ้านได้ทุกคอร์ส</li><li>เห็นคะแนนรายคน หัวข้อที่อ่อน และใครหายไปหลายวัน</li><li>นักเรียนส่งคำถามใต้เฉลย ครูตอบได้ในระบบ</li></ul></section>
           </div></section>
         ${priceHTML(true)}
         <section class="shelf"><h2>อัปเดตทุกสัปดาห์</h2><section class="card">${newsHTML(1)}</section></section>
-        ${window.CN_HOOKS && window.CN_HOOKS.teacherSignup ? window.CN_HOOKS.teacherSignup() : `<section class="trial pv-cta"><div><b>อยากใช้กับนักเรียนของตัวเอง?</b> ทัก LINE บอกว่าเป็นครูและสอนอะไร ดรีมจะเปิดบัญชีครูให้ทดลองใช้ฟรี 30 วัน ครูและนักเรียนสมัครสมาชิกแยกกัน คนละ ${PRICE} บาทต่อเดือน</div>
+        ${window.CN_HOOKS && window.CN_HOOKS.teacherSignup ? window.CN_HOOKS.teacherSignup() : `<section class="trial pv-cta"><div><b>อยากใช้กับนักเรียนของตัวเอง?</b> ทัก LINE บอกว่าเป็นครูและสอนอะไร ดรีมจะเปิดบัญชีครูให้ ตอนนี้ใช้ฟรีทั้งครูและนักเรียน</div>
           <a class="btn primary" href="${LINE}" target="_blank" rel="noopener">ทัก LINE k.kaewta19</a></section>`}
         ${s && s.type === 'admin' ? '<p class="center"><a href="#/admin/teach">ไปที่เครื่องมือสอนของฉัน →</a></p>' : ''}
       </div>${footer()}`;
@@ -1608,10 +1612,10 @@
   const freePlan = (cid) => { const c = courseById(cid); const u = c && c.units.find((x) => planOf(cid, x.id) && !planOf(cid, x.id).test); return u ? u.id : null; };
   const sessionsOf = (p) => Math.max(1, Math.round(p.t / 55));
   const planCourses = () => COURSES.filter((c) => !c.comingSoon && PLANS[c.id] && c.units.some((u) => planOf(c.id, u.id)));
-  const priceHTML = (forTeacher) => `<section class="price"><div><p class="eyebrow">สมาชิก Clarinerd</p><p class="price-n"><b>${PRICE}</b> บาท / เดือน</p></div>
-    <ul>${(forTeacher ? (window.CN_PAGES && window.CN_PAGES['admin/groups'] ? ['แผนการสอนและแผนรายเทอมครบทุกคอร์ส', 'สอนหน้าห้อง ใบงาน และแบบทดสอบที่บันทึกไว้ใช้ซ้ำ', 'ตั้งกลุ่ม สั่งการบ้านมีวันส่ง และดูผลรายกลุ่ม', 'บัญชีครูทดลองใช้ฟรี 30 วันก่อนตัดสินใจ']
-      : ['แผนการสอนและแผนรายเทอมครบทุกคอร์ส', 'สอนหน้าห้องและใบงานได้ทุกชุด สุ่มโจทย์ใหม่ไม่ซ้ำ', 'เนื้อหาและข้อสอบใหม่ทุกสัปดาห์', 'บัญชีครูทดลองใช้ฟรี 30 วันก่อนตัดสินใจ']) : ['เข้าได้ทุกคอร์ส ทุกชุดฝึก ทุกข้อมีเฉลยละเอียด', 'เนื้อหาและข้อสอบใหม่ทุกสัปดาห์', 'ข้อมูลการสอบที่ตรวจสอบและลงวันที่ทุกครั้ง', 'ทดลองใช้ฟรี 7 วันก่อนตัดสินใจ']).map((t) => `<li>${t}</li>`).join('')}</ul>
-    <div class="price-cta">${PAY() && !forTeacher ? `<a class="btn primary" href="#/buy">สมัครเลย ได้รหัสทันที</a><a class="small" href="${LINE}" target="_blank" rel="noopener">อยากลองก่อน? ทัก LINE ขอทดลองฟรี 7 วัน</a><a class="small" href="#/terms">จ่ายด้วย QR พร้อมเพย์ · ไม่ต่ออายุอัตโนมัติ · อ่านข้อตกลง</a>` : `<a class="btn primary" href="${LINE}" target="_blank" rel="noopener">ทัก LINE ขอทดลองฟรี</a><a class="small" href="#/terms">โอนผ่านพร้อมเพย์ · ไม่ต่ออายุอัตโนมัติ · อ่านข้อตกลง</a>`}</div></section>`;
+  const priceHTML = (forTeacher) => `<section class="price"><div><p class="eyebrow">Clarinerd</p><p class="price-n"><b>ใช้ฟรี</b> ทุกคอร์ส</p></div>
+    <ul>${(forTeacher ? (window.CN_PAGES && window.CN_PAGES['admin/groups'] ? ['แผนการสอนและแผนรายเทอมครบทุกคอร์ส', 'สอนหน้าห้อง ใบงาน และแบบทดสอบที่บันทึกไว้ใช้ซ้ำ', 'ตั้งกลุ่ม สั่งการบ้านมีวันส่ง และดูผลรายกลุ่ม', 'บัญชีครูใช้ฟรี ไม่มีค่าสมาชิก']
+      : ['แผนการสอนและแผนรายเทอมครบทุกคอร์ส', 'สอนหน้าห้องและใบงานได้ทุกชุด สุ่มโจทย์ใหม่ไม่ซ้ำ', 'เนื้อหาและข้อสอบใหม่ทุกสัปดาห์', 'บัญชีครูใช้ฟรี ไม่มีค่าสมาชิก']) : ['เข้าได้ทุกคอร์ส ทุกชุดฝึก ทุกข้อมีเฉลยละเอียด', 'เนื้อหาและข้อสอบใหม่ทุกสัปดาห์', 'ข้อมูลการสอบที่ตรวจสอบและลงวันที่ทุกครั้ง', 'ไม่มีค่าสมาชิก ขอรหัสเข้าเรียนได้ฟรี']).map((t) => `<li>${t}</li>`).join('')}</ul>
+    <div class="price-cta"><a class="btn primary" href="${LINE}" target="_blank" rel="noopener">${forTeacher ? 'ทัก LINE ขอบัญชีครูฟรี' : 'ทัก LINE ขอรหัสฟรี'}</a>${DONATE() ? `<a class="small" href="${esc(DONATE())}" target="_blank" rel="noopener">อยากให้กำลังใจครูดรีม? โดเนทผ่าน ${esc(DONATE_NAME())}</a>` : ''}<a class="small" href="#/terms">อ่านลิขสิทธิ์และข้อตกลง</a></div></section>`;
   function newsHTML(n) {
     const list = (window.NEWS || []).slice(0, n || 99);
     return list.map((w) => `<div class="news-w"><p class="ex-h">สัปดาห์ ${esc(w.w)}</p><ul class="news">${w.items.map(([k, t]) => `<li><span class="tag">${esc(k)}</span><span>${esc(t)}</span></li>`).join('')}</ul>
@@ -1639,10 +1643,11 @@
     const s = Store.session();
     const sec = (h, li) => `<section class="card about"><h2>${h}</h2><ul class="pv-get">${li.map((t) => `<li>${t}</li>`).join('')}</ul></section>`;
     $app.innerHTML = `${header(s && s.type === 'student' ? '<a href="#/courses">กลับห้องเรียน</a>' : '<a href="#/">หน้าแรก</a><a href="#/teachers">สำหรับครู</a>')}
-      <main class="narrow wide"><div class="page-head"><p class="eyebrow">ข้อตกลงและนโยบาย</p><h1>ค่าสมาชิก ข้อตกลงการใช้งาน และข้อมูลส่วนบุคคล</h1><p class="muted">ปรับปรุงล่าสุด 4 ธ.ค. 2569</p></div>
-      ${sec('ค่าสมาชิกและการชำระเงิน', [`ค่าสมาชิก ${PRICE} บาทต่อเดือน ต่อ 1 คน เข้าได้ทุกคอร์ส ทั้งนักเรียนและครูชำระในอัตราเดียวกัน นักเรียนของครูสมัครสมาชิกเป็นของตัวเองแต่ละคน`, 'ทดลองใช้ฟรี 7 วันก่อนชำระเงิน บัญชีครูทดลองใช้ฟรี 30 วัน', PAY() ? `ชำระด้วย QR พร้อมเพย์ที่หน้า <a href="#/buy">สมัครสมาชิก</a> ผ่าน Stripe ผู้ให้บริการรับชำระเงิน ระบบออกรหัสหรือต่ออายุให้ทันทีหลังชำระ หรือจะโอนผ่านพร้อมเพย์แล้วส่งหลักฐานทาง LINE <a href="${LINE}" target="_blank" rel="noopener">k.kaewta19</a> ก็ได้` : `ชำระโดยโอนผ่านพร้อมเพย์ แล้วส่งหลักฐานการโอนทาง LINE <a href="${LINE}" target="_blank" rel="noopener">k.kaewta19</a>`, PAY() ? 'ไม่มีการตัดเงินหรือต่ออายุอัตโนมัติ รหัสใช้ได้ 30 วันนับจากวันที่ชำระ ต่ออายุเองได้ที่หน้าสมัครสมาชิก ถ้าต่อก่อนหมดอายุ วันที่เหลือไม่หาย ระบบต่อจากวันหมดอายุเดิม ถ้าไม่ต่อ รหัสจะหมดอายุเองโดยไม่มีค่าใช้จ่าย' : 'ไม่มีการตัดเงินหรือต่ออายุอัตโนมัติ รหัสใช้ได้ 30 วันนับจากวันที่เปิดใช้ เมื่อครบกำหนดต้องโอนใหม่จึงจะต่ออายุ ถ้าไม่ต่อ รหัสจะหมดอายุเองโดยไม่มีค่าใช้จ่าย', 'ไม่คืนเงินหลังชำระแล้ว เพราะมีช่วงทดลองใช้ฟรีให้ตัดสินใจก่อน'])}
-      ${sec('ข้อตกลงการใช้งาน', ['รหัส 1 รหัสใช้ได้ 1 คน ห้ามแบ่งให้ผู้อื่นใช้ ถ้าพบการใช้ร่วมกัน Clarinerd ระงับรหัสได้โดยไม่คืนเงิน', 'เนื้อหา ข้อสอบ เฉลย แผนการสอน และใบงานเป็นลิขสิทธิ์ของ Clarinerd', 'นักเรียนใช้เพื่อการเรียนของตัวเอง', 'ครูสมาชิกพิมพ์ใบงานและแผนการสอนใช้กับนักเรียนของตัวเองได้ ห้ามขายต่อ ห้ามเผยแพร่ซ้ำทางออนไลน์ และห้ามนำไปรวมในเอกสารที่จำหน่าย', 'Clarinerd เป็นสื่อเตรียมสอบอิสระ ไม่รับประกันผลสอบ รายละเอียดอยู่ในหน้า <a href="#/about">เกี่ยวกับและข้อชี้แจง</a>', 'Clarinerd ปรับปรุงเนื้อหาอย่างต่อเนื่อง และอาจเพิ่ม ลด หรือแก้ไขเนื้อหาได้'])}
-      ${sec('ข้อมูลส่วนบุคคล', ['<b>ข้อมูลที่เก็บ</b> ชื่อที่ใช้กับรหัส ชื่อเล่นบนกระดานอันดับ (ถ้าตั้ง) คำตอบและคะแนนของแบบฝึกหัด วันเวลาที่ฝึก และคำถามที่ส่งถึงครู สำหรับครูเก็บชื่อและอีเมลที่ใช้เข้าสู่ระบบ' + (PAY() ? ' เมื่อจ่ายออนไลน์ เก็บอีเมลที่กรอกในหน้าชำระเงิน ชื่อครูที่ระบุ (ถ้ามี) และเลขรายการชำระเงิน' : ''), '<b>ข้อมูลที่ไม่เก็บ</b> เลขบัตรประชาชน ที่อยู่ เบอร์โทรศัพท์ และข้อมูลบัตรหรือบัญชีธนาคาร เว็บนี้ไม่มีโฆษณาและไม่มีตัวติดตามของบุคคลที่สาม' + (PAY() ? ' การชำระเงินออนไลน์ทำในหน้าของ Stripe ซึ่งเป็นผู้ให้บริการรับชำระเงิน Clarinerd ไม่เห็นข้อมูลบัญชีธนาคารของผู้จ่าย' : ''), '<b>ใช้ทำอะไร</b> แสดงผลคะแนนและรายงานให้เจ้าของรหัสและครูผู้ดูแล จัดอันดับเฉพาะคนที่เลือกแสดงชื่อเล่น และปรับปรุงข้อสอบ', '<b>ใครเห็น</b> นักเรียนเห็นข้อมูลของตัวเอง ครูผู้ดูแลเห็นข้อมูลของนักเรียนในความดูแล รวมถึงครูของกลุ่มที่นักเรียนใส่รหัสกลุ่มเข้าไปเอง (ออกจากกลุ่มได้ทุกเมื่อที่หน้าห้องเรียน) กระดานอันดับแสดงเฉพาะชื่อเล่นและแต้ม', '<b>เก็บที่ไหน</b> ฐานข้อมูล Supabase และเว็บโฮสต์ GitHub Pages ซึ่งเป็นผู้ให้บริการในต่างประเทศ' + (PAY() ? ' ข้อมูลการชำระเงินเก็บที่ Stripe' : ''), (PAY() ? '<b>ผู้เยาว์</b> ผู้ใช้อายุต่ำกว่า 20 ปีต้องได้รับความยินยอมจากผู้ปกครองก่อนสมัคร ถ้าสมัครทาง LINE ผู้ปกครองยืนยันทาง LINE ก่อนรับรหัส ถ้าสมัครออนไลน์ ผู้ปกครองยืนยันโดยติ๊กช่องยินยอมก่อนจ่าย' : '<b>ผู้เยาว์</b> ผู้ใช้อายุต่ำกว่า 20 ปีต้องได้รับความยินยอมจากผู้ปกครองก่อนสมัคร โดยผู้ปกครองยืนยันทาง LINE ก่อนรับรหัส'), `<b>สิทธิของเจ้าของข้อมูล</b> ขอดู แก้ไข หรือลบข้อมูลได้ทาง LINE <a href="${LINE}" target="_blank" rel="noopener">k.kaewta19</a> ข้อมูลจะถูกลบภายใน 12 เดือนหลังรหัสหมดอายุ`])}
+      <main class="narrow wide"><div class="page-head"><p class="eyebrow">ลิขสิทธิ์และข้อตกลง</p><h1>ลิขสิทธิ์ ข้อตกลงการใช้งาน และข้อมูลส่วนบุคคล</h1><p class="muted">ปรับปรุงล่าสุด 11 ธ.ค. 2569</p></div>
+      ${sec('ลิขสิทธิ์', ['เนื้อหาทุกอย่างในเว็บไซต์นี้ ทั้งบทเรียน โจทย์และแบบฝึกหัด เฉลยและคำอธิบาย ข้อสอบจำลอง ใบงาน แผนการสอน ชุดสอน และภาพโน้ต รวมถึงการออกแบบแบบฝึกหัดและการเรียงลำดับเนื้อหา เป็นลิขสิทธิ์ของ Kaewta Hongsa (ครูดรีม) ผู้จัดทำ Clarinerd และได้รับความคุ้มครองตามพระราชบัญญัติลิขสิทธิ์ พ.ศ. 2537', 'ห้ามคัดลอก ทำซ้ำ ดัดแปลง แคปหน้าจอไปเผยแพร่ หรือนำไปลงในเว็บไซต์ แอป กลุ่มออนไลน์ ชีต หนังสือ หรือคอร์สอื่น ไม่ว่าจะแจกฟรีหรือขาย เว้นแต่ได้รับอนุญาตเป็นลายลักษณ์อักษรจากครูดรีม', 'ใช้ได้โดยไม่ต้องขออนุญาต: นักเรียนฝึกเพื่อการเรียนของตัวเอง และครูเปิดสอนหน้าห้องหรือพิมพ์ใบงานแจกนักเรียนของตัวเอง โดยไม่ลบชื่อ Clarinerd และข้อความลิขสิทธิ์ออก', 'ผู้ละเมิดลิขสิทธิ์มีโทษตามมาตรา 69 แห่งพระราชบัญญัติลิขสิทธิ์ พ.ศ. 2537 คือปรับตั้งแต่ 20,000 ถึง 200,000 บาท ถ้าทำเพื่อการค้า จำคุกตั้งแต่ 6 เดือนถึง 4 ปี หรือปรับตั้งแต่ 100,000 ถึง 800,000 บาท หรือทั้งจำทั้งปรับ และอาจถูกฟ้องเรียกค่าเสียหายด้วย', `ขออนุญาตใช้เนื้อหา หรือแจ้งเมื่อพบการนำเนื้อหาไปใช้โดยไม่ได้รับอนุญาต ทัก LINE <a href="${LINE}" target="_blank" rel="noopener">k.kaewta19</a>`])}
+      ${sec('ใช้ฟรีและการสนับสนุน', ['ตอนนี้ Clarinerd ใช้ฟรีทุกคอร์ส ไม่มีค่าสมาชิก ทั้งนักเรียนและครู', `นักเรียนขอรหัสเข้าเรียนได้ฟรีจากครูของตัวเอง หรือทัก LINE <a href="${LINE}" target="_blank" rel="noopener">k.kaewta19</a> ส่วนบัญชีครูขอได้ฟรีที่หน้า <a href="#/teachers">สำหรับครู</a>`, ...(DONATE() ? [`ถ้าอยากให้กำลังใจครูดรีม โดเนทผ่าน <a href="${esc(DONATE())}" target="_blank" rel="noopener">${esc(DONATE_NAME())}</a> ได้ตามสะดวก การโดเนทเป็นการให้ด้วยความสมัครใจ ไม่ใช่ค่าบริการ และไม่มีผลกับสิทธิ์การใช้งาน`] : []), 'ถ้าจะเริ่มเก็บค่าสมาชิกในอนาคต จะแจ้งบนเว็บนี้และในหน้า <a href="#/news">มีอะไรใหม่</a> ก่อนเริ่มเก็บ'])}
+      ${sec('ข้อตกลงการใช้งาน', ['รหัส 1 รหัสใช้ได้ 1 คน ห้ามแบ่งให้ผู้อื่นใช้ ถ้าพบการใช้ร่วมกัน Clarinerd ระงับรหัสได้', 'นักเรียนใช้เพื่อการเรียนของตัวเอง', 'ครูพิมพ์ใบงานและแผนการสอนใช้กับนักเรียนของตัวเองได้ ห้ามขายต่อ ห้ามเผยแพร่ซ้ำทางออนไลน์ และห้ามนำไปรวมในเอกสารที่จำหน่าย', 'Clarinerd เป็นสื่อเตรียมสอบอิสระ ไม่รับประกันผลสอบ รายละเอียดอยู่ในหน้า <a href="#/about">เกี่ยวกับและข้อชี้แจง</a>', 'Clarinerd ปรับปรุงเนื้อหาอย่างต่อเนื่อง และอาจเพิ่ม ลด หรือแก้ไขเนื้อหาได้'])}
+      ${sec('ข้อมูลส่วนบุคคล', ['<b>ข้อมูลที่เก็บ</b> ชื่อที่ใช้กับรหัส ชื่อเล่นบนกระดานอันดับ (ถ้าตั้ง) คำตอบและคะแนนของแบบฝึกหัด วันเวลาที่ฝึก และคำถามที่ส่งถึงครู สำหรับครูเก็บชื่อและอีเมลที่ใช้เข้าสู่ระบบ' + (PAY() ? ' เมื่อจ่ายออนไลน์ เก็บอีเมลที่กรอกในหน้าชำระเงิน ชื่อครูที่ระบุ (ถ้ามี) และเลขรายการชำระเงิน' : ''), '<b>ข้อมูลที่ไม่เก็บ</b> เลขบัตรประชาชน ที่อยู่ เบอร์โทรศัพท์ และข้อมูลบัตรหรือบัญชีธนาคาร เว็บนี้ไม่มีโฆษณาและไม่มีตัวติดตามของบุคคลที่สาม' + (DONATE() ? ` การโดเนททำในหน้าของ ${esc(DONATE_NAME())} เว็บนี้ไม่ได้เก็บข้อมูลการโดเนท` : '') + (PAY() ? ' การชำระเงินออนไลน์ทำในหน้าของ Stripe ซึ่งเป็นผู้ให้บริการรับชำระเงิน Clarinerd ไม่เห็นข้อมูลบัญชีธนาคารของผู้จ่าย' : ''), '<b>ใช้ทำอะไร</b> แสดงผลคะแนนและรายงานให้เจ้าของรหัสและครูผู้ดูแล จัดอันดับเฉพาะคนที่เลือกแสดงชื่อเล่น และปรับปรุงข้อสอบ', '<b>ใครเห็น</b> นักเรียนเห็นข้อมูลของตัวเอง ครูผู้ดูแลเห็นข้อมูลของนักเรียนในความดูแล รวมถึงครูของกลุ่มที่นักเรียนใส่รหัสกลุ่มเข้าไปเอง (ออกจากกลุ่มได้ทุกเมื่อที่หน้าห้องเรียน) กระดานอันดับแสดงเฉพาะชื่อเล่นและแต้ม', '<b>เก็บที่ไหน</b> ฐานข้อมูล Supabase และเว็บโฮสต์ GitHub Pages ซึ่งเป็นผู้ให้บริการในต่างประเทศ' + (PAY() ? ' ข้อมูลการชำระเงินเก็บที่ Stripe' : ''), (PAY() ? '<b>ผู้เยาว์</b> ผู้ใช้อายุต่ำกว่า 20 ปีต้องได้รับความยินยอมจากผู้ปกครองก่อนสมัคร ถ้าสมัครทาง LINE ผู้ปกครองยืนยันทาง LINE ก่อนรับรหัส ถ้าสมัครออนไลน์ ผู้ปกครองยืนยันโดยติ๊กช่องยินยอมก่อนจ่าย' : '<b>ผู้เยาว์</b> ผู้ใช้อายุต่ำกว่า 20 ปีต้องได้รับความยินยอมจากผู้ปกครองก่อนสมัคร โดยผู้ปกครองยืนยันทาง LINE ก่อนรับรหัส'), `<b>สิทธิของเจ้าของข้อมูล</b> ขอดู แก้ไข หรือลบข้อมูลได้ทาง LINE <a href="${LINE}" target="_blank" rel="noopener">k.kaewta19</a> ข้อมูลจะถูกลบภายใน 12 เดือนหลังรหัสหมดอายุ`])}
       </main>${footer()}`;
   }
   function pagePlans() {
@@ -1683,7 +1688,7 @@
         <p class="plan-locked">🔒 แผนฉบับเต็มมีรายละเอียดกิจกรรมทุกช่วง สื่อที่ต้องเตรียม คำถามที่ใช้ถาม จุดที่นักเรียนมักเข้าใจผิดพร้อมวิธีแก้ การบ้าน และเกณฑ์ผ่าน</p>`}
         ${sets.length ? `<h3>ชุดฝึกของบทนี้ในเว็บ</h3><ul>${sets.map((s) => `<li>${esc(s.title)}</li>`).join('')}</ul>` : ''}
         ${open ? '<h3 class="plan-note-h">บันทึกหลังสอน</h3><div class="plan-note"><i></i><i></i><i></i><i></i></div>' : ''}
-        <footer class="sheet-foot">Clarinerd · kaewtahongsa-jpg.github.io/clarinerd · ปรับใช้ตามบริบทของห้องเรียนได้</footer>
+        <footer class="sheet-foot">© ${COPY_YEARS()} Kaewta Hongsa · Clarinerd · kaewtahongsa-jpg.github.io/clarinerd · ปรับใช้ตามบริบทของห้องเรียนได้ ห้ามเผยแพร่ซ้ำหรือขาย</footer>
       </main>
       <section class="plan-tools">${adm && sets.length ? `<div class="card"><h2>เปิดใช้ในคาบ</h2><ul class="sets">${sets.map((s) => `<li><div><b>${esc(s.title)}</b></div><div class="set-btns"><button class="btn primary" data-teach="class|${cid}|${s.id}">สอนหน้าห้อง</button><button class="btn" data-teach="sheet|${cid}|${s.id}">ใบงาน</button></div></li>`).join('')}</ul></div>` : ''}
         ${adm ? '' : open ? `<div class="trial pv-cta"><div><b>แผนนี้เปิดอ่านฟรี</b> ลองใช้คู่กับโหมดสอนหน้าห้องและใบงานตัวอย่างของคอร์สนี้ได้เลย</div>${PREVIEW[cid] ? `<a class="btn primary" href="#/teach-demo/${cid}">ลองสอนหน้าห้อง</a>` : `<a class="btn primary" href="#/teachers">ดูเครื่องมือครู</a>`}</div>${priceHTML(true)}` : priceHTML(true)}</section>`;
@@ -1700,7 +1705,7 @@
         <p class="plan-who">${esc(c.desc || '')}</p>
         <table class="plan-t term-t"><thead><tr><th>คาบที่</th><th>บท</th><th>จุดประสงค์</th><th>ชุดฝึกในเว็บ</th><th>การบ้าน</th><th>เกณฑ์ผ่าน</th></tr></thead><tbody>${rows}</tbody></table>
         <p class="small">หนึ่งคาบคิดประมาณ 50–60 นาที ปรับจำนวนคาบได้ตามเวลาเรียนจริงและพื้นฐานของนักเรียน แผนรายบทมีขั้นตอนละเอียดของแต่ละคาบ</p>
-        <footer class="sheet-foot">Clarinerd · kaewtahongsa-jpg.github.io/clarinerd · ปรับใช้ตามบริบทของห้องเรียนได้</footer>
+        <footer class="sheet-foot">© ${COPY_YEARS()} Kaewta Hongsa · Clarinerd · kaewtahongsa-jpg.github.io/clarinerd · ปรับใช้ตามบริบทของห้องเรียนได้ ห้ามเผยแพร่ซ้ำหรือขาย</footer>
       </main>
       ${isAdmin() ? '' : `<section class="plan-tools">${priceHTML(true)}</section>`}`;
   }
@@ -1832,7 +1837,7 @@
     go('#/play'); return true;
   }
   // ให้ไฟล์เสริม (เช่น js/pay.js) ใช้ตัวช่วยของหน้าเว็บ และเพิ่มหน้าของตัวเองที่ window.CN_PAGES
-  window.CN = { $app, esc, go, header, footer, adminNav, requireAdmin, fmtDate, fmtDateTime, siteURL, copyText, LINE, PRICE,
+  window.CN = { $app, esc, go, header, footer, adminNav, requireAdmin, fmtDate, fmtDateTime, siteURL, copyText, LINE, PRICE, DONATE, DONATE_NAME, COPY_YEARS,
     requireStudent, studentNav, buildQuestions, prepare, allSets, courseById, pct, scoreClass, showClass, showSheet, playCustom,
     // ใช้โดย js/ux.js และ js/teachkit.js
     bestScores, readSet, markRead, readMin, weakTags, countQuestions, streakOf, streakHTML, boardHTML, newsHTML, priceHTML, explainHTML, watermark,
