@@ -1,0 +1,483 @@
+/* =========================================================
+   ux.js — หน้าแรก หน้านักเรียน และตัวนำทางแบบใหม่ (8 ธ.ค. 2569)
+   ดรีมขอสามอย่าง: น่าเข้าไปเรียน · เข้าแล้วไม่หลงทาง · คนดูแล้วอยากสมัคร
+   กติกาที่ใช้ทุกหน้า
+     1) หน้าละปุ่มหลักปุ่มเดียว ปุ่มเขียวคือสิ่งที่ควรทำถัดไป
+     2) บอกเสมอว่าอยู่ตรงไหน และถัดไปคืออะไร
+     3) ลำดับเหมือนกันทุกบท อ่านบทเรียน แล้วฝึกทีละชุด
+   เสียบเข้ากับ app.js ผ่าน window.CN_OVERRIDE (ทับทั้งหน้า) และ window.CN_HOOKS
+   เอาไฟล์นี้ออกจาก index.html เมื่อไร เว็บกลับไปใช้หน้าเดิมใน app.js ทันที
+   ========================================================= */
+(() => {
+  const PAGES = (window.CN_PAGES = window.CN_PAGES || {});
+  const HOOKS = (window.CN_HOOKS = window.CN_HOOKS || {});
+  const OV = (window.CN_OVERRIDE = window.CN_OVERRIDE || {});
+  const C = () => window.CN, S = () => window.Store;
+  const esc = (s) => C().esc(s);
+  const $ = (id) => document.getElementById(id);
+  const hashPage = () => location.hash.replace(/^#\/?/, '').split('/')[0];
+  const adminHome = () => (PAGES['admin/home'] ? '#/admin/home' : '#/admin/codes');
+  const fmtN = (n) => Number(n || 0).toLocaleString('en-US');
+  const key = (c, x) => c.id + '/' + x.id;
+  const student = () => { const s = S().session(); if (!s || s.type !== 'student') return null; const chk = S().checkCode(s.code); return chk.ok ? chk.rec : null; };
+
+  /* ---------- ส่วนหัว ---------- */
+  const ICON = {
+    learn: '<path d="M12 6.5c-2.6-1.5-5.4-1.9-8.5-1.4v13c3.1-.5 5.9-.1 8.5 1.4 2.6-1.5 5.4-1.9 8.5-1.4v-13c-3.1-.5-5.9-.1-8.5 1.4z"/><path d="M12 6.5v13"/>',
+    practice: '<path d="M9.2 3h5.6l4 18H5.2z"/><path d="M12 15.5 17.5 5"/><path d="M8 15.5h8"/>',
+    results: '<path d="M5 20v-7"/><path d="M12 20V5"/><path d="M19 20v-10"/>',
+    ask: '<path d="M4.5 5.5h15v10.5H10l-4.5 3.5V16H4.5z"/>',
+  };
+  const svg = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+  const brand = (href = '#/') => `<a class="brand" href="${href}"><span class="dot"></span><b>Clarinerd</b><i>by Dream</i></a>`;
+  const pubTop = (right) => `<header class="top ux pub">${brand()}<nav class="me">${right}</nav></header>`;
+
+  /** เมนูนักเรียน: จอใหญ่อยู่แถบบน จอมือถืออยู่ล่างจอ 4 ปุ่ม */
+  const TABS = [['courses', 'เรียน', 'learn', ['courses', 'course', 'lesson', 'learn', 'result', 'info']], ['practice', 'ห้องซ้อม', 'practice', ['practice', 'ps']],
+    ['me', 'ผลของฉัน', 'results', ['me', 'report', 'cert']], ['questions', 'ถามครู', 'ask', ['questions']]];
+  HOOKS.studentNav = (rec, unread) => {
+    const p = hashPage(), tabs = TABS.filter((t) => t[0] !== 'practice' || PAGES.practice);
+    const on = (t) => (t[3].includes(p) ? 'on' : '');
+    const badge = (t) => (t[0] === 'questions' && unread ? `<span class="badge">${unread}</span>` : '');
+    document.body.classList.add('has-tabbar');
+    return `<header class="top ux">${brand()}
+        <nav class="desk">${tabs.map((t) => `<a href="#/${t[0]}" class="${on(t)}">${t[1]}${badge(t)}</a>`).join('')}<a href="#/glossary">คลังศัพท์</a></nav>
+        <nav class="me"><span class="who">${esc(rec.name)}</span><a class="mob" href="#/glossary">คลังศัพท์</a><button class="link" data-act="logout">ออก</button></nav>
+      </header>
+      <nav class="tabbar" aria-label="เมนูหลัก" style="grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map((t) => `<a href="#/${t[0]}" class="${on(t)}">${svg(t[2])}<span>${t[1]}</span>${badge(t)}</a>`).join('')}</nav>`;
+  };
+  HOOKS.beforeRoute = (page) => {
+    const b = document.body, s = S().session();
+    b.classList.remove('has-tabbar', 'ux-focus');
+    // โทนฝั่งครู: ทุกหน้าหลังล็อกอินครู และหน้าสาธารณะที่ทำไว้สำหรับครู
+    b.dataset.side = page === 'admin' || ['teachers', 'teacher', 'deck-demo', 'teach-demo', 'sheet-demo', 'paper-demo', 'class-summary', 'plans', 'plan', 'term'].includes(page) || (s && s.type === 'admin' && page === 'lesson') ? 'teacher' : 'student';
+    LS = null;
+  };
+
+  /* ---------- ตัวช่วยแสดงโจทย์ ---------- */
+  const choiceBtns = (q, r, act) => q.choices.map((ch, j) => {
+    const cls = r === null ? '' : j === q.answer ? 'right' : j === r ? 'wrong' : 'dim';
+    return `<button class="choice ${cls}" data-ux="${act}" data-j="${j}" ${r !== null ? 'disabled' : ''}><span class="letter">${'กขคง'[j] || j + 1}</span><span>${esc(ch)}</span></button>`;
+  }).join('');
+  const feedbackHTML = (q, r) => `<div class="feedback ${r === q.answer ? 'ok' : 'no'}"><b>${r === q.answer ? '✓ ถูกต้อง!' : '✗ ยังไม่ถูก คำตอบคือ “' + esc(q.choices[q.answer]) + '”'}</b>${C().explainHTML(q, true)}</div>`;
+  const drawExImgs = (root, q) => { if (q.ex && q.ex.img) root.querySelectorAll('.ex-img').forEach((el) => { const im = q.ex.img[+el.dataset.img]; if (im) Music.renderStaff(el, im.n); }); };
+  const lineMsg = (title) => `สวัสดีค่ะ อยากทดลองเรียนคอร์ส “${title}” ใน Clarinerd 7 วันค่ะ`;
+  /** ลิงก์หน้าจ่ายเงินภายนอก (เช่น Easy Donate ของครูดรีม) ตั้งที่ payLink ใน js/config.js · ว่าง = ไม่แสดงปุ่ม */
+  const payLink = () => { const u = String((window.CLARINERD_CONFIG || {}).payLink || '').trim(); return /^https:\/\//.test(u) ? u : ''; };
+  const payName = () => String((window.CLARINERD_CONFIG || {}).payName || 'Easy Donate');
+  const payCard = () => (payLink() ? `<section class="card lp-teacher lp-pay"><div><p class="eyebrow">พร้อมสมัครแล้ว</p><h2>สมัครสมาชิก ${C().PRICE} บาทต่อเดือน</h2><p class="muted">จ่ายผ่าน ${esc(payName())} แล้วทัก LINE k.kaewta19 แจ้งชื่อที่ใช้จ่าย ครูดรีมจะส่งรหัสเข้าเรียนให้</p></div><a class="btn primary" href="${esc(payLink())}" target="_blank" rel="noopener">ไปหน้าจ่ายเงิน</a></section>` : '');
+
+  /* =========================================================
+     หน้าแรก: ลองทำได้ทันที แล้วค่อยขอรหัส
+     ========================================================= */
+  const GOALS = [
+    ['เพิ่งเริ่ม', [['basics', 'พื้นฐานดนตรี เริ่มจากศูนย์', 'ยังอ่านโน้ตไม่ออกก็เริ่มได้ บรรทัด 5 เส้น ชื่อโน้ต จังหวะ'], ['kids', 'ดนตรีสำหรับเด็ก 4–9 ปี', 'ฟังเสียงแล้วเลือกรูป เริ่มอ่าน โด เร มี']]],
+    ['สอบเกรด ABRSM', [['abrsm14', 'ABRSM Theory เกรด 1–4', 'ไล่ทีละเกรด โจทย์อังกฤษ เฉลยไทยและอังกฤษ'], ['abrsm', 'ABRSM Theory เกรด 5', 'ครบ 9 บท มีข้อสอบจำลอง 75 คะแนนแบบสอบจริง']]],
+    ['สอบเข้า', [['tpat22', 'TPAT22 ดนตรี', 'ตามโครงสร้างข้อสอบ ทั้งดนตรีสากลและดนตรีไทย'], ['uni', 'สอบตรงคณะดนตรี', 'ทฤษฎี โสตทักษะ ประวัติดนตรี และเตรียมสอบปฏิบัติ'], ['band', 'ดุริยางค์ทหาร 3 เหล่าทัพ', 'ทฤษฎี บันไดเสียง โสตประสาท และข้อมูลรับสมัคร']]],
+    ['ฝึกทักษะ', [['ear', 'ฝึกหู 3 ระดับ', 'กดฟังเสียงในเว็บ สุ่มเสียงใหม่ทุกครั้ง'], ['clarinet', 'คลาริเน็ตและเครื่องลมไม้', 'รู้จักเครื่อง ช่วงเสียง และการทดเสียง']]],
+  ];
+  const goalsHTML = (hrefOf, withTools) => GOALS.map(([g, items]) => {
+    const rows = items.filter(([id]) => C().PREVIEW[id] && C().courseById(id)).map(([id, t, d]) => `<a class="goal" href="${hrefOf(id)}" style="--c:${C().PREVIEW[id].color}"><div><b>${t}</b><span>${d}</span></div><i>→</i></a>`);
+    if (withTools && g === 'ฝึกทักษะ' && PAGES.practice) rows.push('<a class="goal" href="#/practice" style="--c:#f59e0b"><div><b>ห้องซ้อมเครื่องดนตรี ใช้ฟรี</b><span>เมโทรนอม โดรนเป่าเสียงยาว อัดเสียงแล้วฟังเทียบ</span></div><i>→</i></a>');
+    return rows.length ? `<div class="goal-group"><h3>${g}</h3><div class="goals">${rows.join('')}</div></div>` : '';
+  }).join('');
+
+  let LQ = null;        // โจทย์สดบนหน้าแรก { q, resp }
+  let OPEN_CODE = false; // กด "เข้าเรียน" จากหน้าอื่น → เปิดช่องใส่รหัสบนหน้าแรก
+  function lqDraw() {
+    const el = $('lpTry'); if (!el) return;
+    if (!LQ) { try { LQ = { q: C().prepare((Music.GEN.bTreble || Music.GEN.bNoteValue)()), resp: null }; } catch (e) { el.remove(); return; } }
+    const q = LQ.q, r = LQ.resp;
+    el.innerHTML = `<div class="try-label"><p class="eyebrow">ลองตอบข้อนี้ดู</p><span class="tag">${esc(q.tag)}</span></div>
+      <h2>${esc(q.q)}</h2>
+      ${q.notation ? '<div class="staff" id="lpStaff"></div>' : ''}
+      <div class="choices">${choiceBtns(q, r, 'lq-pick')}</div>
+      ${r === null ? '<p class="small muted lp-try-hint">กดตอบได้เลย ไม่ต้องสมัคร เฉลยขึ้นทันที</p>'
+        : `${feedbackHTML(q, r)}<a class="btn primary block" href="#/try/basics">ลองทำต่ออีก 5 ข้อ</a>`}`;
+    if (q.notation) Music.renderStaff($('lpStaff'), q.notation);
+    if (r !== null) drawExImgs(el, q);
+  }
+  function newsLine(kinds) {
+    const w = (window.NEWS || [])[0]; if (!w) return '';
+    const it = w.items.find(([k]) => kinds.includes(k)); if (!it) return '';
+    const t = it[1].length > 96 ? it[1].slice(0, 94).trim() + '…' : it[1];
+    return `<a class="news-line" href="#/news"><span class="tag">ใหม่สัปดาห์นี้</span><span>${esc(t)}</span></a>`;
+  }
+  OV.home = () => {
+    const X = C(), s = S().session();
+    if (s && s.type === 'student' && S().checkCode(s.code).ok) return X.go('#/courses');
+    if (s && s.type === 'admin') return X.go(adminHome());
+    const f = X.takeFlash(), open = OPEN_CODE || !!f.msg; OPEN_CODE = false;
+    const pay = X.PAY();
+    X.$app.innerHTML = `${pubTop('<a href="#/teachers">สำหรับครู</a><button class="btn sm" data-ux="code-open">เข้าเรียน</button>')}
+      <div class="landing lp">
+        <form class="card login-card lp-code" id="loginForm" autocomplete="off" ${open ? '' : 'hidden'}>
+          <button type="button" class="link small x" data-ux="code-close">ปิด</button>
+          <h2>เข้าห้องเรียน</h2>
+          <p class="muted small">ใส่รหัสที่ได้รับจากครู</p>
+          <input id="code" class="code-input" placeholder="CN-XXXX-XXXX" required autocapitalize="characters" spellcheck="false">
+          <p class="error" id="uxErr">${f.msg ? esc(f.msg) + X.renewHint(f.msg, f.code) : ''}</p>
+          <button class="btn primary block" type="submit">เข้าเรียน</button>
+          <p class="small muted center" style="margin:12px 0 0">ยังไม่มีรหัส? ${pay ? '<a href="#/buy">สมัครสมาชิก</a> · รหัสหมดอายุ? <a href="#/buy/renew">ต่ออายุ</a>' : `<a href="${X.LINE}" target="_blank" rel="noopener">ทัก LINE ขอทดลองฟรี 7 วัน</a>`}</p>
+          ${PAGES.live ? '<p class="small muted center" style="margin:4px 0 0">ครูให้รหัสห้องเรียนสด? <a href="#/live">เข้าห้องเรียนสด</a></p>' : ''}
+        </form>
+        <section class="lp-hero">
+          <div>
+            <p class="eyebrow">ทฤษฎีดนตรีออนไลน์ โดยครูดรีม</p>
+            <h1>เรียนทฤษฎีดนตรีทีละขั้น<br>จน<em>ทำข้อสอบได้เอง</em></h1>
+            <p class="lead">เริ่มได้ตั้งแต่ยังอ่านโน้ตไม่ออก ไปจนถึง ABRSM Theory เกรด 5, TPAT22 และสอบตรงคณะดนตรี ทุกข้อมีเฉลยบอกเหตุผล ตอบผิดเรื่องไหนก็ได้ฝึกเรื่องนั้นซ้ำ</p>
+            <div class="lp-cta"><a class="btn primary big" href="#/try">ลองทำ 5 ข้อ ไม่ต้องมีรหัส</a><button class="btn big" data-ux="code-open">มีรหัสแล้ว เข้าเรียน</button></div>
+            <p class="small muted lp-note">ทดลองใช้ฟรี 7 วัน จากนั้น ${X.PRICE} บาทต่อเดือน เข้าได้ทุกคอร์ส</p>
+            <div class="lp-by"><img src="img/dream.jpg" alt="ครูดรีม Kaewta Hongsa"><div><b>Kaewta Hongsa (Dream)</b><span>ครูคลาริเน็ต · ABRSM · Audition prep</span></div></div>
+          </div>
+          <div class="lp-try" id="lpTry"></div>
+        </section>
+        <section class="lp-sec"><h2>อยากเรียนเรื่องไหน</h2><p class="sub">กดดูว่าแต่ละคอร์สเรียนอะไร แล้วลองทำโจทย์ตัวอย่างได้ทันที</p>
+          ${goalsHTML((id) => '#/preview/' + id, true)}</section>
+        <section class="lp-sec"><h2>เรียนในเว็บนี้ยังไง</h2>
+          <ol class="how"><li><b>อ่านบทเรียนสั้น ๆ ทีละขั้น</b><span>ทุกขั้นมีภาพโน้ตและตัวอย่าง อ่านจบขั้นหนึ่งแล้วค่อยไปขั้นถัดไป</span></li>
+            <li><b>ทำโจทย์ แล้วเห็นเฉลยทันที</b><span>เฉลยบอกวิธีคิดทีละขั้น และบอกว่าทำไมตัวเลือกอื่นจึงผิด</span></li>
+            <li><b>ผิดเรื่องไหน ได้ฝึกเรื่องนั้นซ้ำ</b><span>ครูดรีมเห็นคะแนนของทุกคน จึงช่วยดูได้ว่าควรฝึกอะไรต่อ</span></li></ol></section>
+        ${X.priceHTML(false)}
+        ${payCard()}
+        <section class="card lp-teacher"><div><p class="eyebrow">สำหรับครูสอนดนตรี</p><h2>ครูมีห้องของครูแยกต่างหาก</h2><p class="muted">แผนการสอน ใบงาน โจทย์ฉายหน้าห้อง และการบ้านที่ระบบตรวจให้</p></div><a class="btn" href="#/teachers">ดูฝั่งครู</a></section>
+        ${newsLine(['นักเรียน', 'บทเรียน', 'ข้อสอบ'])}
+        <section class="yt">
+          <div><h2>ดูคลิปสอนคลาริเน็ตบน YouTube</h2><p>เทคนิคการเป่า สเกล และเรื่องการเตรียมสอบ ที่ช่อง Clarinerd (@Clarinerdth)</p></div>
+          <a class="btn" href="${X.YT}" target="_blank" rel="noopener">ไปที่ช่อง</a>
+        </section>
+      </div>
+      ${X.footer()}`;
+    lqDraw();
+    $('loginForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('button[type=submit]'), el = $('uxErr'), val = $('code').value;
+      btn.disabled = true; btn.textContent = 'กำลังตรวจสอบ…';
+      try {
+        const chk = await S().login(val);
+        if (!chk.ok) { el.innerHTML = esc(chk.reason) + X.renewHint(chk.reason, val); return; }
+        X.go('#/courses');
+      } catch (err) { el.textContent = 'เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง'; }
+      finally { btn.disabled = false; btn.textContent = 'เข้าเรียน'; }
+    };
+    if (open && !f.msg) setTimeout(() => { const i = $('code'); if (i) i.focus(); }, 60);
+  };
+
+  /* =========================================================
+     ลองทำ 5 ข้อ (#/try) หน้าตาเดียวกับตอนเรียนจริง
+     ========================================================= */
+  let TRY = null; // { id, qs, resp, idx }
+  const trySrc = (id) => {
+    const m = C().PREVIEW[id]; if (!m) return null;
+    try { const src = m.gen ? m.gen.map(([g, lv]) => ({ ...Music.GEN[g](), lv })) : (window.SAMPLES || {})[id]; return src && src.length ? src : null; } catch (e) { return null; }
+  };
+  const LV = { 'ง่าย': 'easy', 'กลาง': 'mid', 'ยาก': 'hard' };
+  PAGES.try = (id) => {
+    const X = C();
+    if (!id) {
+      if (TRY && TRY.idx >= TRY.qs.length) TRY = null; // ทำจบแล้ว เลือกใหม่ได้ทุกคอร์ส
+      X.$app.innerHTML = `${pubTop('<a href="#/">← หน้าแรก</a>')}
+        <main class="play"><div class="page-head"><h1>อยากลองเรื่องไหน</h1><p class="muted">เลือก 1 เรื่อง แล้วลองทำ 5 ข้อ ไม่ต้องสมัคร ตอบแล้วเห็นเฉลยทันที</p></div>
+        ${goalsHTML((c) => '#/try/' + c, false)}</main>`;
+      return;
+    }
+    if (!TRY || TRY.id !== id) { const src = trySrc(id); if (!src) return X.go('#/try'); TRY = { id, qs: src.map(X.prepare), resp: src.map(() => null), idx: 0 }; }
+    const m = X.PREVIEW[id], T = TRY, n = T.qs.length;
+    if (T.idx >= n) return tryDone();
+    const q = T.qs[T.idx], r = T.resp[T.idx], last = T.idx === n - 1;
+    X.$app.innerHTML = `${pubTop(`<a href="#/preview/${id}">✕ ออก</a>`)}
+      <main class="play${id === 'kids' ? ' kid' : ''}">
+        <div class="play-top"><div><p class="small muted">โจทย์ตัวอย่าง · ${esc(m.title)}</p><p class="qcount">ข้อ ${T.idx + 1} / ${n}</p></div></div>
+        <div class="progress"><i style="width:${Math.round(((T.idx + (r !== null ? 1 : 0)) / n) * 100)}%;background:${m.color}"></i></div>
+        <article class="card question">
+          ${q.lv ? `<span class="tag lv ${LV[q.lv] || ''}">ระดับ${esc(q.lv)}</span> ` : ''}<span class="tag">${esc(q.tag)}</span>
+          <h2>${esc(q.q)}</h2>
+          ${id === 'kids' && window.speechSynthesis ? '<button class="btn say" data-act="say">🔊 ฟังคำถาม</button>' : ''}
+          ${q.notation ? '<div class="staff" id="tryStaff"></div>' : ''}
+          ${q.audio ? '<div class="audio-box"><button class="btn audio" data-ux="try-listen">▶ ฟังเสียง</button><span class="small muted">กดฟังซ้ำได้</span></div>' : ''}
+          <div class="choices">${choiceBtns(q, r, 'try-pick')}</div>
+        </article>
+        ${r === null ? '' : `${feedbackHTML(q, r)}<div class="play-nav"><span></span><button class="btn primary" data-ux="try-next">${last ? 'ดูผล' : 'ข้อต่อไป →'}</button></div>`}
+      </main>`;
+    if (q.notation) Music.renderStaff($('tryStaff'), q.notation);
+    if (r !== null) drawExImgs(X.$app, q);
+  };
+  function tryDone() {
+    const X = C(), T = TRY, m = X.PREVIEW[T.id], c = X.courseById(T.id), n = T.qs.length;
+    const ok = T.resp.filter((r, i) => r === T.qs[i].answer).length, p = Math.round((ok / n) * 100);
+    const units = (c && c.units) || [], sets = units.reduce((k, u) => k + (u.sets || []).length, 0);
+    const rec = student(), mine = rec && rec.courses.includes(T.id);
+    const msg = ok === n ? 'ตอบถูกหมดเลย ไปลองของจริงในคอร์สได้เลย' : ok >= n / 2 ? 'พื้นฐานดีแล้ว ในคอร์สมีโจทย์ไล่ระดับให้ฝึกต่อ' : 'ไม่เป็นไร ในคอร์สมีบทเรียนให้อ่านก่อนทำโจทย์ เริ่มจากพื้นฐานได้เลย';
+    const cta = mine ? `<a class="btn primary big" href="#/course/${T.id}">เข้าเรียนคอร์สนี้</a>`
+      : rec ? `<a class="btn primary big" href="${X.LINE}" target="_blank" rel="noopener">ทัก LINE ครูเพื่อเปิดคอร์สนี้</a>`
+      : X.PAY() ? `<a class="btn primary big" href="#/buy">สมัครสมาชิก ${X.PRICE} บาท ได้รหัสทันที</a><p class="try-msg">อยากลองก่อน? <a href="${X.LINE}" target="_blank" rel="noopener">ทัก LINE ขอทดลองฟรี 7 วัน</a></p>`
+      : `<a class="btn primary big" href="${X.LINE}" target="_blank" rel="noopener">ขอรหัสทดลองฟรี 7 วันทาง LINE</a>
+         <p class="try-msg">ทัก LINE k.kaewta19 แล้วบอกชื่อคอร์สที่อยากลอง <button class="link" data-ux="copy" data-msg="${esc(lineMsg(m.title))}">คัดลอกข้อความไว้ส่ง</button><br>ครบ 7 วันแล้ว สมาชิก ${X.PRICE} บาทต่อเดือน เข้าได้ทุกคอร์ส ไม่ต่ออายุอัตโนมัติ${payLink() ? ` · <a href="${esc(payLink())}" target="_blank" rel="noopener">สมัครเลยผ่าน ${esc(payName())}</a>` : ''}</p>`;
+    X.$app.innerHTML = `${pubTop('<a href="#/">← หน้าแรก</a>')}
+      <main class="play"><section class="card try-end">
+        <div class="ring ${X.scoreClass(p)}" style="--p:${p}"><span>${ok}/${n}</span></div>
+        <h1>ตอบถูก ${ok} จาก ${n} ข้อ</h1><p class="muted">${msg}</p>
+        <div class="facts"><b>คอร์ส “${esc(m.title)}” ฉบับเต็มมี</b> ${units.length} บท ${sets} ชุดฝึก บทเรียนทีละขั้นพร้อมภาพโน้ต และตอบผิดเรื่องไหนได้ฝึกเรื่องนั้นซ้ำ</div>
+        ${cta}
+        <div class="row"><a class="btn" href="#/try">ลองคอร์สอื่น</a><a class="btn ghost" href="#/preview/${T.id}">ดูว่าคอร์สนี้เรียนอะไรบ้าง</a></div>
+      </section></main>`;
+  }
+
+  /* ---------- หน้าแนะนำคอร์ส (#/preview/…): ปุ่มลองทำอยู่บนสุด สารบัญพับไว้ ---------- */
+  OV.preview = (id) => {
+    const X = C(), m = X.PREVIEW[id]; if (!m) return false;
+    const c = X.courseById(id), units = (c && c.units) || [], sets = units.reduce((k, u) => k + (u.sets || []).length, 0);
+    const rec = student(), mine = rec && rec.courses.includes(id), can = !!trySrc(id);
+    const join = mine ? `<a class="btn big" href="#/course/${id}">เข้าเรียนคอร์สนี้</a>`
+      : X.PAY() && !rec ? `<a class="btn big" href="#/buy">สมัครสมาชิก ${X.PRICE} บาท</a>`
+      : `<a class="btn big" href="${X.LINE}" target="_blank" rel="noopener">${rec ? 'ทัก LINE ครูเพื่อเปิดคอร์สนี้' : 'ขอรหัสทดลองฟรี 7 วัน'}</a>`;
+    X.$app.innerHTML = `${pubTop(rec ? '<a href="#/courses">← ห้องเรียน</a>' : '<a href="#/">← หน้าแรก</a><a class="btn sm" href="#/" data-ux="code-go">เข้าเรียน</a>')}
+      <main class="preview" style="--c:${m.color}">
+        <section class="pv-hero"><p class="eyebrow">${esc(m.kicker)} · แนะนำคอร์ส</p><h1>${esc(m.title)}</h1>
+          <p class="lead"><b>เหมาะกับ</b> ${esc(m.who)}</p>
+          <div class="pv-actions">${can ? `<a class="btn primary big" href="#/try/${id}">ลองทำ 5 ข้อ ไม่ต้องมีรหัส</a>` : ''}${join}</div>
+          <p class="pv-facts">${units.length} บท · ${sets} ชุดฝึก · สมาชิก ${X.PRICE} บาทต่อเดือน เข้าได้ทุกคอร์ส</p></section>
+        <div class="pv-cols">
+          <section class="card"><h2>เรียนอะไรบ้าง</h2><p class="chips">${m.topics.map((t) => `<span>${esc(t)}</span>`).join('')}</p></section>
+          <section class="card"><h2>ในคอร์สมีอะไร</h2><ul class="pv-get">${m.get.map((t) => `<li>${esc(t)}</li>`).join('')}<li>ตอบผิดเรื่องไหน ระบบเพิ่มโจทย์เรื่องนั้นให้ฝึกซ้ำ และครูเห็นคะแนนเพื่อช่วยดูว่าควรฝึกอะไรต่อ</li></ul></section>
+        </div>
+        ${units.length ? `<details class="card ux-outline"><summary>สารบัญ ${units.length} บท</summary>
+          <ol>${units.map((u) => `<li><b>${esc(u.title)}</b>${u.desc ? `<p>${esc(u.desc)}</p>` : ''}</li>`).join('')}</ol>
+          <p class="small muted" style="margin:0 0 14px">บทเรียนเต็มและแบบฝึกหัดทุกชุดเปิดเมื่อมีรหัส</p></details>` : ''}
+        ${mine ? '' : `<section class="trial pv-cta"><div><b>อยากเรียนทั้งคอร์ส?</b> ทดลองใช้ฟรี 7 วัน ทัก LINE บอกว่าอยากลองคอร์ส “${esc(m.title)}” แล้วครูดรีมจะส่งรหัสให้</div>
+          <a class="btn primary" href="${X.LINE}" target="_blank" rel="noopener">ทัก LINE k.kaewta19</a></section>`}
+      </main>${X.footer()}`;
+  };
+
+  /* =========================================================
+     ขั้นถัดไปของนักเรียน (ใช้ทั้งหน้าแรก หน้าคอร์ส และหน้าผลคะแนน)
+     ========================================================= */
+  function courseNext(c, best, read) {
+    for (let i = 0; i < c.units.length; i++) {
+      const u = c.units[i], todo = u.sets.find((s) => !(key(c, s) in best)), hasL = !!(u.lesson || u.hasLesson);
+      if (!todo && !(hasL && !u.sets.length && !read.has(key(c, u)))) continue;
+      if (hasL && !read.has(key(c, u))) return { kind: 'lesson', c, u, i, st: todo || null };
+      return { kind: todo.exam ? 'exam' : 'set', c, u, i, st: todo };
+    }
+    return { kind: 'done', c };
+  }
+  const unitNo = (u, i) => (/^บทที่/.test(u.title) ? '' : `บทที่ ${i + 1} · `);
+  function contHTML(nx, rec, o = {}) {
+    const X = C(), c = nx.c, where = o.inCourse ? '' : esc(c.short || c.title) + ' · ', w = X.weakTags(rec.code, c.id);
+    let title, sub, btn;
+    if (nx.kind === 'lesson') {
+      title = nx.u.title;
+      sub = `${where}${unitNo(nx.u, nx.i)}อ่านบทเรียนประมาณ ${X.readMin(nx.u.lesson)} นาที${nx.st ? ' แล้วค่อยทำชุดฝึก' : ''}`;
+      btn = `<a class="btn primary big" href="#/lesson/${c.id}/${nx.u.id}">${o.fresh ? 'เริ่มเรียนบทแรก' : 'อ่านบทเรียนนี้'}</a>`;
+    } else if (nx.kind === 'done') {
+      title = 'ทำครบทุกชุดของคอร์สนี้แล้ว';
+      sub = `${where}${w.length ? 'ยังมีเรื่องที่ควรทบทวน ฝึกเฉพาะเรื่องนั้นได้เลย' : 'กลับมาทบทวนชุดไหนก็ได้ทุกเมื่อ'}`;
+      btn = w.length ? `<button class="btn primary big" data-play="${c.id}|weak|practice">ฝึกจุดอ่อน 15 ข้อ</button>` : o.inCourse ? '' : `<a class="btn primary big" href="#/course/${c.id}">เปิดคอร์สเพื่อทบทวน</a>`;
+    } else {
+      title = nx.st.title;
+      sub = `${where}${/^บทที่/.test(nx.u.title) ? '' : `บทที่ ${nx.i + 1} `}${esc(nx.u.title)} · ${X.countQuestions(nx.st)} ข้อ${nx.st.timeLimitMin ? ' · ' + nx.st.timeLimitMin + ' นาที' : ''}`;
+      btn = `<button class="btn primary big" data-play="${c.id}|${nx.st.id}|${nx.kind === 'exam' ? 'exam' : 'practice'}">${nx.kind === 'exam' ? 'เริ่มสอบ' : 'เริ่มฝึกชุดนี้'}</button>`;
+    }
+    const weak = w.length && nx.kind !== 'done' ? `<div class="cont-weak"><span class="small">เรื่องที่ควรทบทวน: ${w.map(([t]) => esc(t)).join(' · ')}</span><button class="btn sm" data-play="${c.id}|weak|practice">ฝึกจุดอ่อน</button></div>` : '';
+    return `<section class="ux-cont" style="--c:${c.color}"><p class="eyebrow">${o.fresh ? 'เริ่มตรงนี้' : nx.kind === 'done' ? 'เยี่ยมมาก' : 'ทำต่อจากเดิม'}</p>
+      <h2>${nx.kind === 'done' ? title : esc(title)}</h2><p class="where">${sub}</p>${btn}${weak}</section>`;
+  }
+
+  /* =========================================================
+     หน้าแรกของนักเรียน: การ์ด "ทำต่อ" มาก่อน สถิติย่อเป็นแถวเดียว
+     ========================================================= */
+  OV.courses = () => {
+    const X = C(), rec = X.requireStudent(); if (!rec) return;
+    const list = S().attemptsFor(rec.code), best = X.bestScores(rec.code), read = X.readSet(rec.code);
+    const open = COURSES.filter((c) => rec.courses.includes(c.id) && !c.comingSoon);
+    const locked = COURSES.filter((c) => !rec.courses.includes(c.id) && !c.comingSoon);
+    const last = list.slice(-1)[0];
+    const order = last ? [...open.filter((c) => c.id === last.courseId), ...open.filter((c) => c.id !== last.courseId)] : open;
+    const nexts = order.map((c) => courseNext(c, best, read));
+    const nx = nexts.find((n) => n.kind !== 'done') || nexts[0] || null;
+    const fresh = !list.length && !read.size;
+    const pickFirst = fresh && open.length > 1; // ยังไม่เคยเรียนและมีหลายคอร์ส: ให้เลือกเองว่าจะเริ่มคอร์สไหน
+    const soon = rec.expires && rec.expires <= S().addDays(7);
+    const exp = rec.expires ? `รหัสใช้ได้ถึง ${X.fmtDate(rec.expires)}${soon ? (X.PAY() ? ` · <a href="#/buy/renew/${encodeURIComponent(rec.code)}">ต่ออายุอีก 30 วัน</a>` : ` · <a href="${X.LINE}" target="_blank" rel="noopener">ทัก LINE ครูเพื่อต่ออายุ</a>`) : ''}` : '';
+    let stats = '';
+    if (list.length) {
+      const k = X.streakOf(list), b = S().board ? S().board() : null, t = b ? X.tierOf(b.total || 0) : null;
+      const note = k.today ? (k.n >= 2 ? `วันนี้ฝึกแล้ว ต่อเนื่องมา ${k.n} วัน` : 'วันนี้ฝึกแล้ว พรุ่งนี้กลับมาต่ออีกนะ') : k.n ? `วันนี้ยังไม่ได้ฝึก ทำ 1 ชุดเพื่อรักษาสถิติ ${k.n} วันไว้` : 'ทำ 1 ชุดวันนี้เพื่อเริ่มนับวันฝึกต่อเนื่อง';
+      stats = `<a class="ux-stats" href="#/me"><span><b>${k.n}</b><i>วันต่อเนื่อง</i></span>${b ? `<span><b>${fmtN(b.total)}</b><i>แต้มสะสม</i></span><span><b>${t.name}</b><i>ระดับ</i></span>` : `<span><b>${k.days}</b><i>วันที่ฝึกมาแล้ว</i></span><span><b>${list.length}</b><i>ชุดที่ทำ</i></span>`}</a>
+        <p class="small muted ux-statnote"><span>${note}</span><a href="#/me">ดูอันดับและผลทั้งหมด →</a></p>`;
+    }
+    const courseRow = (c) => {
+      const sets = X.allSets(c), done = sets.filter((s) => key(c, s) in best).length;
+      return `<a class="ux-course" style="--c:${c.color}" href="#/course/${c.id}"><b>${esc(c.title)}</b><span class="go">→</span><span class="meta">ทำแล้ว ${done} จาก ${sets.length} ชุด</span><div class="progress"><i style="width:${X.pct(done, sets.length)}%"></i></div></a>`;
+    };
+    X.$app.innerHTML = `${X.studentNav(rec)}
+      <main>
+        <div class="ux-hello"><h1>สวัสดี ${esc(rec.name)}</h1>${exp ? `<p class="small muted">${exp}</p>` : ''}</div>
+        ${pickFirst ? '' : nx ? contHTML(nx, rec, { fresh }) : `<section class="card empty">รหัสนี้ยังไม่ได้เปิดคอร์สไหนเลย <a href="${X.LINE}" target="_blank" rel="noopener">ทัก LINE ครูเพื่อเปิดคอร์ส →</a></section>`}
+        ${fresh && nx && !pickFirst ? '<p class="small muted ux-first">ทำชุดแรกเสร็จเมื่อไร ระบบจะเริ่มนับวันฝึกต่อเนื่องและแต้มสะสมให้</p>' : ''}
+        ${pickFirst ? `<div class="sec-h" style="margin-top:0"><h2>เริ่มจากคอร์สไหนดี</h2></div><p class="small muted" style="margin:-4px 0 12px">เลือก 1 คอร์ส แล้วระบบจะพาไปทีละขั้น เปลี่ยนคอร์สได้ทุกเมื่อ</p><div class="ux-courses">${open.map(courseRow).join('')}</div>` : ''}
+        ${HOOKS.studentHome ? HOOKS.studentHome(rec) : ''}
+        ${stats}
+        ${open.length && !pickFirst ? `<div class="sec-h"><h2>คอร์สของฉัน</h2></div><div class="ux-courses">${open.map(courseRow).join('')}</div>` : ''}
+        ${locked.length ? `<details class="ux-more"><summary>คอร์สอื่นที่ยังไม่ได้เปิด (${locked.length})</summary>
+          <ul>${locked.map((c) => `<li><span>${esc(c.title)}</span>${X.PREVIEW[c.id] ? `<a href="#/preview/${c.id}">ดูตัวอย่าง</a>` : ''}</li>`).join('')}</ul>
+          <p class="small muted">อยากเปิดคอร์สเพิ่ม <a href="${X.LINE}" target="_blank" rel="noopener">ทัก LINE ครูดรีม</a></p></details>` : ''}
+        ${newsLine(['นักเรียน', 'บทเรียน', 'ข้อสอบ'])}
+      </main>${X.footer()}`;
+  };
+
+  /* ---------- ผลของฉัน: สถิติ อันดับ และผลทุกครั้ง ---------- */
+  OV.me = () => {
+    const X = C(), rec = X.requireStudent(); if (!rec) return;
+    const list = S().attemptsFor(rec.code).slice().reverse();
+    X.$app.innerHTML = `${X.studentNav(rec)}
+      <main><div class="page-head"><h1>ผลของฉัน</h1><p class="muted">ทำไปแล้ว ${list.length} ครั้ง${list.length ? ' · <a href="#/report">รายงานผล 30 วัน (พิมพ์ให้ผู้ปกครองได้) →</a>' : ''}</p></div>
+      <div class="dash">${X.streakHTML(list)}${X.boardHTML(rec)}</div>
+      ${list.length ? `<section class="card"><h2>ผลทุกครั้งที่ทำ</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>วันที่</th><th>ชุด</th><th>โหมด</th><th>คะแนน</th></tr></thead><tbody>
+        ${list.map((a) => `<tr class="click" data-href="#/result/${a.id}"><td>${X.fmtDateTime(a.date)}</td><td>${esc((X.courseById(a.courseId) || {}).short || '')} · ${esc(a.setTitle)}</td><td>${a.mode === 'exam' ? 'สอบ' : 'ฝึก'}</td><td><span class="score-pill ${X.scoreClass(X.pct(a.score, a.total))}">${a.score}/${a.total}</span></td></tr>`).join('')}
+      </tbody></table></div></section>` : '<section class="card empty">ยังไม่มีผล เริ่มทำแบบฝึกหัดชุดแรกได้เลย <a href="#/courses">ไปที่ห้องเรียน →</a></section>'}
+      </main>${X.footer()}`;
+  };
+
+  /* =========================================================
+     หน้าคอร์ส: บทพับได้ เปิดบทที่กำลังเรียนไว้ให้ ปุ่มเขียวมีปุ่มเดียว
+     ========================================================= */
+  OV.course = (id) => {
+    const X = C(), rec = X.requireStudent(); if (!rec) return;
+    const c = X.courseById(id);
+    if (!c || !rec.courses.includes(id) || c.comingSoon) return X.go('#/courses');
+    const best = X.bestScores(rec.code), read = X.readSet(rec.code), nx = courseNext(c, best, read);
+    const sets = X.allSets(c), done = sets.filter((s) => key(c, s) in best).length;
+    const fresh = !done && !c.units.some((u) => read.has(key(c, u)));
+    const units = c.units.map((u, i) => {
+      const hasL = !!(u.lesson || u.hasLesson), isRead = read.has(key(c, u)), cur = nx.u === u;
+      const nDone = u.sets.filter((s) => key(c, s) in best).length;
+      const state = u.sets.length && nDone === u.sets.length ? 'done' : nDone || isRead ? 'doing' : 'new';
+      const status = state === 'done' ? 'ครบแล้ว' : state === 'doing' ? `ทำแล้ว ${nDone} จาก ${u.sets.length} ชุด` : `${hasL ? 'บทเรียน และ ' : ''}${u.sets.length} ชุดฝึก`;
+      const lessonRow = hasL ? `<li class="${isRead ? 'ok' : ''}"><div><b>อ่านบทเรียน</b><span class="small muted">${isRead ? 'อ่านแล้ว เปิดทบทวนได้ทุกเมื่อ' : `ประมาณ ${X.readMin(u.lesson)} นาที มีภาพโน้ตประกอบ`}</span></div>
+        <div class="u-act"><a class="btn${cur && nx.kind === 'lesson' ? ' hint' : ''}" href="#/lesson/${c.id}/${u.id}">${isRead ? 'ทบทวน' : 'เริ่มอ่าน'}</a></div></li>` : '';
+      const setRows = u.sets.map((s) => {
+        const b = best[key(c, s)], n = X.countQuestions(s), me = cur && nx.st === s && nx.kind !== 'lesson';
+        return `<li class="${b !== undefined ? 'ok' : ''}"><div><b>${esc(s.title)}</b><span class="small muted">${n} ข้อ${s.timeLimitMin ? ` · ${s.timeLimitMin} นาที` : ''}${s.desc ? ' · ' + esc(s.desc) : ''}</span>${b !== undefined ? `<br><span class="score-pill ${X.scoreClass(b)}">ดีที่สุด ${b}%</span>` : ''}</div>
+          <div class="u-act">${s.exam ? `<button class="btn${me ? ' hint' : ''}" data-play="${c.id}|${s.id}|exam">${b !== undefined ? 'สอบอีกครั้ง' : 'เริ่มสอบ'}</button>`
+            : `<button class="btn${me ? ' hint' : ''}" data-play="${c.id}|${s.id}|practice">${b !== undefined ? 'ฝึกอีกครั้ง' : 'ฝึก'}</button>
+               <span class="u-more"><a href="#/learn/${c.id}/${s.id}">ดูตัวอย่าง</a><button class="link" data-play="${c.id}|${s.id}|exam">โหมดสอบ</button></span>`}</div></li>`;
+      }).join('');
+      return `${u.part && (i === 0 || c.units[i - 1].part !== u.part) ? `<h2 class="unit-part" style="--c:${c.color}">${esc(u.part)}</h2>` : ''}
+        <details class="unit2 ${state}" style="--c:${c.color}" ${cur ? 'open' : ''}>
+          <summary><span class="num">${state === 'done' ? '✓' : i + 1}</span><span class="u-t"><b>${esc(u.title)}${cur ? '<span class="now-chip">ทำต่อที่นี่</span>' : ''}</b><small>${status}</small></span><span class="chev"></span></summary>
+          <div class="u-body">${u.desc ? `<p class="small muted">${esc(u.desc)}</p>` : ''}<ol class="usteps">${lessonRow}${setRows}</ol></div>
+        </details>`;
+    }).join('');
+    X.$app.innerHTML = `${X.studentNav(rec)}
+      <main>
+        <a class="back" href="#/courses">← ห้องเรียน</a>
+        <div class="page-head" style="--c:${c.color};margin-bottom:0"><h1 class="accent-title">${esc(c.title)}</h1>
+          <div class="cp-prog"><div class="progress"><i style="width:${X.pct(done, sets.length)}%"></i></div><span>ทำแล้ว ${done} จาก ${sets.length} ชุด</span></div></div>
+        ${contHTML(nx, rec, { fresh, inCourse: true })}
+        ${c.examInfo ? `<div class="cp-links"><a href="#/info/${c.id}">ข้อมูลการสอบ ${esc(c.short || '')}</a></div>` : ''}
+        <div class="sec-h cp-rule"><h2>บททั้งหมด</h2><span class="small muted">แต่ละบท อ่านบทเรียนก่อน แล้วฝึกทีละชุด</span></div>
+        ${units}
+      </main>${X.watermark(rec)}`;
+  };
+
+  /* =========================================================
+     บทเรียนทีละขั้น: ขั้นละจอ มีแถบบอกว่าอยู่ขั้นไหน และปุ่มถัดไป
+     (บทที่มีไม่ถึง 3 ขั้นอ่านหน้าเดียวตามเดิม · ฝั่งครูไม่ใช้โหมดนี้)
+     ========================================================= */
+  let LS = null; // { id, pages, tail, i, main, card, rec }
+  const lsAll = () => { try { return localStorage.getItem('cn_ls_all') === '1'; } catch (e) { return false; } };
+  HOOKS.lessonRendered = (ctx) => {
+    LS = null;
+    if (ctx.teacher) return;
+    const main = document.querySelector('main.lesson-page'), body = main && main.querySelector('.lesson-body'); if (!body) return;
+    const kids = [...body.children];
+    if (kids.filter((k) => k.matches('h3.step-h')).length < 3) return;
+    const pages = []; let cur = { title: 'ภาพรวมของบท', nodes: [] };
+    kids.forEach((k) => {
+      if (k.matches('h3.step-h')) { if (cur.nodes.length) pages.push(cur); const t = k.cloneNode(true), no = t.querySelector('span'); t.querySelectorAll('span').forEach((x) => x.remove()); cur = { title: t.textContent.trim(), nodes: [k], num: no ? no.textContent.trim() : '' }; }
+      else cur.nodes.push(k);
+    });
+    pages.push(cur);
+    pages.forEach((p, i) => { const sec = document.createElement('section'); sec.className = 'lstep'; sec.dataset.i = i; p.nodes[0].before(sec); p.nodes.forEach((n) => sec.appendChild(n)); p.el = sec; });
+    const card = body.closest('section.card'), tail = [];
+    for (let n = card.nextElementSibling; n; n = n.nextElementSibling) tail.push(n);
+    const end = document.createElement('section'); end.className = 'lstep lstep-end';
+    end.innerHTML = `<b>อ่านครบทั้ง ${pages.filter((p) => p.num).length} ขั้นแล้ว</b><p class="muted">${tail.some((t) => /เช็กความเข้าใจ/.test(t.textContent)) ? 'ลองตอบคำถามเช็กความเข้าใจข้างล่าง แล้วไปทำชุดฝึกต่อได้เลย' : 'ไปทำชุดฝึกต่อได้เลย'}</p>`;
+    body.appendChild(end); pages.push({ title: 'อ่านจบบทแล้ว', el: end, end: true });
+    body.insertAdjacentHTML('beforebegin', `<div class="lsteps-top"><div class="lsteps-bar">${pages.map((p, i) => `<button data-ux="ls-go" data-i="${i}" title="${esc(p.title)}" aria-label="ไปขั้นที่ ${i + 1}"></button>`).join('')}</div><div class="lsteps-label"><b id="lsTitle"></b><span id="lsCount"></span></div></div>`);
+    body.insertAdjacentHTML('afterend', '<div class="lstep-nav"><button class="btn" data-ux="ls-prev" aria-label="ขั้นก่อนหน้า" title="ขั้นก่อนหน้า">←</button><button class="btn primary" data-ux="ls-next"><span id="lsNext"></span></button></div>');
+    const head = main.querySelector('.page-head');
+    if (head) head.insertAdjacentHTML('beforeend', '<p class="small ls-mode"><button class="link" data-ux="ls-all" id="lsMode"></button></p>');
+    let i = 0; try { const sv = JSON.parse(sessionStorage.getItem('cn_ls') || 'null'); if (sv && sv.id === ctx.cid + '/' + ctx.uid) i = Math.min(sv.i, pages.length - 1); } catch (e) {}
+    LS = { id: ctx.cid + '/' + ctx.uid, pages, tail, i, main, card, rec: ctx.rec, color: ctx.course.color };
+    card.style.setProperty('--c', ctx.course.color);
+    document.body.classList.add('ux-focus');
+    lsShow(i, false);
+  };
+  function lsShow(i, scroll) {
+    const L = LS; if (!L) return;
+    const all = lsAll(), n = L.pages.length; L.i = i = Math.max(0, Math.min(n - 1, i));
+    L.main.classList.toggle('ls-all', all);
+    L.pages.forEach((p, k) => { p.el.hidden = !all && k !== i; });
+    const atEnd = all || i === n - 1;
+    L.tail.forEach((t) => { t.hidden = !atEnd; });
+    L.main.querySelectorAll('.lsteps-bar button').forEach((b, k) => { b.className = k === i ? 'cur' : k < i ? 'done' : ''; });
+    $('lsTitle').textContent = L.pages[i].title;
+    const total = L.pages.filter((p) => p.num).length; // เลขขั้นใช้เลขเดียวกับหัวข้อในบทเรียน
+    $('lsCount').textContent = L.pages[i].end ? '' : L.pages[i].num ? `ขั้น ${L.pages[i].num} จาก ${total}` : `ก่อนเริ่มขั้นที่ 1`;
+    const nextBtn = L.main.querySelector('[data-ux="ls-next"]'), prevBtn = L.main.querySelector('[data-ux="ls-prev"]');
+    prevBtn.disabled = i === 0; nextBtn.hidden = i === n - 1;
+    $('lsNext').textContent = i === n - 2 ? 'อ่านจบแล้ว ไปต่อ →' : i < n - 1 ? `ถัดไป: ${L.pages[i + 1].title} →` : '';
+    const md = $('lsMode'); if (md) md.textContent = all ? 'อ่านทีละขั้น' : 'ดูทั้งบทในหน้าเดียว';
+    try { sessionStorage.setItem('cn_ls', JSON.stringify({ id: L.id, i })); } catch (e) {}
+    if (i === n - 1 && L.rec) C().markRead(L.rec.code, L.id);
+    if (scroll) window.scrollTo(0, Math.max(0, L.card.getBoundingClientRect().top + window.scrollY - (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--top-h'), 10) || 58) - 6));
+  }
+  document.addEventListener('keydown', (e) => {
+    if (!LS || lsAll() || !document.body.contains(LS.main) || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return;
+    if (e.key === 'ArrowRight') lsShow(LS.i + 1, true); else if (e.key === 'ArrowLeft') lsShow(LS.i - 1, true);
+  });
+
+  /* ---------- หน้าผลคะแนน: บอกว่าควรทำอะไรต่อ ---------- */
+  HOOKS.resultActions = (a, rec) => {
+    const X = C(), c = X.courseById(a.courseId), p = X.pct(a.score, a.total);
+    const f = c ? X.findSet(a.courseId, a.setId) : null, canAgain = !!f || a.setId === 'weak';
+    const again = (cls) => (canAgain ? `<button class="btn${cls}" data-play="${a.courseId}|${a.setId}|${a.mode}">ทำอีกครั้ง</button>` : '');
+    const back = `<a class="btn ghost" href="#/course/${a.courseId}">กลับไปที่คอร์ส</a>`;
+    if (!c) return `<div class="row">${back}</div>`;
+    const nx = courseNext(c, X.bestScores(rec.code), X.readSet(rec.code)), weak = X.weakTags(rec.code, a.courseId).length > 0;
+    const nextBtn = (cls) => (nx.kind === 'lesson' ? `<a class="btn${cls}" href="#/lesson/${c.id}/${nx.u.id}">ไปต่อ: อ่านบทเรียนถัดไป</a>`
+      : nx.kind === 'done' ? '' : `<button class="btn${cls}" data-play="${c.id}|${nx.st.id}|${nx.kind === 'exam' ? 'exam' : 'practice'}">ไปต่อ: ${esc(nx.st.title)}</button>`);
+    const weakBtn = (cls) => (weak ? `<button class="btn${cls}" data-play="${a.courseId}|weak|practice">ฝึกจุดอ่อน 15 ข้อ</button>` : '');
+    let hint, btns;
+    if (p >= 80) { hint = nx.kind === 'done' ? 'ทำครบทุกชุดของคอร์สนี้แล้ว' : 'ผ่านแล้ว ไปชุดถัดไปได้เลย'; btns = (nextBtn(' primary') || weakBtn(' primary') || back) + again(''); }
+    else if (p >= 50) { hint = weak ? '' : 'ลองทำอีกรอบให้ได้ 80% ขึ้นไป แล้วค่อยไปชุดถัดไป'; btns = (weakBtn(' primary') || again(' primary')) + (weak ? again('') : '') + nextBtn(''); }
+    else {
+      const u = f && (f.unit.lesson || f.unit.hasLesson) ? f.unit : null;
+      hint = u ? '' : 'ดูคำอธิบายของข้อที่ผิดข้างล่างก่อน แล้วค่อยทำอีกรอบ';
+      btns = (u ? `<a class="btn primary" href="#/lesson/${c.id}/${u.id}">อ่านบทเรียนอีกรอบ</a>` : '') + again(u ? '' : ' primary') + weakBtn('');
+    }
+    return `${hint ? `<p class="next-hint">${hint}</p>` : ''}<div class="row">${btns}</div>`;
+  };
+
+  /* ---------- การคลิก ---------- */
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-ux]'); if (!t) return;
+    const a = t.dataset.ux, X = C();
+    if (a === 'code-open') { const f = $('loginForm'); if (!f) return; f.hidden = false; f.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => { const i = $('code'); if (i) i.focus({ preventScroll: true }); }, 250); return; }
+    if (a === 'code-close') { const f = $('loginForm'); if (f) f.hidden = true; return; }
+    if (a === 'code-go') { OPEN_CODE = true; return; }
+    if (a === 'copy') return X.copyText(t, t.dataset.msg);
+    if (a === 'lq-pick' && LQ && LQ.resp === null) { LQ.resp = +t.dataset.j; return lqDraw(); }
+    if (a === 'try-pick' && TRY && TRY.resp[TRY.idx] === null) { TRY.resp[TRY.idx] = +t.dataset.j; const y = window.scrollY; PAGES.try(TRY.id); window.scrollTo(0, y); return; }
+    if (a === 'try-next' && TRY) { TRY.idx++; PAGES.try(TRY.id); window.scrollTo(0, 0); return; }
+    if (a === 'try-listen' && TRY) { Music.play(TRY.qs[TRY.idx].audio); t.textContent = '↻ ฟังอีกครั้ง'; return; }
+    if (a === 'ls-next' && LS) return lsShow(LS.i + 1, true);
+    if (a === 'ls-prev' && LS) return lsShow(LS.i - 1, true);
+    if (a === 'ls-go' && LS) return lsShow(+t.dataset.i, true);
+    if (a === 'ls-all' && LS) { try { localStorage.setItem('cn_ls_all', lsAll() ? '0' : '1'); } catch (x) {} return lsShow(LS.i, true); }
+  });
+  // เริ่มลองทำใหม่ทุกครั้งที่ออกจากหน้าลองทำไปหน้าอื่น
+  window.addEventListener('hashchange', () => { if (TRY && hashPage() !== 'try') { if (TRY.idx >= TRY.qs.length) TRY = null; } });
+})();

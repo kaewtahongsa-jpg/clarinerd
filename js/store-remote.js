@@ -154,7 +154,7 @@
     if (s && s.type === 'student' && ['', 'courses', 'course', 'lesson', 'learn', 'play', 'result', 'me', 'info', 'questions', 'report', 'cert'].includes(page)) {
       await loadStudent(page === 'courses' || page === 'me' || page === 'report');
       if (['courses', 'me', 'questions'].includes(page)) await loadMyQuestions();
-      if (page === 'courses') await loadBoard();
+      if (page === 'courses' || page === 'me') await loadBoard(); // หน้า "ผลของฉัน" แบบใหม่แสดงอันดับด้วย (js/ux.js)
       if (['course', 'info', 'lesson', 'learn'].includes(page)) await loadCourse(arg);
       if (page === 'result') { const a = C.attempts.find((x) => x.id === arg); if (a) await loadCourse(a.courseId); }
     }

@@ -110,7 +110,7 @@
     const g = xpGain(a, list), sum = g.pts + g.bonus, k = streakOf(list);
     return `<section class="card gain"><div class="gain-n"><b>+${sum}</b><span>แต้ม</span></div>
       <div class="gain-body"><p class="chips">${g.pts ? `<span>ตอบถูก +${g.pts}</span>` : ''}${g.bonus ? '<span>ฝึกครั้งแรกของวัน +20</span>' : ''}${g.pb ? '<span class="hot">สถิติใหม่ของชุดนี้</span>' : ''}${k.today && k.n >= 2 ? `<span class="hot">ฝึกต่อเนื่อง ${k.n} วัน</span>` : ''}</p>
-        <p class="small muted">${g.repeat && !g.pts ? 'ชุดนี้ทำไปแล้ววันนี้ แต้มนับเฉพาะครั้งที่คะแนนดีที่สุด ลองชุดอื่นเพื่อเก็บแต้มเพิ่ม' : 'แต้มนี้ไปรวมในอันดับสัปดาห์นี้และระดับ (Rank) ของเธอ'} · <a href="#/courses">ดูอันดับ →</a></p></div></section>`;
+        <p class="small muted">${g.repeat && !g.pts ? 'ชุดนี้ทำไปแล้ววันนี้ แต้มนับเฉพาะครั้งที่คะแนนดีที่สุด ลองชุดอื่นเพื่อเก็บแต้มเพิ่ม' : 'แต้มนี้ไปรวมในอันดับสัปดาห์นี้และระดับ (Rank) ของเธอ'} · <a href="${(window.CN_OVERRIDE || {}).me ? '#/me' : '#/courses'}">ดูอันดับ →</a></p></div></section>`;
   }
   function streakHTML(list) {
     const k = streakOf(list);
@@ -241,12 +241,15 @@
   }
   function studentNav(rec) {
     const unread = Store.myQuestions ? Store.myQuestions(rec.code).filter((q) => q.answer && !q.seen).length : 0;
+    if (window.CN_HOOKS && window.CN_HOOKS.studentNav) return window.CN_HOOKS.studentNav(rec, unread); // เมนูแบบใหม่อยู่ใน js/ux.js
     return header(`<a href="#/courses">คอร์ส</a><a href="#/me">ผลของฉัน</a>${(window.CN_PAGES || {}).practice ? '<a href="#/practice">ห้องซ้อม</a>' : ''}<a href="#/glossary">คลังศัพท์</a><a href="#/questions">ถามครู${unread ? `<span class="badge">${unread}</span>` : ''}</a><span class="who">${esc(rec.name)}</span><button class="link" data-act="logout">ออก</button>`);
   }
   function adminNav(active) {
     const t = (id, label) => `<a href="#/admin/${id}" class="${active === id ? 'on' : ''}">${label}</a>`;
     const open = Store.adminQuestions ? Store.adminQuestions().filter((q) => !q.answer).length : 0;
     const owner = Store.role ? Store.role() === 'owner' && Store.staff && Store.staff() : false;
+    // เมนูครูแบบจัดกลุ่มตามงานอยู่ใน js/teachkit.js
+    if (window.CN_HOOKS && window.CN_HOOKS.adminNav) return window.CN_HOOKS.adminNav(active, { open, owner: !!owner, teacher: !!(Store.role && Store.role() === 'teacher'), pay: !!(PAY() && Store.orders && Store.orders() && (!Store.role || Store.role() === 'owner')) });
     return header(`${t('codes', Store.role && Store.role() === 'teacher' ? 'นักเรียนของฉัน' : 'รหัสนักเรียน')}${(window.CN_PAGES || {})['admin/groups'] ? t('groups', 'กลุ่ม') : ''}${t('results', 'ผลคะแนน')}${t('questions', 'คำถาม' + (open ? `<span class="badge">${open}</span>` : ''))}${t('teach', 'สอน')}${t('homework', 'การบ้าน')}${(window.CN_PAGES || {})['admin/practice'] ? t('practice', 'ใบซ้อม') : ''}${PAY() && Store.orders && Store.orders() && (!Store.role || Store.role() === 'owner') ? t('payments', 'รับเงิน') : ''}${owner ? t('staff', 'ครู') + t('usage', 'การใช้งาน') : ''}${t('settings', 'ตั้งค่า')}<button class="link" data-act="logout">ออก</button>`);
   }
 
@@ -275,7 +278,7 @@
   function pageLogin() {
     const s = Store.session();
     if (s && s.type === 'student' && Store.checkCode(s.code).ok) return go('#/courses');
-    if (s && s.type === 'admin') return go('#/admin/codes');
+    if (s && s.type === 'admin') return go((window.CN_PAGES || {})['admin/home'] ? '#/admin/home' : '#/admin/codes');
     const msg = flash, msgCode = flashCode; flash = ''; flashCode = '';
     $app.innerHTML = `
       ${header('<a href="' + YT + '" target="_blank" rel="noopener">YouTube</a>' + ((window.CN_PAGES || {}).practice ? '<a href="#/practice">ห้องซ้อม</a>' : '') + '<a href="#/teachers">สำหรับครู</a>')}
@@ -347,7 +350,7 @@
       try {
         const r = await Store.adminLogin(document.getElementById('em')?.value || '', document.getElementById('pw').value);
         if (!r.ok) { err.textContent = r.reason; return; }
-        go('#/admin/codes');
+        go((window.CN_PAGES || {})['admin/home'] ? '#/admin/home' : '#/admin/codes');
       } catch (x) { err.textContent = 'เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง'; }
     };
   }
@@ -491,6 +494,7 @@
     qs.forEach((_, i) => pvDraw(i));
     if (rec) $app.querySelectorAll('[data-read]').forEach((b) => b.addEventListener('click', () => markRead(rec.code, b.dataset.read)));
     const pr = document.getElementById('lessonPrint'); if (pr) pr.onclick = () => window.print();
+    if (window.CN_HOOKS && window.CN_HOOKS.lessonRendered) window.CN_HOOKS.lessonRendered({ cid, uid, teacher, course: c, unit: u, idx, rec, first, nextU });
   }
   function pageLearn(cid, sid) {
     const rec = requireStudent(); if (!rec) return;
@@ -781,7 +785,7 @@
           <div class="ring ${scoreClass(p)}" style="--p:${p}"><span>${p}%</span></div>
           <div><p class="small muted">${esc(c?.short || '')} · ${esc(a.setTitle)} · ${a.mode === 'exam' ? 'โหมดสอบ' : 'โหมดฝึก'}</p>
           <h1>${a.score} / ${a.total} คะแนน</h1><p>${msg}</p><p class="small muted">ใช้เวลา ${fmtDur(a.durSec)} นาที</p>
-          <div class="row"><button class="btn primary" data-play="${a.courseId}|${a.setId}|${a.mode}">ทำอีกครั้ง</button>${weakTags(rec.code, a.courseId).length ? `<button class="btn" data-play="${a.courseId}|weak|practice">ฝึกจุดอ่อน</button>` : ''}<a class="btn ghost" href="#/course/${a.courseId}">เลือกชุดอื่น</a></div>${certOK(a) ? `<p class="cert-link"><a href="#/cert/${a.id}">รับเกียรติบัตรของการทดสอบนี้ →</a></p>` : ''}</div>
+          ${window.CN_HOOKS && window.CN_HOOKS.resultActions ? window.CN_HOOKS.resultActions(a, rec) : `<div class="row"><button class="btn primary" data-play="${a.courseId}|${a.setId}|${a.mode}">ทำอีกครั้ง</button>${weakTags(rec.code, a.courseId).length ? `<button class="btn" data-play="${a.courseId}|weak|practice">ฝึกจุดอ่อน</button>` : ''}<a class="btn ghost" href="#/course/${a.courseId}">เลือกชุดอื่น</a></div>`}${certOK(a) ? `<p class="cert-link"><a href="#/cert/${a.id}">รับเกียรติบัตรของการทดสอบนี้ →</a></p>` : ''}</div>
         </section>
         ${gainHTML(a, Store.attemptsFor(rec.code))}
         <section class="card"><h2>คะแนนแยกตามหัวข้อ</h2>${breakdownHTML(a.items)}</section>
@@ -1553,6 +1557,7 @@
       ${S.demo ? `<section class="trial pv-cta sheet-cta"><div><b>นี่คือใบงานตัวอย่าง 5 ข้อ</b> บัญชีครูเลือกหัวข้อ จำนวนข้อ และสุ่มชุดใหม่ได้ไม่ซ้ำ</div><a class="btn primary" href="${LINE}" target="_blank" rel="noopener">ขอบัญชีครูทดลองฟรี</a></section>` : ''}`;
     document.querySelectorAll('.sheet-staff').forEach((el) => Music.renderStaff(el, S.qs[+el.dataset.i].notation));
     document.getElementById('shKey').onchange = (e) => { S.key = e.target.checked; document.querySelector('main.sheet').classList.toggle('nokey', !S.key); };
+    if (window.CN_HOOKS && window.CN_HOOKS.sheetRendered) window.CN_HOOKS.sheetRendered(S); // ปุ่มดาวน์โหลด Word อยู่ใน js/teachfiles.js
   }
 
   /* ---------- หน้าสำหรับครู (สาธารณะ): ลองใช้ได้เลยโดยไม่ต้องสมัคร ---------- */
@@ -1828,7 +1833,11 @@
   }
   // ให้ไฟล์เสริม (เช่น js/pay.js) ใช้ตัวช่วยของหน้าเว็บ และเพิ่มหน้าของตัวเองที่ window.CN_PAGES
   window.CN = { $app, esc, go, header, footer, adminNav, requireAdmin, fmtDate, fmtDateTime, siteURL, copyText, LINE, PRICE,
-    requireStudent, studentNav, buildQuestions, prepare, allSets, courseById, pct, scoreClass, showClass, showSheet, playCustom };
+    requireStudent, studentNav, buildQuestions, prepare, allSets, courseById, pct, scoreClass, showClass, showSheet, playCustom,
+    // ใช้โดย js/ux.js และ js/teachkit.js
+    bestScores, readSet, markRead, readMin, weakTags, countQuestions, streakOf, streakHTML, boardHTML, newsHTML, priceHTML, explainHTML, watermark,
+    POSTERS, PREVIEW, planOf, findSet, sampleFrom, tierOf, YT, PAY, renewHint, getLang, startPlay, startTeach, isAdmin, freePlan, planCourses, sessionsOf,
+    printable, takeFlash: () => { const r = { msg: flash, code: flashCode }; flash = ''; flashCode = ''; return r; } };
   let routeSeq = 0;
   async function route() {
     clearInterval(timerId);
@@ -1846,6 +1855,10 @@
     }
     clearTimeout(slow);
     if (my !== routeSeq) return;
+    // js/ux.js จัดหน้าใหม่ทับหน้าเดิมได้ที่ window.CN_OVERRIDE[ชื่อหน้า] (หน้าแรก = home · คืน false = ใช้หน้าเดิมข้างล่าง)
+    if (window.CN_HOOKS && window.CN_HOOKS.beforeRoute) window.CN_HOOKS.beforeRoute(page, arg);
+    const ov = (window.CN_OVERRIDE || {})[page || 'home'];
+    if (ov && ov(arg, location.hash.split('/').slice(3)) !== false) return;
     switch (page) {
       case '': return pageLogin();
       case 'teacher': return pageTeacherLogin();

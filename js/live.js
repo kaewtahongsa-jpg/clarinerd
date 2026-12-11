@@ -80,6 +80,7 @@
   function logResult() {
     const q = curQ(), c = counts(), n = c.reduce((a, b) => a + b, 0);
     L.log[L.K.idx] = { no: L.K.idx + 1, q: String(q.q).slice(0, 80), n, ok: c[q.answer] || 0, first: L.prev ? { n: L.prev.reduce((a, b) => a + b, 0), ok: L.prev[q.answer] || 0 } : null };
+    if (HOOKS.liveResult) HOOKS.liveResult({ K: L.K, mode: 'phone', counts: c, first: L.prev, by: [...L.ans.entries()].map(([w, a]) => [w, a.name, a.c]), joined: [...L.joined.entries()] }); // สรุปผลทั้งห้อง (js/teachfiles.js)
   }
   function onTeacherMsg(m) {
     if (!m || typeof m !== 'object' || !L.on) return;
@@ -151,6 +152,7 @@
     const key = L.K.idx + '|' + q.q;
     if (key !== H.key) { H.key = key; H.counts = Array(q.choices.length).fill(0); H.prev = null; H.round = 1; }
     if (L.K.shown) { const n = H.counts.reduce((a, b) => a + b, 0); if (n) L.log[L.K.idx] = { no: L.K.idx + 1, q: String(q.q).slice(0, 80), n, ok: H.counts[q.answer] || 0, first: H.prev ? { n: H.prev.reduce((a, b) => a + b, 0), ok: H.prev[q.answer] || 0 } : null }; }
+    if (L.K.shown && HOOKS.liveResult) HOOKS.liveResult({ K: L.K, mode: 'hands', counts: H.counts.slice(), first: H.prev }); // สรุปผลทั้งห้อง (js/teachfiles.js)
   }
   function handsHTML() {
     const q = curQ(), n = H.counts.reduce((a, b) => a + b, 0), reveal = !!L.K.shown, pn = H.prev ? H.prev.reduce((a, b) => a + b, 0) : 0;
@@ -286,7 +288,7 @@
     if (a === 'hands') { H.on = true; H.key = ''; hSync(); return renderInto(); }
     if (a === 'h+' || a === 'h-') { const i = parseInt(t.dataset.i, 10); if (H.counts[i] != null) H.counts[i] = Math.max(0, H.counts[i] + (a === 'h+' ? 1 : -1)); hSync(); return renderInto(); }
     if (a === 'h-revote') { H.prev = H.counts.slice(); H.counts = H.counts.map(() => 0); H.round = 2; return renderInto(); }
-    if (a === 'h-reset') { H.counts = H.counts.map(() => 0); H.prev = null; H.round = 1; if (L.K) delete L.log[L.K.idx]; return renderInto(); }
+    if (a === 'h-reset') { H.counts = H.counts.map(() => 0); H.prev = null; H.round = 1; if (L.K) delete L.log[L.K.idx]; hSync(); return renderInto(); }
     if (a === 'h-end') { H.on = false; return renderInto(); }
     if (a === 'end') { if (!confirm('ปิดห้องสด? มือถือของนักเรียนจะขึ้นว่าครูปิดห้องแล้ว')) return; return endLive(); }
     if (a === 'close') { L.phase = 'closed'; sendState(); return paintPanel(); }
