@@ -1248,7 +1248,7 @@
       ...inv.filter((i) => !staff.some((a) => (a.email || '').toLowerCase() === i.email)).map((i) => ({ email: i.email, name: i.name, role: i.role, account: false }))];
     $app.innerHTML = `${adminNav('staff')}
       <main>
-        <div class="page-head"><h1>ครูสมาชิก</h1><p class="muted">ครูสมาชิกใช้แผนการสอน สอนหน้าห้อง ใบงาน และเห็นคะแนนของนักเรียนที่ผูกกับตัวเอง แต่สร้างหรือแก้รหัสนักเรียนไม่ได้ ดรีมเป็นคนออกรหัสทุกคนที่หน้า “รหัสนักเรียน” · บัญชีครูใหม่ได้ทดลอง 7 วัน เมื่อครูโอนแล้วให้เลื่อนวันในช่อง “ใช้ได้ถึง”</p></div>
+        <div class="page-head"><h1>ครูสมาชิก</h1><p class="muted">ครูสมาชิกใช้แผนการสอน สอนหน้าห้อง ใบงาน และเห็นคะแนนของนักเรียนที่ผูกกับตัวเอง แต่สร้างหรือแก้รหัสนักเรียนไม่ได้ ดรีมเป็นคนออกรหัสทุกคนที่หน้า “รหัสนักเรียน” · บัญชีครูใช้ได้ครั้งละไม่เกิน 14 วัน ครบแล้วเลื่อนวันในช่อง “ใช้ได้ถึง” ได้ครั้งละไม่เกิน 14 วันนับจากวันนี้</p></div>
         <section class="card">
           <h2>เพิ่มครู</h2>
           <form id="stForm" class="form-grid">
@@ -1264,23 +1264,28 @@
           <div class="tbl-wrap"><table class="tbl"><thead><tr><th>ชื่อ</th><th>อีเมล</th><th>บทบาท</th><th>บัญชี</th><th>ใช้ได้ถึง</th><th>นักเรียน</th><th></th></tr></thead><tbody>
           ${rows.map((r) => `<tr><td><b>${esc(r.name || '—')}</b></td><td>${esc(r.email || '')}</td><td>${r.role === 'owner' ? 'เจ้าของ' : 'ครู'}</td>
             <td>${r.account ? '<span class="status on">พร้อมใช้</span>' : '<span class="status off">รอสร้างบัญชีใน Supabase</span>'}</td>
-            <td>${r.role === 'owner' ? '—' : r.id ? `<input type="date" class="mini-date" data-until="${r.id}" value="${until(r.id)}">${until(r.id) && until(r.id) < Store.today() ? ' <span class="status off">หมดอายุ</span>' : ''}` : '<span class="small muted">ตั้งได้หลังครูสร้างบัญชี</span>'}</td>
+            <td>${r.role === 'owner' ? '—' : r.id ? `<input type="date" class="mini-date" data-until="${r.id}" max="${Store.addDays(CODE_DAYS)}" value="${until(r.id)}">${until(r.id) && until(r.id) < Store.today() ? ' <span class="status off">หมดอายุ</span>' : ''}` : '<span class="small muted">ตั้งได้หลังครูสร้างบัญชี</span>'}</td>
             <td>${r.id ? codes.filter((c) => c.teacherId === r.id).length : 0} คน</td>
             <td class="actions">${r.role === 'owner' ? '' : `<button class="link danger" data-rmst="${esc(r.email)}">เอาออก</button>`}</td></tr>`).join('')}
           </tbody></table></div>
-          <p class="small muted">เว้นช่อง “ใช้ได้ถึง” ว่าง = ไม่หมดอายุ · เอาครูออก = ครูคนนั้นเข้าหน้าครูไม่ได้อีก นักเรียนของครูคนนั้นยังใช้รหัสได้ตามปกติ และกลับมาอยู่ในความดูแลของดรีม</p>
+          <p class="small muted">ช่อง “ใช้ได้ถึง” เลือกได้ไม่เกิน 14 วันนับจากวันนี้ (เว้นว่าง = 14 วัน) · เอาครูออก = ครูคนนั้นเข้าหน้าครูไม่ได้อีก นักเรียนของครูคนนั้นยังใช้รหัสได้ตามปกติ และกลับมาอยู่ในความดูแลของดรีม</p>
         </section>
       </main>`;
     document.getElementById('stForm').onsubmit = async (e) => {
       e.preventDefault();
       const err = document.getElementById('stErr');
       try {
-        const r = await Store.addStaff(document.getElementById('stEmail').value.trim(), document.getElementById('stName').value.trim());
-        await Store.prepare('admin'); pageAdminStaff();
+        const em = document.getElementById('stEmail').value.trim();
+        const r = await Store.addStaff(em, document.getElementById('stName').value.trim());
+        await Store.prepare('admin');
+        // บัญชีครูใช้ได้ไม่เกิน 14 วัน: ถ้าฐานข้อมูลตั้งวันหมดอายุไว้นานกว่านั้น (ฟังก์ชันเดิม +30 วัน) ปรับเป็น 14 วันจากวันนี้
+        const st = (Store.staff ? Store.staff() : []).find((x) => (x.email || '').toLowerCase() === em.toLowerCase());
+        if (st && st.role === 'teacher' && (!st.paid_until || st.paid_until > Store.addDays(CODE_DAYS))) await Store.setStaffUntil(st.user_id, Store.addDays(CODE_DAYS));
+        pageAdminStaff();
         alert(r && r.hasAccount ? 'เพิ่มแล้ว — ครูคนนี้มีบัญชีอยู่แล้ว เข้าสู่ระบบได้เลย' : 'เพิ่มแล้ว — อย่าลืมสร้างบัญชีใน Supabase (Authentication → Add user → Send invitation) ด้วยอีเมลเดียวกัน');
       } catch (x) { err.textContent = 'เพิ่มไม่สำเร็จ: ' + x.message; }
     };
-    $app.querySelectorAll('[data-until]').forEach((inp) => (inp.onchange = async () => { try { await Store.setStaffUntil(inp.dataset.until, inp.value || null); pageAdminStaff(); } catch (x) { alert('บันทึกไม่สำเร็จ: ' + x.message); } }));
+    $app.querySelectorAll('[data-until]').forEach((inp) => (inp.onchange = async () => { try { await Store.setStaffUntil(inp.dataset.until, capExp(inp.value)); pageAdminStaff(); } catch (x) { alert('บันทึกไม่สำเร็จ: ' + x.message); } }));
     $app.querySelectorAll('[data-rmst]').forEach((b) => (b.onclick = async () => {
       if (!confirm(`เอา ${b.dataset.rmst} ออกจากครูในสังกัด?`)) return;
       try { await Store.removeStaff(b.dataset.rmst); await Store.prepare('admin'); pageAdminStaff(); } catch (x) { alert('ไม่สำเร็จ: ' + x.message); }
@@ -1593,7 +1598,7 @@
           </div></section>
         ${priceHTML(true)}
         <section class="shelf"><h2>อัปเดตทุกสัปดาห์</h2><section class="card">${newsHTML(1)}</section></section>
-        ${window.CN_HOOKS && window.CN_HOOKS.teacherSignup ? window.CN_HOOKS.teacherSignup() : `<section class="trial pv-cta"><div><b>อยากใช้กับนักเรียนของตัวเอง?</b> ทัก LINE บอกว่าเป็นครูและสอนอะไร ดรีมจะเปิดบัญชีครูให้ ตอนนี้ใช้ฟรีทั้งครูและนักเรียน</div>
+        ${window.CN_HOOKS && window.CN_HOOKS.teacherSignup ? window.CN_HOOKS.teacherSignup() : `<section class="trial pv-cta"><div><b>อยากใช้กับนักเรียนของตัวเอง?</b> ทัก LINE บอกว่าเป็นครูและสอนอะไร ดรีมจะเปิดบัญชีครูให้ ตอนนี้ใช้ฟรีทั้งครูและนักเรียน ครั้งละ 14 วัน</div>
           <a class="btn primary" href="${LINE}" target="_blank" rel="noopener">ทัก LINE k.kaewta19</a></section>`}
         ${s && s.type === 'admin' ? '<p class="center"><a href="#/admin/teach">ไปที่เครื่องมือสอนของฉัน →</a></p>' : ''}
       </div>${footer()}`;
@@ -1616,8 +1621,8 @@
   const sessionsOf = (p) => Math.max(1, Math.round(p.t / 55));
   const planCourses = () => COURSES.filter((c) => !c.comingSoon && PLANS[c.id] && c.units.some((u) => planOf(c.id, u.id)));
   const priceHTML = (forTeacher) => `<section class="price"><div><p class="eyebrow">Clarinerd</p><p class="price-n"><b>ใช้ฟรี</b> ทุกคอร์ส</p></div>
-    <ul>${(forTeacher ? (window.CN_PAGES && window.CN_PAGES['admin/groups'] ? ['แผนการสอนและแผนรายเทอมครบทุกคอร์ส', 'สอนหน้าห้อง ใบงาน และแบบทดสอบที่บันทึกไว้ใช้ซ้ำ', 'ตั้งกลุ่ม สั่งการบ้านมีวันส่ง และดูผลรายกลุ่ม', 'บัญชีครูใช้ฟรี ไม่มีค่าสมาชิก']
-      : ['แผนการสอนและแผนรายเทอมครบทุกคอร์ส', 'สอนหน้าห้องและใบงานได้ทุกชุด สุ่มโจทย์ใหม่ไม่ซ้ำ', 'เนื้อหาและข้อสอบใหม่ทุกสัปดาห์', 'บัญชีครูใช้ฟรี ไม่มีค่าสมาชิก']) : ['เข้าได้ทุกคอร์ส ทุกชุดฝึก ทุกข้อมีเฉลยละเอียด', 'เนื้อหาและข้อสอบใหม่ทุกสัปดาห์', 'ข้อมูลการสอบที่ตรวจสอบและลงวันที่ทุกครั้ง', 'ไม่มีค่าสมาชิก ขอรหัสเข้าเรียนได้ฟรี ใช้ได้ 14 วัน']).map((t) => `<li>${t}</li>`).join('')}</ul>
+    <ul>${(forTeacher ? (window.CN_PAGES && window.CN_PAGES['admin/groups'] ? ['แผนการสอนและแผนรายเทอมครบทุกคอร์ส', 'สอนหน้าห้อง ใบงาน และแบบทดสอบที่บันทึกไว้ใช้ซ้ำ', 'ตั้งกลุ่ม สั่งการบ้านมีวันส่ง และดูผลรายกลุ่ม', 'บัญชีครูใช้ฟรี ใช้ได้ครั้งละ 14 วัน']
+      : ['แผนการสอนและแผนรายเทอมครบทุกคอร์ส', 'สอนหน้าห้องและใบงานได้ทุกชุด สุ่มโจทย์ใหม่ไม่ซ้ำ', 'เนื้อหาและข้อสอบใหม่ทุกสัปดาห์', 'บัญชีครูใช้ฟรี ใช้ได้ครั้งละ 14 วัน']) : ['เข้าได้ทุกคอร์ส ทุกชุดฝึก ทุกข้อมีเฉลยละเอียด', 'เนื้อหาและข้อสอบใหม่ทุกสัปดาห์', 'ข้อมูลการสอบที่ตรวจสอบและลงวันที่ทุกครั้ง', 'ไม่มีค่าสมาชิก ขอรหัสเข้าเรียนได้ฟรี ใช้ได้ 14 วัน']).map((t) => `<li>${t}</li>`).join('')}</ul>
     <div class="price-cta"><a class="btn primary" href="${LINE}" target="_blank" rel="noopener">${forTeacher ? 'ทัก LINE ขอบัญชีครูฟรี' : 'ทัก LINE ขอรหัสฟรี'}</a>${DONATE() ? `<a class="small" href="${esc(DONATE())}" target="_blank" rel="noopener">อยากให้กำลังใจครูดรีม? โดเนทผ่าน ${esc(DONATE_NAME())}</a>` : ''}<a class="small" href="#/terms">อ่านลิขสิทธิ์และข้อตกลง</a></div></section>`;
   function newsHTML(n) {
     const list = (window.NEWS || []).slice(0, n || 99);
@@ -1648,7 +1653,7 @@
     $app.innerHTML = `${header(s && s.type === 'student' ? '<a href="#/courses">กลับห้องเรียน</a>' : '<a href="#/">หน้าแรก</a><a href="#/teachers">สำหรับครู</a>')}
       <main class="narrow wide"><div class="page-head"><p class="eyebrow">ลิขสิทธิ์และข้อตกลง</p><h1>ลิขสิทธิ์ ข้อตกลงการใช้งาน และข้อมูลส่วนบุคคล</h1><p class="muted">ปรับปรุงล่าสุด 11 ธ.ค. 2569</p></div>
       ${sec('ลิขสิทธิ์', ['เนื้อหาทุกอย่างในเว็บไซต์นี้ ทั้งบทเรียน โจทย์และแบบฝึกหัด เฉลยและคำอธิบาย ข้อสอบจำลอง ใบงาน แผนการสอน ชุดสอน และภาพโน้ต รวมถึงการออกแบบแบบฝึกหัดและการเรียงลำดับเนื้อหา เป็นลิขสิทธิ์ของ Kaewta Hongsa (ครูดรีม) ผู้จัดทำ Clarinerd และได้รับความคุ้มครองตามพระราชบัญญัติลิขสิทธิ์ พ.ศ. 2537', 'ห้ามคัดลอก ทำซ้ำ ดัดแปลง แคปหน้าจอไปเผยแพร่ หรือนำไปลงในเว็บไซต์ แอป กลุ่มออนไลน์ ชีต หนังสือ หรือคอร์สอื่น ไม่ว่าจะแจกฟรีหรือขาย เว้นแต่ได้รับอนุญาตเป็นลายลักษณ์อักษรจากครูดรีม', 'ใช้ได้โดยไม่ต้องขออนุญาต: นักเรียนฝึกเพื่อการเรียนของตัวเอง และครูเปิดสอนหน้าห้องหรือพิมพ์ใบงานแจกนักเรียนของตัวเอง โดยไม่ลบชื่อ Clarinerd และข้อความลิขสิทธิ์ออก', 'ผู้ละเมิดลิขสิทธิ์มีโทษตามมาตรา 69 แห่งพระราชบัญญัติลิขสิทธิ์ พ.ศ. 2537 คือปรับตั้งแต่ 20,000 ถึง 200,000 บาท ถ้าทำเพื่อการค้า จำคุกตั้งแต่ 6 เดือนถึง 4 ปี หรือปรับตั้งแต่ 100,000 ถึง 800,000 บาท หรือทั้งจำทั้งปรับ และอาจถูกฟ้องเรียกค่าเสียหายด้วย', `ขออนุญาตใช้เนื้อหา หรือแจ้งเมื่อพบการนำเนื้อหาไปใช้โดยไม่ได้รับอนุญาต ทัก LINE <a href="${LINE}" target="_blank" rel="noopener">k.kaewta19</a>`])}
-      ${sec('ใช้ฟรีและการสนับสนุน', ['ตอนนี้ Clarinerd ใช้ฟรีทุกคอร์ส ไม่มีค่าสมาชิก ทั้งนักเรียนและครู', 'รหัสเข้าเรียนของนักเรียนใช้ได้ครั้งละไม่เกิน 14 วัน นับจากวันที่ได้รหัส', `นักเรียนขอรหัสเข้าเรียนได้ฟรีจากครูของตัวเอง หรือทัก LINE <a href="${LINE}" target="_blank" rel="noopener">k.kaewta19</a> ส่วนบัญชีครูขอได้ฟรีที่หน้า <a href="#/teachers">สำหรับครู</a>`, ...(DONATE() ? [`ถ้าอยากให้กำลังใจครูดรีม โดเนทผ่าน <a href="${esc(DONATE())}" target="_blank" rel="noopener">${esc(DONATE_NAME())}</a> ได้ตามสะดวก การโดเนทเป็นการให้ด้วยความสมัครใจ ไม่ใช่ค่าบริการ และไม่มีผลกับสิทธิ์การใช้งาน`] : []), 'ถ้าจะเริ่มเก็บค่าสมาชิกในอนาคต จะแจ้งบนเว็บนี้และในหน้า <a href="#/news">มีอะไรใหม่</a> ก่อนเริ่มเก็บ'])}
+      ${sec('ใช้ฟรีและการสนับสนุน', ['ตอนนี้ Clarinerd ใช้ฟรีทุกคอร์ส ไม่มีค่าสมาชิก ทั้งนักเรียนและครู', 'รหัสเข้าเรียนของนักเรียนและบัญชีครูใช้ได้ครั้งละไม่เกิน 14 วัน นับจากวันที่ได้รับ', `นักเรียนขอรหัสเข้าเรียนได้ฟรีจากครูของตัวเอง หรือทัก LINE <a href="${LINE}" target="_blank" rel="noopener">k.kaewta19</a> ส่วนบัญชีครูขอได้ฟรีที่หน้า <a href="#/teachers">สำหรับครู</a>`, ...(DONATE() ? [`ถ้าอยากให้กำลังใจครูดรีม โดเนทผ่าน <a href="${esc(DONATE())}" target="_blank" rel="noopener">${esc(DONATE_NAME())}</a> ได้ตามสะดวก การโดเนทเป็นการให้ด้วยความสมัครใจ ไม่ใช่ค่าบริการ และไม่มีผลกับสิทธิ์การใช้งาน`] : []), 'ถ้าจะเริ่มเก็บค่าสมาชิกในอนาคต จะแจ้งบนเว็บนี้และในหน้า <a href="#/news">มีอะไรใหม่</a> ก่อนเริ่มเก็บ'])}
       ${sec('ข้อตกลงการใช้งาน', ['รหัส 1 รหัสใช้ได้ 1 คน ห้ามแบ่งให้ผู้อื่นใช้ ถ้าพบการใช้ร่วมกัน Clarinerd ระงับรหัสได้', 'นักเรียนใช้เพื่อการเรียนของตัวเอง', 'ครูพิมพ์ใบงานและแผนการสอนใช้กับนักเรียนของตัวเองได้ ห้ามขายต่อ ห้ามเผยแพร่ซ้ำทางออนไลน์ และห้ามนำไปรวมในเอกสารที่จำหน่าย', 'Clarinerd เป็นสื่อเตรียมสอบอิสระ ไม่รับประกันผลสอบ รายละเอียดอยู่ในหน้า <a href="#/about">เกี่ยวกับและข้อชี้แจง</a>', 'Clarinerd ปรับปรุงเนื้อหาอย่างต่อเนื่อง และอาจเพิ่ม ลด หรือแก้ไขเนื้อหาได้'])}
       ${sec('ข้อมูลส่วนบุคคล', ['<b>ข้อมูลที่เก็บ</b> ชื่อที่ใช้กับรหัส ชื่อเล่นบนกระดานอันดับ (ถ้าตั้ง) คำตอบและคะแนนของแบบฝึกหัด วันเวลาที่ฝึก และคำถามที่ส่งถึงครู สำหรับครูเก็บชื่อและอีเมลที่ใช้เข้าสู่ระบบ' + (PAY() ? ' เมื่อจ่ายออนไลน์ เก็บอีเมลที่กรอกในหน้าชำระเงิน ชื่อครูที่ระบุ (ถ้ามี) และเลขรายการชำระเงิน' : ''), '<b>ข้อมูลที่ไม่เก็บ</b> เลขบัตรประชาชน ที่อยู่ เบอร์โทรศัพท์ และข้อมูลบัตรหรือบัญชีธนาคาร เว็บนี้ไม่มีโฆษณาและไม่มีตัวติดตามของบุคคลที่สาม' + (DONATE() ? ` การโดเนททำในหน้าของ ${esc(DONATE_NAME())} เว็บนี้ไม่ได้เก็บข้อมูลการโดเนท` : '') + (PAY() ? ' การชำระเงินออนไลน์ทำในหน้าของ Stripe ซึ่งเป็นผู้ให้บริการรับชำระเงิน Clarinerd ไม่เห็นข้อมูลบัญชีธนาคารของผู้จ่าย' : ''), '<b>ใช้ทำอะไร</b> แสดงผลคะแนนและรายงานให้เจ้าของรหัสและครูผู้ดูแล จัดอันดับเฉพาะคนที่เลือกแสดงชื่อเล่น และปรับปรุงข้อสอบ', '<b>ใครเห็น</b> นักเรียนเห็นข้อมูลของตัวเอง ครูผู้ดูแลเห็นข้อมูลของนักเรียนในความดูแล รวมถึงครูของกลุ่มที่นักเรียนใส่รหัสกลุ่มเข้าไปเอง (ออกจากกลุ่มได้ทุกเมื่อที่หน้าห้องเรียน) กระดานอันดับแสดงเฉพาะชื่อเล่นและแต้ม', '<b>เก็บที่ไหน</b> ฐานข้อมูล Supabase และเว็บโฮสต์ GitHub Pages ซึ่งเป็นผู้ให้บริการในต่างประเทศ' + (PAY() ? ' ข้อมูลการชำระเงินเก็บที่ Stripe' : ''), (PAY() ? '<b>ผู้เยาว์</b> ผู้ใช้อายุต่ำกว่า 20 ปีต้องได้รับความยินยอมจากผู้ปกครองก่อนสมัคร ถ้าสมัครทาง LINE ผู้ปกครองยืนยันทาง LINE ก่อนรับรหัส ถ้าสมัครออนไลน์ ผู้ปกครองยืนยันโดยติ๊กช่องยินยอมก่อนจ่าย' : '<b>ผู้เยาว์</b> ผู้ใช้อายุต่ำกว่า 20 ปีต้องได้รับความยินยอมจากผู้ปกครองก่อนสมัคร โดยผู้ปกครองยืนยันทาง LINE ก่อนรับรหัส'), `<b>สิทธิของเจ้าของข้อมูล</b> ขอดู แก้ไข หรือลบข้อมูลได้ทาง LINE <a href="${LINE}" target="_blank" rel="noopener">k.kaewta19</a> ข้อมูลจะถูกลบภายใน 12 เดือนหลังรหัสหมดอายุ`])}
       </main>${footer()}`;

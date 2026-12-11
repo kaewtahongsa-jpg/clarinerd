@@ -319,7 +319,7 @@
             ${TF && pdemo ? row('#/paper-demo/' + pdemo, '#2d6cf6', 'ข้อสอบจำลองฉบับพิมพ์', 'ตัวอย่างพร้อมกระดาษคำตอบ เฉลย และตารางเทียบผล') : ''}
             ${PAGES.practice ? row('#/practice/build', '#f59e0b', 'ใบซ้อมเครื่องดนตรี', 'เขียนเป้าหมายและวิธีซ้อม ได้ลิงก์เดียวส่งใน LINE') : ''}</div></section>
         ${X.priceHTML(true)}
-        <div id="tkJoin">${HOOKS.teacherSignup ? HOOKS.teacherSignup() : `<section class="trial pv-cta"><div><b>อยากใช้กับนักเรียนของตัวเอง?</b> ทัก LINE บอกว่าเป็นครูและสอนอะไร ครูดรีมจะเปิดบัญชีครูให้ใช้ฟรี</div><a class="btn primary" href="${X.LINE}" target="_blank" rel="noopener">ทัก LINE k.kaewta19</a></section>`}</div>
+        <div id="tkJoin">${HOOKS.teacherSignup ? HOOKS.teacherSignup() : `<section class="trial pv-cta"><div><b>อยากใช้กับนักเรียนของตัวเอง?</b> ทัก LINE บอกว่าเป็นครูและสอนอะไร ครูดรีมจะเปิดบัญชีครูให้ใช้ฟรี ครั้งละ 14 วัน</div><a class="btn primary" href="${X.LINE}" target="_blank" rel="noopener">ทัก LINE k.kaewta19</a></section>`}</div>
       </div>${X.footer()}`;
     const pb = HOOKS.teacherSignup ? X.$app.querySelector('.tland .price .price-cta a.btn.primary') : null;
     if (pb) { pb.href = '#tkJoin'; pb.dataset.tk = 'to-join'; pb.removeAttribute('target'); pb.removeAttribute('rel'); pb.textContent = 'สมัครบัญชีครูฟรี'; }

@@ -3,7 +3,7 @@
    • กลุ่มนักเรียน: ครูตั้งกลุ่ม ได้รหัสกลุ่ม 6 ตัว นักเรียนใส่รหัสกลุ่มเองที่หน้าห้องเรียน ครูดูผลทีละกลุ่ม
    • การบ้านที่ระบบจำ: สั่งทั้งกลุ่ม มีวันกำหนดส่ง นับเฉพาะรอบที่ได้คะแนนถึงเกณฑ์ที่ครูตั้ง
    • ใบงานและแบบทดสอบ: เลือกหลายหัวข้อในคอร์สเดียว เลือกจำนวนข้อ บันทึกไว้พิมพ์ ฉายหน้าห้อง หรือสั่งเป็นการบ้านออนไลน์
-   • สมัครครูทดลองใช้ฟรี 30 วันจากหน้า “สำหรับครู” (ฟอร์มขึ้นเองเมื่อเปิดการสมัครใน Supabase แล้วเท่านั้น)
+   • สมัครบัญชีครูฟรี (ใช้ได้ครั้งละ 14 วัน) จากหน้า “สำหรับครู” (ฟอร์มขึ้นเองเมื่อเปิดการสมัครใน Supabase แล้วเท่านั้น)
    ใช้ตัวช่วยจาก app.js ผ่าน window.CN · ลงทะเบียนหน้าไว้ที่ window.CN_PAGES · จุดเสียบในหน้าเดิมอยู่ที่ window.CN_HOOKS
    ข้อมูล: โหมดออฟไลน์เก็บใน localStorage ของเครื่องนี้ · โหมดออนไลน์เก็บใน Supabase (ตารางจาก supabase/teacher-tools.sql)
    ========================================================= */
@@ -278,7 +278,7 @@
   const TT_NEWS_WEEK = '30 พ.ย. – 6 ธ.ค. 2569';
   const TT_NEWS = [
     ['ครู', 'เครื่องมือครูชุดใหม่: ตั้งกลุ่มนักเรียนแล้วได้รหัสกลุ่ม 6 ตัว นักเรียนใส่รหัสกลุ่มเองที่หน้าห้องเรียน ครูดูผลทีละกลุ่ม · การบ้านที่ระบบจำได้ สั่งทั้งกลุ่ม มีวันกำหนดส่งและคะแนนที่ต้องได้ ระบบนับให้ว่าใครผ่าน ใครส่งช้า ใครยังไม่ทำ · ใบงานและแบบทดสอบเลือกหลายหัวข้อและจำนวนข้อได้ บันทึกไว้พิมพ์ ฉายหน้าห้อง หรือสั่งเป็นการบ้านออนไลน์'],
-    ['ครู', 'บัญชีครูทดลองใช้ฟรี 30 วัน (จากเดิม 7 วัน)'],
+    ['ครู', 'บัญชีครูใช้ฟรี ใช้ได้ครั้งละ 14 วัน'],
   ];
   function syncNews() {
     const w = (window.NEWS || []).find((x) => x.w === TT_NEWS_WEEK); if (!w) return;
@@ -322,7 +322,7 @@
     const a = await account();
     if (!a || a.role !== 'teacher' || !a.paidUntil) return '';
     const left = Math.max(0, daysLeft(a.paidUntil));
-    return `<section class="trial tt-trial"><div><b>บัญชีครูใช้ได้ถึง ${thDate(a.paidUntil)}</b> · เหลือ ${left} วัน${left <= 7 ? ` · ต่ออายุฟรี ทัก LINE <a href="${X().LINE}" target="_blank" rel="noopener">k.kaewta19</a>` : ''}</div></section>`;
+    return `<section class="trial tt-trial"><div><b>บัญชีครูใช้ได้ถึง ${thDate(a.paidUntil)}</b> · เหลือ ${left} วัน${left <= 7 ? ` · ทัก LINE ครูดรีม <a href="${X().LINE}" target="_blank" rel="noopener">k.kaewta19</a>` : ''}</div></section>`;
   }
   const thDateLong = (key) => new Date(key + 'T12:00:00').toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long' });
   async function inviteText(g) {
@@ -740,21 +740,21 @@
   }
 
   /* =========================================================
-     หน้า “สำหรับครู”: สมัครบัญชีครูทดลองใช้ฟรี 30 วัน (เสียบใน pageTeachers ของ app.js)
+     หน้า “สำหรับครู”: สมัครบัญชีครูฟรี ใช้ได้ครั้งละ 14 วัน (เสียบใน pageTeachers ของ app.js)
      ฟอร์มขึ้นเองเมื่อเปิด “Allow new users to sign up” ใน Supabase แล้ว ถ้ายังไม่เปิดจะเห็นปุ่มทัก LINE แบบเดิม
      ========================================================= */
   HOOKS.teacherSignup = () => {
     setTimeout(fillSignup, 0);
-    return `<section class="trial pv-cta" id="ttSignup"><div><b>อยากใช้กับนักเรียนของตัวเอง?</b> บัญชีครูใช้ฟรี ทัก LINE บอกว่าเป็นครูและสอนอะไร ดรีมจะเปิดบัญชีให้ นักเรียนของครูขอรหัสเข้าเรียนได้ฟรีเหมือนกัน</div>
+    return `<section class="trial pv-cta" id="ttSignup"><div><b>อยากใช้กับนักเรียนของตัวเอง?</b> บัญชีครูใช้ฟรี ทัก LINE บอกว่าเป็นครูและสอนอะไร ดรีมจะเปิดบัญชีให้ ใช้ได้ครั้งละ 14 วัน นักเรียนของครูขอรหัสเข้าเรียนได้ฟรีเหมือนกัน</div>
       <a class="btn primary" href="${X().LINE}" target="_blank" rel="noopener">ทัก LINE k.kaewta19</a></section>`;
   };
   async function fillSignup() {
-    const [on, ok] = await Promise.all([TT.signupEnabled(), READY_P]); // ต้องรัน teacher-tools.sql แล้ว (มีช่วงทดลอง 30 วันในฐานข้อมูล)
+    const [on, ok] = await Promise.all([TT.signupEnabled(), READY_P]); // ต้องรัน teacher-tools.sql แล้ว (บัญชีใหม่ใช้ได้ 14 วัน ตั้งในฐานข้อมูล supabase/teacher-14-days.sql)
     const box = $('ttSignup'); if (!on || !ok || !box) return;
     const L = X().LINE;
     box.className = 'card tt-signup';
     box.innerHTML = `<p class="eyebrow">บัญชีครู</p><h2>สมัครบัญชีครูฟรี เริ่มได้เลยตอนนี้</h2>
-      <p class="muted">ไม่ต้องรอ ไม่มีค่าสมาชิก ตั้งกลุ่ม สั่งการบ้าน และทำใบงานได้ทันที บัญชีเปิดให้ครั้งละ 30 วัน ครบแล้วทัก LINE k.kaewta19 ขอต่ออายุได้ฟรี</p>
+      <p class="muted">ไม่ต้องรอ ไม่มีค่าสมาชิก ตั้งกลุ่ม สั่งการบ้าน และทำใบงานได้ทันที บัญชีใช้ได้ครั้งละ 14 วัน ครบแล้วทัก LINE k.kaewta19</p>
       <form class="form-grid" id="suF">
         <label>ชื่อที่นักเรียนจะเห็น<input id="suName" required maxlength="60" placeholder="เช่น ครูแอน" autocomplete="name"></label>
         <label>อีเมล<input id="suEmail" type="email" required autocomplete="email"></label>
