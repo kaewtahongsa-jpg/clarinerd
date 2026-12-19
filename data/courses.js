@@ -9,196 +9,206 @@ window.COURSES = [
     id: 'tpat22',
     title: 'TPAT22 ความถนัดทางดนตรี',
     short: 'TPAT22',
-    desc: 'จัดเนื้อหาตาม Test Blueprint ทางการ: ส่วนที่ 1 องค์ประกอบดนตรี และส่วนที่ 2 บริบทที่เกี่ยวข้องทางดนตรี ทั้งดนตรีสากลและดนตรีไทย',
+    desc: 'เรียงบทจากพื้นฐานที่ต้องรู้ก่อน: เริ่มที่เสียง จังหวะ และทำนอง ต่อด้วยเสียงประสาน รูปพรรณ รูปแบบ สีสันของเสียง แล้วจึงเป็นเครื่องดนตรี วงดนตรี ประวัติ ดนตรีกับสังคม การฟัง และการปฏิบัติ ครบ 12 หัวข้อย่อยของ Test Blueprint ทปอ. ใน 14 บท ทั้งดนตรีสากลและดนตรีไทย บทที่ 1 มีแผนติว 6 สัปดาห์ก่อนสอบ ทุกบทมีบทเรียนแบบหนังสือ ชุดฝึกแบบข้อสอบจริงพร้อมเฉลยละเอียด และปิดท้ายด้วยข้อสอบเสมือนจริง 50 ข้อ (โจทย์แต่งขึ้นใหม่ทั้งหมด)',
     color: '#e8115b',
+    // ลำดับบทเรียงจากพื้นฐาน (19 ธ.ค. 2569) ไม่ได้เรียงตามเลขหัวข้อใน blueprint · คลัง tpat_p1 (ส่วนที่ 1) และ tpat_p2 (ส่วนที่ 2) ประกอบขึ้นใน data/tpat22-book.js · แท็ก = ชื่อหัวข้อใน blueprint · sub = หัวข้อย่อยในบท
     units: [
+      /* ==================== ส่วนที่ 1 องค์ประกอบดนตรี: เรียงจากพื้นฐานที่ต้องรู้ก่อน ==================== */
       {
-        id: 'part1',
-        title: 'ส่วนที่ 1 องค์ประกอบดนตรี (25 ข้อในสนามจริง)',
-        desc: 'จังหวะ · ทำนอง · เสียงประสาน · รูปพรรณ · สีสันของเสียง · ลักษณะของเสียง · รูปแบบ — ทั้งสากลและไทย',
-        lesson: `
-<h3>1. ค่าโน้ตและจังหวะ</h3>
-<table><tr><th>โน้ต</th><th>ชื่อ</th><th>ค่า (นับตัวดำ = 1)</th></tr>
-<tr><td>𝅝</td><td>ตัวกลม (Whole)</td><td>4</td></tr>
-<tr><td>𝅗𝅥</td><td>ตัวขาว (Half)</td><td>2</td></tr>
-<tr><td>♩</td><td>ตัวดำ (Quarter)</td><td>1</td></tr>
-<tr><td>♪</td><td>เขบ็ต 1 ชั้น (Eighth)</td><td>½</td></tr>
-<tr><td>𝅘𝅥𝅯</td><td>เขบ็ต 2 ชั้น (Sixteenth)</td><td>¼</td></tr></table>
-<p><b>จุด (Dot)</b> เพิ่มค่าครึ่งหนึ่งของโน้ตเดิม เช่น ตัวขาวประจุด = 2 + 1 = 3</p>
-<p><b>อัตราจังหวะ</b> ตัวเลขบน = จำนวนจังหวะในห้อง ตัวเลขล่าง = ชนิดโน้ตที่เป็นหน่วย</p>
-<ul><li><b>Simple</b> (จังหวะแบ่ง 2): 2/4 (duple), 3/4 (triple), 4/4 (quadruple)</li>
-<li><b>Compound</b> (จังหวะแบ่ง 3): 6/8 (duple), 9/8 (triple), 12/8 (quadruple)</li></ul>
-<h3>2. ศัพท์ความเร็วและความดัง</h3>
-<p><b>ช้า → เร็ว:</b> Largo · Adagio · Andante · Moderato · Allegro · Presto</p>
-<p><b>เบา → ดัง:</b> pp · p · mp · mf · f · ff &nbsp;|&nbsp; cresc. = ดังขึ้น, dim. = เบาลง</p>
-<p>rit./rall. = ช้าลง · accel. = เร็วขึ้น · a tempo = กลับความเร็วเดิม · staccato = สั้น · legato = ต่อเนื่อง</p>
-<h3>3. บันไดเสียงและกุญแจเสียง</h3>
-<p>เมเจอร์: <b>T T S T T T S</b> · ลำดับชาร์ป <b>F C G D A E B</b> · ลำดับแฟลต <b>B E A D G C F</b></p>
-<table><tr><th>เครื่องหมาย</th><th>Major</th><th>Relative minor</th></tr>
-<tr><td>ไม่มี</td><td>C</td><td>A</td></tr>
-<tr><td>1♯</td><td>G</td><td>E</td></tr><tr><td>2♯</td><td>D</td><td>B</td></tr>
-<tr><td>3♯</td><td>A</td><td>F♯</td></tr><tr><td>4♯</td><td>E</td><td>C♯</td></tr>
-<tr><td>1♭</td><td>F</td><td>D</td></tr><tr><td>2♭</td><td>B♭</td><td>G</td></tr>
-<tr><td>3♭</td><td>E♭</td><td>C</td></tr><tr><td>4♭</td><td>A♭</td><td>F</td></tr></table>
-<p><b>ไมเนอร์ 3 แบบ:</b> Natural · Harmonic (ยกขั้น 7) · Melodic (ขาขึ้นยกขั้น 6 และ 7 ขาลงเป็น natural)</p>
-<p><b>ชื่อขั้น:</b> 1 Tonic · 2 Supertonic · 3 Mediant · 4 Subdominant · 5 Dominant · 6 Submediant · 7 Leading note</p>
-<h3>4. ขั้นคู่</h3>
-<table><tr><th>ขั้นคู่</th><th>ครึ่งเสียง</th><th>ขั้นคู่</th><th>ครึ่งเสียง</th></tr>
-<tr><td>m2</td><td>1</td><td>P5</td><td>7</td></tr><tr><td>M2</td><td>2</td><td>m6</td><td>8</td></tr>
-<tr><td>m3</td><td>3</td><td>M6</td><td>9</td></tr><tr><td>M3</td><td>4</td><td>m7</td><td>10</td></tr>
-<tr><td>P4</td><td>5</td><td>M7</td><td>11</td></tr><tr><td>A4 / d5</td><td>6</td><td>P8</td><td>12</td></tr></table>
-<p><b>การพลิกกลับ:</b> ตัวเลขรวมกันได้ 9 · M ↔ m · P คงเดิม · A ↔ d</p>
-<h3>5. คอร์ด</h3>
-<p>Major = M3 + m3 · Minor = m3 + M3 · Diminished = m3 + m3 · Augmented = M3 + M3</p>
-<p>คอร์ดในเมเจอร์: <b>I ii iii IV V vi vii°</b> · V7 = คอร์ด V + m7</p>
-<p><b>เคเดนซ์:</b> Perfect V–I · Plagal IV–I · Imperfect …–V · Interrupted V–vi</p>
-<h3>6. จังหวะในดนตรีไทย</h3>
-<ul><li><b>ฉิ่ง</b> คุมจังหวะหลัก: “ฉิ่ง” = เสียงเปิด (เบา) · “ฉับ” = เสียงปิด (หนัก) — ดนตรีไทยเน้นจังหวะหนัก<b>ท้ายห้อง</b></li>
-<li><b>อัตราจังหวะ:</b> สามชั้น (ช้า) → สองชั้น (ปานกลาง) → ชั้นเดียว (เร็ว)</li>
-<li><b>หน้าทับ</b> = แบบแผนการตีเครื่องหนัง (ตะโพน กลอง) กำกับประโยคเพลง เช่น หน้าทับปรบไก่ หน้าทับสองไม้</li>
-<li>Beat ในดนตรีสากล ≈ จังหวะฉิ่งในดนตรีไทย</li></ul>
-<h3>7. ทำนองและเสียงประสาน (เทียบไทย–สากล)</h3>
-<ul><li>ทำนองเดินตามขั้น (conjunct) / กระโดด (disjunct) · motif = ทำนองแกนสั้น ๆ · sequence = ซ้ำรูปทำนองที่ระดับเสียงใหม่</li>
-<li>ระบบเสียงไทย 7 เสียง ระยะห่างใกล้เคียงกัน ไม่มีครึ่งเสียงแบบสากล ทำนองส่วนใหญ่ใช้ 5 เสียงหลัก</li>
-<li>โน้ตไทยเขียน ด ร ม ฟ ซ ล ท บรรทัดละ 8 ห้อง ห้องละ 4 ตัว</li>
-<li>ดนตรีไทยไม่ใช้คอร์ด แต่ทุกเครื่องแปรทำนองหลัก (ลูกฆ้อง) ตาม “ทาง” ของตน · Consonance = กลมกลืน · Dissonance = กระด้าง</li></ul>
-<h3>8. รูปพรรณ (Texture)</h3>
-<table><tr><th>ชนิด</th><th>ลักษณะ</th><th>ตัวอย่าง</th></tr>
-<tr><td>Monophony</td><td>ทำนองเดียว ไม่มีแนวประกอบ</td><td>Gregorian chant, ร้องเดี่ยวไม่มีดนตรี</td></tr>
-<tr><td>Homophony</td><td>ทำนองหลัก + คอร์ดประกอบ</td><td>ร้องเพลงพร้อมกีตาร์ เพลงป๊อป</td></tr>
-<tr><td>Polyphony</td><td>หลายทำนองอิสระพร้อมกัน</td><td>Round, Canon, Fugue ของ Bach</td></tr>
-<tr><td>Heterophony</td><td>ทำนองเดียวกัน แต่ละแนวแปรต่างกัน</td><td>วงปี่พาทย์ ดนตรีไทย</td></tr></table>
-<h3>9. ลักษณะของเสียงและสีสันของเสียง</h3>
-<p>คุณสมบัติของเสียง 4 ประการ: <b>ระดับเสียง</b> (ความถี่ Hz — สูงขึ้น 1 ช่วงทบ = ความถี่ ×2) · <b>ความยาว</b> · <b>ความดัง-เบา</b> (แอมพลิจูด) · <b>คุณภาพ/สีสันเสียง (Timbre)</b></p>
-<p>สีสันเสียงทำให้แยกเครื่องดนตรีได้แม้เล่นโน้ตเดียวกัน ดังเท่ากัน · วัสดุมีผล เช่น ซออู้ (กะลา เสียงทุ้ม) ซอด้วง (กระบอกไม้ เสียงแหลม) · ไม้นวม = เสียงนุ่ม ไม้แข็ง = เสียงคม</p>
-<p>เสียงร้อง: Soprano · Alto (หญิง สูง→ต่ำ) · Tenor · Bass (ชาย สูง→ต่ำ)</p>
-<h3>10. รูปแบบเพลงไทย</h3>
-<p><b>เพลงเถา</b> = เพลงเดียวสามอัตรา (สามชั้น→สองชั้น→ชั้นเดียว) · <b>เพลงตับ</b> = หลายเพลงร้อยต่อกัน · <b>เพลงเดี่ยว</b> = อวดฝีมือผู้บรรเลง · <b>เพลงโหมโรง</b> = เพลงเปิดงาน (≈ Overture)</p>`,
+        id: 'tp-sound', part: 'ส่วนที่ 1 องค์ประกอบดนตรี (25 ข้อในสนามจริง)',
+        title: 'บทที่ 1 ลักษณะของเสียง',
+        desc: 'คุณสมบัติ 4 ประการ: ระดับเสียง ความยาว ความดัง–เบา คุณภาพเสียง · ความถี่และแอมพลิจูด · เครื่องหมายความดัง–เบาและลักษณะการบรรเลง',
+        sets: [
+          { id: 'tp-s-props', title: 'คุณสมบัติของเสียงและฟิสิกส์ของเสียง', source: [{ gen: ['tpFreq'], n: 4 }, { bank: 'tpat_p1', tags: ['ลักษณะของเสียง'], subs: ['props'] }] },
+          { id: 'tp-s-dyn', title: 'ความดัง–เบา และลักษณะการบรรเลง', source: [{ gen: ['tpDynOrder'], n: 3 }, { bank: 'tpat_p1', tags: ['ลักษณะของเสียง'], subs: ['dyn'] }] },
+        ],
+      },
+      {
+        id: 'tp-rhythm', part: 'ส่วนที่ 1 องค์ประกอบดนตรี (25 ข้อในสนามจริง)',
+        title: 'บทที่ 2 จังหวะ (Rhythm)',
+        desc: 'ค่าโน้ตและตัวหยุด · อัตราจังหวะ simple กับ compound · ศัพท์ความเร็ว จังหวะขัด จังหวะยก · จังหวะฉิ่ง อัตราชั้น และหน้าทับของดนตรีไทย',
+        sets: [
+          { id: 'tp-r-meter', title: 'ค่าโน้ต ห้องเพลง และอัตราจังหวะ', desc: 'โจทย์สุ่มใหม่ทุกครั้งและคลังข้อสอบ', source: [{ gen: ['tpBarFill', 'tpTimeSig', 'tpMeterType', 'tpNoteSum'], n: 10 }, { bank: 'tpat_p1', tags: ['จังหวะ'], subs: ['value', 'meter'] }] },
+          { id: 'tp-r-tempo', title: 'ศัพท์ความเร็ว จังหวะขัด และจังหวะยก', source: [{ bank: 'tpat_p1', tags: ['จังหวะ'], subs: ['tempo'] }, { gen: ['tpTempoOrder'], n: 3 }] },
+          { id: 'tp-r-thai', title: 'จังหวะในดนตรีไทย: ฉิ่ง ฉับ อัตราชั้น และหน้าทับ', source: [{ bank: 'tpat_p1', tags: ['จังหวะ'], subs: ['thai'] }] },
+          { id: 'rhythm', title: 'ทบทวนรวมเรื่องจังหวะ (แบบข้อสอบจริง)', desc: 'สากลและไทยปนกัน', source: [{ bank: 'tpat_p1', tags: ['จังหวะ'], n: 16 }, { gen: ['tpBarFill', 'tpTimeSig'], n: 4 }] },
+        ],
+      },
+      {
+        id: 'tp-melody', part: 'ส่วนที่ 1 องค์ประกอบดนตรี (25 ข้อในสนามจริง)',
+        title: 'บทที่ 3 ทำนอง (Melody)',
+        desc: 'ระดับเสียงบนบรรทัดห้าเส้น · อ่านโน้ตสองกุญแจ · บันไดเสียงและกุญแจเสียง · ขั้นคู่ · รูปร่างทำนอง · เนื้อฆ้อง ทาง และระดับเสียงของดนตรีไทย',
         sets: [
           { id: 'read', title: 'อ่านโน้ตกุญแจซอลและกุญแจฟา', desc: 'โจทย์สุ่มใหม่ทุกครั้ง', source: [{ gen: ['noteReading'], n: 15 }] },
-          { id: 'rhythm', title: 'จังหวะ (สากลและไทย)', source: [{ bank: 'tpat_theory', tags: ['จังหวะ'] }] },
-          { id: 'melody', title: 'ทำนอง: ระดับเสียง บันไดเสียง ขั้นคู่', source: [{ bank: 'tpat_theory', tags: ['ทำนอง'] }, { gen: ['keySignature', 'intervalVisual'], n: 8 }] },
-          { id: 'harmony', title: 'เสียงประสาน: คอร์ดและการจบประโยค', source: [{ bank: 'tpat_theory', tags: ['เสียงประสาน'] }, { gen: ['chordVisual'], n: 5 }] },
-          { id: 'texture', title: 'รูปพรรณ สีสันของเสียง และลักษณะของเสียง', source: [{ bank: 'tpat_theory', tags: ['รูปพรรณ', 'สีสันของเสียง', 'ลักษณะของเสียง'] }, { bank: 'tpat_history', tags: ['ลักษณะของเสียง'] }] },
-          { id: 'form', title: 'รูปแบบ (สังคีตลักษณ์สากลและเพลงไทย)', source: [{ bank: 'tpat_theory', tags: ['รูปแบบ'] }, { bank: 'tpat_history', tags: ['รูปแบบ'] }] },
+          { id: 'tp-m-pitch', title: 'เสียงไหนสูงกว่า: ระดับเสียงบนบรรทัดห้าเส้น', desc: 'แบบตัวอย่างข้อสอบทางการ', source: [{ gen: ['tpPitchHigh'], n: 8 }, { bank: 'tpat_p1', tags: ['ทำนอง'], subs: ['pitch'] }] },
+          { id: 'tp-m-scale', title: 'บันไดเสียงและกุญแจเสียง', source: [{ gen: ['keySignature', 'tpRelKey'], n: 6 }, { bank: 'tpat_p1', tags: ['ทำนอง'], subs: ['scale'] }] },
+          { id: 'tp-m-interval', title: 'ขั้นคู่', source: [{ gen: ['intervalVisual'], n: 8 }, { bank: 'tpat_p1', tags: ['ทำนอง'], subs: ['interval'] }] },
+          { id: 'tp-m-thai', title: 'รูปร่างทำนอง และทำนองในดนตรีไทย', source: [{ bank: 'tpat_p1', tags: ['ทำนอง'], subs: ['shape', 'thai'] }] },
+          { id: 'melody', title: 'ทบทวนรวมเรื่องทำนอง (แบบข้อสอบจริง)', source: [{ bank: 'tpat_p1', tags: ['ทำนอง'], n: 14 }, { gen: ['keySignature', 'intervalVisual', 'tpPitchHigh'], n: 6 }] },
         ],
       },
       {
-        id: 'part2',
-        title: 'ส่วนที่ 2 บริบทที่เกี่ยวข้องทางดนตรี (25 ข้อในสนามจริง)',
-        desc: 'ประวัติและวรรณคดีดนตรี · เครื่องดนตรี · ระดับของการฟัง · หลักการปฏิบัติ · ดนตรีกับสังคม — ทั้งสากลและไทย',
-        lesson: `
-<h3>ยุคสมัยของดนตรีตะวันตก</h3>
-<table><tr><th>ยุค</th><th>ช่วงเวลา (โดยประมาณ)</th><th>ลักษณะเด่น / คีตกวี</th></tr>
-<tr><td>ยุคกลาง</td><td>~ถึง 1450</td><td>Gregorian chant (monophony), ดนตรีศาสนา</td></tr>
-<tr><td>เรอเนซองส์</td><td>1450–1600</td><td>Polyphony เสียงร้องเป็นหลัก · Palestrina, Josquin</td></tr>
-<tr><td>บาโรก</td><td>1600–1750</td><td>Basso continuo, fugue, concerto grosso, opera เกิดขึ้น · Bach, Handel, Vivaldi</td></tr>
-<tr><td>คลาสสิก</td><td>1750–1820</td><td>สมดุล ชัดเจน sonata form, symphony, string quartet · Haydn, Mozart, (Beethoven ช่วงต้น)</td></tr>
-<tr><td>โรแมนติก</td><td>1820–1900</td><td>อารมณ์ program music ชาตินิยม · Chopin, Schumann, Liszt, Wagner, Tchaikovsky, Brahms</td></tr>
-<tr><td>ศตวรรษที่ 20</td><td>1900–</td><td>Impressionism (Debussy, Ravel) · 12 เสียง (Schoenberg) · Stravinsky · Minimalism (Reich, Glass) · Jazz</td></tr></table>
-<h3>เครื่องดนตรีในวงออร์เคสตรา</h3>
-<ul><li><b>เครื่องสาย:</b> Violin, Viola, Cello, Double bass (+ Harp)</li>
-<li><b>เครื่องลมไม้:</b> Flute/Piccolo (ไม่มีลิ้น) · Clarinet, Saxophone (ลิ้นเดี่ยว) · Oboe, Bassoon (ลิ้นคู่)</li>
-<li><b>เครื่องลมทองเหลือง:</b> Trumpet, Horn, Trombone, Tuba</li>
-<li><b>เครื่องกระทบ:</b> มีระดับเสียง (Timpani, Xylophone, Glockenspiel) · ไม่มีระดับเสียง (Snare, Cymbals, Bass drum)</li></ul>
-<p><b>เครื่องทรานสโพส:</b> Clarinet in B♭ เสียงจริงต่ำกว่าที่เขียน M2 · Horn in F ต่ำกว่า P5 · Alto sax in E♭ ต่ำกว่า M6</p>
-<h3>สังคีตลักษณ์และประเภทเพลง</h3>
-<ul><li>Binary AB · Ternary ABA · Rondo ABACA · Theme and variations</li>
-<li>Sonata form: Exposition – Development – Recapitulation (– Coda)</li>
-<li>Symphony (4 ท่อน) · Concerto (เดี่ยว + วง, 3 ท่อน, มี cadenza) · Fugue · Opera (aria, recitative) · Oratorio (ไม่มีการแสดง)</li></ul>
-<h3>ประวัติดนตรีไทยที่ควรรู้</h3>
-<ul><li><b>รัชกาลที่ 2</b> ทรงซอสามสาย พระราชนิพนธ์เพลงบุหลันลอยเลื่อน</li>
-<li><b>หลวงประดิษฐไพเราะ (ศร ศิลปบรรเลง)</b> ปรมาจารย์ระนาดเอก นักประพันธ์เพลงไทย (ภาพยนตร์ “โหมโรง”)</li>
-<li><b>พระเจนดุริยางค์ (ปิติ วาทยะกร)</b> ประพันธ์ทำนองเพลงชาติไทย วางรากฐานดนตรีสากลในไทย</li>
-<li><b>รัชกาลที่ 9</b> เพลงพระราชนิพนธ์เพลงแรก “แสงเทียน” (พ.ศ. 2489)</li>
-<li>เพลงสาธุการ = เพลงแรกที่เรียนปี่พาทย์ ใช้บูชาพระรัตนตรัย/ไหว้ครู</li></ul>
-<h3>เครื่องดนตรีไทย: ดีด สี ตี เป่า</h3>
-<table><tr><th>ประเภท</th><th>ภาคกลาง</th><th>พื้นบ้าน</th><th>เทียบสากล</th></tr>
-<tr><td>ดีด</td><td>จะเข้ กระจับปี่</td><td>ซึง (เหนือ) พิณ (อีสาน)</td><td>กีตาร์ ฮาร์ป</td></tr>
-<tr><td>สี</td><td>ซอด้วง ซออู้ ซอสามสาย</td><td>สะล้อ (เหนือ)</td><td>ไวโอลิน วิโอลา เชลโล</td></tr>
-<tr><td>ตี</td><td>ระนาด ฆ้อง ฉิ่ง ตะโพน กลองทัด</td><td>โปงลาง (อีสาน) ทับ/โทน (ใต้)</td><td>ไซโลโฟน ทิมปานี</td></tr>
-<tr><td>เป่า</td><td>ปี่ใน ขลุ่ย</td><td>แคน (อีสาน ลิ้นโลหะ)</td><td>ขลุ่ย≈รีคอร์ดเดอร์ · ปี่≈โอโบ</td></tr></table>
-<p><b>หน้าที่ในวง:</b> ระนาดเอกนำวง · ฆ้องวงใหญ่ดำเนินทำนองหลัก (ลูกฆ้อง) · ฉิ่งคุมจังหวะ · ตะโพน/กลองบอกหน้าทับ</p>
-<h3>วงดนตรีไทย</h3>
-<ul><li><b>ปี่พาทย์เครื่องห้า:</b> ปี่ใน ระนาดเอก ฆ้องวงใหญ่ ตะโพน กลองทัด (+ฉิ่ง) → เครื่องคู่ → เครื่องใหญ่</li>
-<li><b>ปี่พาทย์ไม้แข็ง</b> (เสียงคม กลางแจ้ง) · <b>ไม้นวม</b> (เสียงนุ่ม ใช้ขลุ่ยแทนปี่ เพิ่มซออู้)</li>
-<li><b>วงเครื่องสาย:</b> ซอด้วง ซออู้ จะเข้ ขลุ่ย + โทน รำมะนา ฉิ่ง · <b>วงมโหรี</b> = ครบ ดีด สี ตี เป่า</li>
-<li><b>ปี่พาทย์นางหงส์ / ปี่พาทย์มอญ</b> = ใช้ในงานศพ</li></ul>
-<h3>ระดับของการฟัง (Aaron Copland)</h3>
-<p>1) <b>Sensuous</b> ฟังเพลิน ๆ ทางผัสสะ · 2) <b>Expressive</b> รับรู้อารมณ์ · 3) <b>Sheerly musical</b> วิเคราะห์องค์ประกอบ · ฟังผ่านหู (passive) vs ตั้งใจฟัง (active)</p>
-<h3>หลักการปฏิบัติทักษะดนตรี</h3>
-<p>ฝึกช้ากับเมโทรนอมแล้วเพิ่มความเร็ว · หายใจด้วยกะบังลม · ตั้งเสียงก่อนรวมวง ฟังกันและดูวาทยกร · ดนตรีไทย: ไหว้ครูก่อนเรียน ไม่ก้าวข้ามเครื่องดนตรี</p>
-<h3>ดนตรีกับสังคม</h3>
-<table><tr><th>เพลง</th><th>ใช้เมื่อ</th></tr>
-<tr><td>มหาชัย</td><td>ประธาน/บุคคลสำคัญมาถึง (ต้อนรับ)</td></tr>
-<tr><td>มหาฤกษ์</td><td>ประธานกล่าวเปิดงาน / พิธีมงคล</td></tr>
-<tr><td>สามัคคีชุมนุม</td><td>ปิดงาน</td></tr>
-<tr><td>เพลงชาติ</td><td>08.00 และ 18.00 น.</td></tr></table>
-<p>ลิขสิทธิ์เพลง: คุ้มครองตลอดอายุผู้สร้างสรรค์ + 50 ปี · ดนตรีบำบัด · ดนตรีพื้นบ้านสืบทอดวัฒนธรรม (โนรา–ใต้, หมอลำ/แคน–อีสาน, สะล้อ ซอ ซึง–เหนือ)</p>`,
+        id: 'tp-harmony', part: 'ส่วนที่ 1 องค์ประกอบดนตรี (25 ข้อในสนามจริง)',
+        title: 'บทที่ 4 เสียงประสาน (Harmony)',
+        desc: 'เสียงกลมกลืนกับเสียงกระด้าง · ทรัยแอด 4 ชนิด · คอร์ดในบันไดเสียงและการพลิกกลับ · การจบประโยค · เสียงประสานแบบดนตรีไทย',
         sets: [
-          { id: 'history', title: 'ประวัติและวรรณคดีดนตรี (สากลและไทย)', source: [{ bank: 'tpat_history', tags: ['ประวัติและวรรณคดีดนตรี'] }] },
-          { id: 'instruments', title: 'เครื่องดนตรี วงดนตรี และแหล่งกำเนิดเสียง', source: [{ bank: 'tpat_history', tags: ['เครื่องดนตรีและแหล่งกำเนิดเสียง'] }, { bank: 'tpat_theory', tags: ['เครื่องดนตรีและแหล่งกำเนิดเสียง'] }] },
-          { id: 'listening', title: 'ระดับของการฟัง และหลักการปฏิบัติทักษะดนตรี', source: [{ bank: 'tpat_history', tags: ['ระดับของการฟัง', 'หลักการปฏิบัติทักษะดนตรี'] }, { bank: 'tpat_theory', tags: ['หลักการปฏิบัติทักษะดนตรี'] }] },
-          { id: 'society', title: 'ดนตรีกับสังคมและการประยุกต์ใช้', source: [{ bank: 'tpat_history', tags: ['ดนตรีกับสังคม'] }] },
+          { id: 'tp-h-chord', title: 'ทรัยแอด 4 ชนิด คอร์ดในบันไดเสียง และการพลิกกลับ', desc: 'โจทย์สุ่มใหม่ทุกครั้งและคลังข้อสอบ', source: [{ gen: ['chordVisual', 'tpKeyChord'], n: 8 }, { bank: 'tpat_p1', tags: ['เสียงประสาน'], subs: ['chord'] }] },
+          { id: 'tp-h-cadence', title: 'การจบประโยค (cadence) เสียงกลมกลืนและเสียงกระด้าง', source: [{ gen: ['tpCadence'], n: 5 }, { bank: 'tpat_p1', tags: ['เสียงประสาน'], subs: ['cadence'] }] },
+          { id: 'tp-h-thai', title: 'เสียงประสานในดนตรีไทย', source: [{ bank: 'tpat_p1', tags: ['เสียงประสาน'], subs: ['thai'] }] },
+          { id: 'harmony', title: 'ทบทวนรวมเรื่องเสียงประสาน (แบบข้อสอบจริง)', source: [{ bank: 'tpat_p1', tags: ['เสียงประสาน'], n: 14 }, { gen: ['chordVisual'], n: 5 }] },
         ],
       },
       {
-        id: 'ear',
+        id: 'tp-texture', part: 'ส่วนที่ 1 องค์ประกอบดนตรี (25 ข้อในสนามจริง)',
+        title: 'บทที่ 5 รูปพรรณ (Texture)',
+        desc: 'monophony · homophony · polyphony · heterophony · ดูจากโน้ตและจากคำบรรยาย · รูปพรรณของวงดนตรีไทย',
+        sets: [
+          { id: 'tp-t-types', title: 'รูปพรรณ 4 แบบ ดูจากคำบรรยายและจากโน้ต', source: [{ bank: 'tpat_p1', tags: ['รูปพรรณ'], subs: ['types', 'score'] }] },
+          { id: 'tp-t-thai', title: 'รูปพรรณในดนตรีไทยและบทเพลงที่ใช้จริง', source: [{ bank: 'tpat_p1', tags: ['รูปพรรณ'], subs: ['thai'] }] },
+        ],
+      },
+      {
+        id: 'tp-form', part: 'ส่วนที่ 1 องค์ประกอบดนตรี (25 ข้อในสนามจริง)',
+        title: 'บทที่ 6 รูปแบบ (Form)',
+        desc: 'วลีและประโยค · binary ternary rondo theme and variations sonata form · ประเภทบทเพลงสากล · เพลงเถา เพลงตับ เพลงเรื่อง เพลงเกร็ด เพลงเดี่ยว โหมโรง หน้าพาทย์',
+        sets: [
+          { id: 'tp-f-west', title: 'สังคีตลักษณ์และประเภทบทเพลงสากล', source: [{ bank: 'tpat_p1', tags: ['รูปแบบ'], subs: ['west', 'genre'] }] },
+          { id: 'tp-f-thai', title: 'รูปแบบและประเภทเพลงไทย', source: [{ bank: 'tpat_p1', tags: ['รูปแบบ'], subs: ['thai'] }] },
+          { id: 'form', title: 'ทบทวนรวมเรื่องรูปแบบ (แบบข้อสอบจริง)', source: [{ bank: 'tpat_p1', tags: ['รูปแบบ'], n: 16 }] },
+        ],
+      },
+      {
+        id: 'tp-timbre', part: 'ส่วนที่ 1 องค์ประกอบดนตรี (25 ข้อในสนามจริง)',
+        title: 'บทที่ 7 สีสันของเสียง (Tone Color)',
+        desc: 'ทำไมเครื่องดนตรีเล่นโน้ตเดียวกันแต่เสียงต่างกัน · วิธีเล่นที่เปลี่ยนสีเสียง · ประเภทเสียงร้อง · วัสดุและไม้ตีของเครื่องดนตรีไทย',
+        sets: [
+          { id: 'tp-c-west', title: 'สีสันของเครื่องดนตรีสากล วิธีเล่น และเสียงร้อง', source: [{ bank: 'tpat_p1', tags: ['สีสันของเสียง'], subs: ['west'] }] },
+          { id: 'tp-c-thai', title: 'สีสันของเสียงในดนตรีไทย', source: [{ bank: 'tpat_p1', tags: ['สีสันของเสียง'], subs: ['thai'] }] },
+          { id: 'texture', title: 'ทบทวนรวมบทที่ 1, 5 และ 7: ลักษณะของเสียง รูปพรรณ และสีสันของเสียง', desc: 'แบบข้อสอบจริง', source: [{ bank: 'tpat_p1', tags: ['รูปพรรณ', 'สีสันของเสียง', 'ลักษณะของเสียง'], n: 20 }] },
+        ],
+      },
+      /* ==================== ส่วนที่ 2 บริบทที่เกี่ยวข้องทางดนตรี ==================== */
+      {
+        id: 'tp-instruments', part: 'ส่วนที่ 2 บริบทที่เกี่ยวข้องทางดนตรี (25 ข้อในสนามจริง)',
+        title: 'บทที่ 8 เครื่องดนตรีและแหล่งกำเนิดของเสียง',
+        desc: 'เสียงเกิดจากอะไร · เครื่องดนตรี 5 กลุ่มตามแหล่งกำเนิดเสียง · ดีด สี ตี เป่า · เทียบเครื่องดนตรีไทยกับสากล · เครื่องดนตรีพื้นบ้าน 4 ภาค',
+        sets: [
+          { id: 'tp-i-source', title: 'แหล่งกำเนิดเสียง: เทียบเครื่องดนตรีไทยกับสากล', desc: 'แบบตัวอย่างข้อสอบทางการ', source: [{ bank: 'tpat_p2', tags: ['เครื่องดนตรีและแหล่งกำเนิดเสียง'], subs: ['source'] }] },
+          { id: 'tp-i-west', title: 'เครื่องดนตรีสากล', source: [{ bank: 'tpat_p2', tags: ['เครื่องดนตรีและแหล่งกำเนิดเสียง'], subs: ['west'] }] },
+          { id: 'tp-i-thai', title: 'เครื่องดนตรีไทยและเครื่องดนตรีพื้นบ้าน', source: [{ bank: 'tpat_p2', tags: ['เครื่องดนตรีและแหล่งกำเนิดเสียง'], subs: ['thai', 'folk'] }] },
+        ],
+      },
+      {
+        id: 'tp-ensembles', part: 'ส่วนที่ 2 บริบทที่เกี่ยวข้องทางดนตรี (25 ข้อในสนามจริง)',
+        title: 'บทที่ 9 วงดนตรีไทยและวงดนตรีสากล',
+        desc: 'วงปี่พาทย์ 8 แบบ · วงมโหรี · วงเครื่องสาย · หน้าที่ของเครื่องในวง · วงออร์เคสตราและวงเล็ก · วงพื้นบ้าน',
+        sets: [
+          { id: 'tp-e-thai', title: 'วงปี่พาทย์ วงมโหรี และวงเครื่องสาย', source: [{ bank: 'tpat_p2', tags: ['เครื่องดนตรีและแหล่งกำเนิดเสียง'], subs: ['ens-thai'] }] },
+          { id: 'tp-e-west', title: 'วงดนตรีสากลและวงดนตรีพื้นบ้าน', source: [{ bank: 'tpat_p2', tags: ['เครื่องดนตรีและแหล่งกำเนิดเสียง'], subs: ['ens-west', 'ens-folk'] }] },
+          { id: 'instruments', title: 'ทบทวนรวมเครื่องดนตรีและวงดนตรี (แบบข้อสอบจริง)', source: [{ bank: 'tpat_p2', tags: ['เครื่องดนตรีและแหล่งกำเนิดเสียง'], n: 20 }] },
+        ],
+      },
+      {
+        id: 'tp-hist-west', part: 'ส่วนที่ 2 บริบทที่เกี่ยวข้องทางดนตรี (25 ข้อในสนามจริง)',
+        title: 'บทที่ 10 ประวัติดนตรีตะวันตก',
+        desc: 'ยุคกลางถึงศตวรรษที่ 20 · ลักษณะเด่นของแต่ละยุค · คีตกวีและบทเพลงสำคัญ · แจ๊สและบลูส์',
+        sets: [
+          { id: 'tp-hw-era', title: 'ยุคสมัยของดนตรีตะวันตกและลักษณะเด่น', source: [{ bank: 'tpat_p2', tags: ['ประวัติและวรรณคดีดนตรี'], subs: ['era', 'genre'] }] },
+          { id: 'tp-hw-composer', title: 'คีตกวีและบทเพลงสำคัญ', source: [{ bank: 'tpat_p2', tags: ['ประวัติและวรรณคดีดนตรี'], subs: ['composer', 'modern'] }] },
+        ],
+      },
+      {
+        id: 'tp-hist-thai', part: 'ส่วนที่ 2 บริบทที่เกี่ยวข้องทางดนตรี (25 ข้อในสนามจริง)',
+        title: 'บทที่ 11 ประวัติและวรรณคดีดนตรีไทย',
+        desc: 'สุโขทัย อยุธยา รัตนโกสินทร์ · วงดนตรีที่เกิดขึ้นในแต่ละรัชกาล · บุคคลสำคัญ · บทเพลงสำคัญและผู้ประพันธ์',
+        sets: [
+          { id: 'tp-ht-thai', title: 'ดนตรีไทยแต่ละสมัย บุคคล และบทเพลงสำคัญ', source: [{ bank: 'tpat_p2', tags: ['ประวัติและวรรณคดีดนตรี'], subs: ['thai'] }] },
+          { id: 'history', title: 'ทบทวนรวมประวัติและวรรณคดีดนตรี (สากลและไทย)', desc: 'แบบข้อสอบจริง', source: [{ bank: 'tpat_p2', tags: ['ประวัติและวรรณคดีดนตรี'], n: 20 }] },
+        ],
+      },
+      {
+        id: 'tp-society', part: 'ส่วนที่ 2 บริบทที่เกี่ยวข้องทางดนตรี (25 ข้อในสนามจริง)',
+        title: 'บทที่ 12 ดนตรีกับสังคมและการประยุกต์ใช้ในชีวิต',
+        desc: 'เพลงในพิธีการ: มหาฤกษ์ มหาชัย สามัคคีชุมนุม เพลงชาติ · ดนตรีในงานมงคลและงานศพ · เพลงพื้นบ้าน 4 ภาค · ลิขสิทธิ์ ดนตรีบำบัด และดนตรีในชีวิตประจำวัน',
+        sets: [
+          { id: 'tp-so-ceremony', title: 'เพลงในพิธีการ งานมงคล และงานอวมงคล', desc: 'แบบตัวอย่างข้อสอบทางการ', source: [{ bank: 'tpat_p2', tags: ['ดนตรีกับสังคม'], subs: ['ceremony'] }] },
+          { id: 'tp-so-life', title: 'เพลงพื้นบ้าน ลิขสิทธิ์ ดนตรีบำบัด และดนตรีในชีวิต', source: [{ bank: 'tpat_p2', tags: ['ดนตรีกับสังคม'], subs: ['folk', 'apply'] }] },
+          { id: 'society', title: 'ทบทวนรวมเรื่องดนตรีกับสังคม (แบบข้อสอบจริง)', source: [{ bank: 'tpat_p2', tags: ['ดนตรีกับสังคม'], n: 16 }] },
+        ],
+      },
+      {
+        id: 'tp-listening', part: 'ส่วนที่ 2 บริบทที่เกี่ยวข้องทางดนตรี (25 ข้อในสนามจริง)',
+        title: 'บทที่ 13 ระดับของการฟัง',
+        desc: 'การฟังแบบผ่านหูกับการฟังอย่างตั้งใจ · ระดับการฟัง 3 ระดับของ Aaron Copland · ฟังเพื่อวิเคราะห์และวิจารณ์ · มารยาทการฟัง',
+        sets: [
+          { id: 'tp-l-levels', title: 'ระดับการฟัง 3 ระดับ และการฟังอย่างตั้งใจ', source: [{ bank: 'tpat_p2', tags: ['ระดับของการฟัง'], subs: ['levels'] }] },
+          { id: 'tp-l-apply', title: 'ฟังแล้ววิเคราะห์ วิจารณ์ และมารยาทการฟัง', source: [{ bank: 'tpat_p2', tags: ['ระดับของการฟัง'], subs: ['apply'] }] },
+        ],
+      },
+      {
+        id: 'tp-practice', part: 'ส่วนที่ 2 บริบทที่เกี่ยวข้องทางดนตรี (25 ข้อในสนามจริง)',
+        title: 'บทที่ 14 หลักในการปฏิบัติทักษะดนตรี',
+        desc: 'วิธีซ้อมให้ได้ผล ท่าทางและลมหายใจ · อ่านเครื่องหมายในโน้ต · การบรรเลงรวมวง · ขนบการเรียนดนตรีไทย: ไหว้ครู ครอบ เพลงสาธุการ',
+        sets: [
+          { id: 'tp-p-skills', title: 'การฝึกซ้อม ท่าทาง ลมหายใจ และเครื่องหมายในโน้ต', source: [{ bank: 'tpat_p2', tags: ['หลักการปฏิบัติทักษะดนตรี'], subs: ['practice', 'score'] }] },
+          { id: 'tp-p-ensemble', title: 'การบรรเลงรวมวง และขนบการเรียนดนตรีไทย', source: [{ bank: 'tpat_p2', tags: ['หลักการปฏิบัติทักษะดนตรี'], subs: ['ensemble', 'thai'] }] },
+          { id: 'listening', title: 'ทบทวนรวมบทที่ 13–14: การฟังและการปฏิบัติ', desc: 'แบบข้อสอบจริง', source: [{ bank: 'tpat_p2', tags: ['ระดับของการฟัง', 'หลักการปฏิบัติทักษะดนตรี'], n: 16 }] },
+        ],
+      },
+      /* ==================== ซ้อมสอบ และบทเสริม ==================== */
+      {
+        id: 'mock', part: 'ซ้อมสอบและบทเสริม',
+        title: 'ข้อสอบเสมือนจริง',
+        desc: 'รูปแบบเดียวกับสนามจริง: ส่วนที่ 1 องค์ประกอบดนตรีก่อน แล้วตามด้วยส่วนที่ 2 บริบทที่เกี่ยวข้องทางดนตรี · ปรนัย 4 ตัวเลือก · ครบทุกหัวข้อย่อยใน blueprint · จับเวลา',
+        sets: [
+          {
+            id: 'mock-mini', title: 'ข้อสอบย่อย 20 ข้อ (25 นาที)', exam: true, ordered: true, timeLimitMin: 25,
+            source: [
+              { part: 1, bank: 'tpat_p1', tags: ['จังหวะ'], subs: ['value', 'meter', 'tempo'], n: 1 }, { part: 1, bank: 'tpat_p1', tags: ['จังหวะ'], subs: ['thai'], n: 1 },
+              { part: 1, gen: ['noteReading', 'intervalVisual', 'keySignature', 'tpPitchHigh'], n: 1 }, { part: 1, bank: 'tpat_p1', tags: ['ทำนอง'], n: 1 },
+              { part: 1, bank: 'tpat_p1', tags: ['เสียงประสาน'], n: 1 }, { part: 1, bank: 'tpat_p1', tags: ['รูปพรรณ'], n: 1 },
+              { part: 1, bank: 'tpat_p1', tags: ['สีสันของเสียง'], n: 1 }, { part: 1, bank: 'tpat_p1', tags: ['ลักษณะของเสียง'], n: 1 },
+              { part: 1, bank: 'tpat_p1', tags: ['รูปแบบ'], subs: ['west', 'genre'], n: 1 }, { part: 1, bank: 'tpat_p1', tags: ['รูปแบบ'], subs: ['thai'], n: 1 },
+              { part: 2, bank: 'tpat_p2', tags: ['ประวัติและวรรณคดีดนตรี'], subs: ['era', 'genre', 'composer', 'modern'], n: 1 }, { part: 2, bank: 'tpat_p2', tags: ['ประวัติและวรรณคดีดนตรี'], subs: ['thai'], n: 2 },
+              { part: 2, bank: 'tpat_p2', tags: ['เครื่องดนตรีและแหล่งกำเนิดเสียง'], subs: ['source'], n: 1 }, { part: 2, bank: 'tpat_p2', tags: ['เครื่องดนตรีและแหล่งกำเนิดเสียง'], subs: ['west', 'thai', 'folk'], n: 1 },
+              { part: 2, bank: 'tpat_p2', tags: ['เครื่องดนตรีและแหล่งกำเนิดเสียง'], subs: ['ens-thai', 'ens-west', 'ens-folk'], n: 1 },
+              { part: 2, bank: 'tpat_p2', tags: ['ระดับของการฟัง'], n: 1 }, { part: 2, bank: 'tpat_p2', tags: ['หลักการปฏิบัติทักษะดนตรี'], n: 1 },
+              { part: 2, bank: 'tpat_p2', tags: ['ดนตรีกับสังคม'], subs: ['ceremony'], n: 1 }, { part: 2, bank: 'tpat_p2', tags: ['ดนตรีกับสังคม'], subs: ['folk', 'apply'], n: 1 },
+            ],
+          },
+          {
+            id: 'mock-full', title: 'ข้อสอบเต็ม 50 ข้อ (60 นาที)', exam: true, ordered: true, timeLimitMin: 60,
+            source: [
+              // ส่วนที่ 1 องค์ประกอบดนตรี 25 ข้อ: จังหวะ 4 · ทำนอง 5 · เสียงประสาน 4 · รูปพรรณ 3 · สีสันของเสียง 3 · ลักษณะของเสียง 3 · รูปแบบ 3
+              { part: 1, bank: 'tpat_p1', tags: ['จังหวะ'], subs: ['value', 'meter', 'tempo'], n: 2 }, { part: 1, bank: 'tpat_p1', tags: ['จังหวะ'], subs: ['thai'], n: 1 }, { part: 1, gen: ['tpBarFill', 'tpTimeSig'], n: 1 },
+              { part: 1, gen: ['noteReading', 'intervalVisual', 'keySignature', 'tpPitchHigh'], n: 2 }, { part: 1, bank: 'tpat_p1', tags: ['ทำนอง'], subs: ['pitch', 'scale', 'interval'], n: 2 }, { part: 1, bank: 'tpat_p1', tags: ['ทำนอง'], subs: ['shape', 'thai'], n: 1 },
+              { part: 1, gen: ['chordVisual'], n: 1 }, { part: 1, bank: 'tpat_p1', tags: ['เสียงประสาน'], subs: ['chord', 'cadence'], n: 2 }, { part: 1, bank: 'tpat_p1', tags: ['เสียงประสาน'], subs: ['thai'], n: 1 },
+              { part: 1, bank: 'tpat_p1', tags: ['รูปพรรณ'], subs: ['types', 'score'], n: 2 }, { part: 1, bank: 'tpat_p1', tags: ['รูปพรรณ'], subs: ['thai'], n: 1 },
+              { part: 1, bank: 'tpat_p1', tags: ['สีสันของเสียง'], subs: ['west'], n: 2 }, { part: 1, bank: 'tpat_p1', tags: ['สีสันของเสียง'], subs: ['thai'], n: 1 },
+              { part: 1, bank: 'tpat_p1', tags: ['ลักษณะของเสียง'], subs: ['props'], n: 2 }, { part: 1, bank: 'tpat_p1', tags: ['ลักษณะของเสียง'], subs: ['dyn'], n: 1 },
+              { part: 1, bank: 'tpat_p1', tags: ['รูปแบบ'], subs: ['west', 'genre'], n: 2 }, { part: 1, bank: 'tpat_p1', tags: ['รูปแบบ'], subs: ['thai'], n: 1 },
+              // ส่วนที่ 2 บริบท 25 ข้อ: ประวัติ 7 · เครื่องดนตรีและวง 7 · ระดับการฟัง 3 · หลักการปฏิบัติ 3 · ดนตรีกับสังคม 5
+              { part: 2, bank: 'tpat_p2', tags: ['ประวัติและวรรณคดีดนตรี'], subs: ['era', 'genre', 'composer', 'modern'], n: 4 }, { part: 2, bank: 'tpat_p2', tags: ['ประวัติและวรรณคดีดนตรี'], subs: ['thai'], n: 3 },
+              { part: 2, bank: 'tpat_p2', tags: ['เครื่องดนตรีและแหล่งกำเนิดเสียง'], subs: ['source'], n: 2 }, { part: 2, bank: 'tpat_p2', tags: ['เครื่องดนตรีและแหล่งกำเนิดเสียง'], subs: ['west'], n: 1 },
+              { part: 2, bank: 'tpat_p2', tags: ['เครื่องดนตรีและแหล่งกำเนิดเสียง'], subs: ['thai', 'folk'], n: 2 }, { part: 2, bank: 'tpat_p2', tags: ['เครื่องดนตรีและแหล่งกำเนิดเสียง'], subs: ['ens-thai'], n: 1 },
+              { part: 2, bank: 'tpat_p2', tags: ['เครื่องดนตรีและแหล่งกำเนิดเสียง'], subs: ['ens-west', 'ens-folk'], n: 1 },
+              { part: 2, bank: 'tpat_p2', tags: ['ระดับของการฟัง'], subs: ['levels'], n: 2 }, { part: 2, bank: 'tpat_p2', tags: ['ระดับของการฟัง'], subs: ['apply'], n: 1 },
+              { part: 2, bank: 'tpat_p2', tags: ['หลักการปฏิบัติทักษะดนตรี'], subs: ['practice', 'score'], n: 1 }, { part: 2, bank: 'tpat_p2', tags: ['หลักการปฏิบัติทักษะดนตรี'], subs: ['ensemble'], n: 1 }, { part: 2, bank: 'tpat_p2', tags: ['หลักการปฏิบัติทักษะดนตรี'], subs: ['thai'], n: 1 },
+              { part: 2, bank: 'tpat_p2', tags: ['ดนตรีกับสังคม'], subs: ['ceremony'], n: 2 }, { part: 2, bank: 'tpat_p2', tags: ['ดนตรีกับสังคม'], subs: ['folk'], n: 2 }, { part: 2, bank: 'tpat_p2', tags: ['ดนตรีกับสังคม'], subs: ['apply'], n: 1 },
+            ],
+          },
+        ],
+      },
+      {
+        id: 'ear', part: 'ซ้อมสอบและบทเสริม',
         title: 'โสตทักษะ (เสริม)',
-        desc: 'ข้อสอบจริงเป็นกระดาษ ไม่มีส่วนฟังเสียง — บทนี้ช่วยให้เข้าใจเสียงของขั้นคู่ คอร์ด จังหวะ ซึ่งทำให้ตอบข้อทฤษฎีได้แม่นขึ้น (ใส่หูฟังจะชัดที่สุด)',
-        lesson: `
-<h3>เทคนิคจำเสียงขั้นคู่ด้วยเพลงที่คุ้นหู</h3>
-<table><tr><th>ขั้นคู่</th><th>ความรู้สึก / วิธีจำ</th></tr>
-<tr><td>m2</td><td>ตึงเครียด เหมือนเพลงธีมหนัง Jaws</td></tr>
-<tr><td>M2</td><td>โด–เร เหมือน “py–Birth” ใน Happy Birthday</td></tr>
-<tr><td>m3</td><td>เศร้าเล็กน้อย ต้นเพลง Greensleeves</td></tr>
-<tr><td>M3</td><td>สดใส โด–มี</td></tr>
-<tr><td>P4</td><td>ประกาศ ฮึกเหิม ต้นเพลง Here Comes the Bride</td></tr>
-<tr><td>ไทรโทน</td><td>ไม่มั่นคง ฟังแปร่ง ๆ (The Simpsons)</td></tr>
-<tr><td>P5</td><td>โล่ง กว้าง เหมือนต้นเพลง Star Wars</td></tr>
-<tr><td>M6</td><td>อบอุ่น “My Bonnie”</td></tr>
-<tr><td>P8</td><td>เสียงเดียวกันแต่สูงขึ้น “Some-where (over the rainbow)”</td></tr></table>
-<h3>ชนิดคอร์ด</h3>
-<p><b>Major</b> สดใส มั่นคง · <b>Minor</b> เศร้า มืด · <b>Diminished</b> ตึง อึดอัด เล็ก · <b>Augmented</b> ลอย ๆ ค้าง ไม่จบ</p>
-<h3>บันไดเสียงไมเนอร์</h3>
-<p>Natural ฟังเรียบ ๆ · Harmonic มีช่วงกว้าง “แขก ๆ” ระหว่างขั้น 6–7 · Melodic ขาขึ้นช่วงบนฟังคล้ายเมเจอร์</p>
-<h3>การฟังจังหวะ</h3>
-<p>หาจังหวะหนัก (จังหวะที่ 1) แล้วนับ “1 2 / 1 2 3 / 1 2 3 4” จนกลับมาเจอเสียงหนักครั้งต่อไป</p>`,
+        desc: 'ข้อสอบจริงเป็นกระดาษ ไม่มีส่วนฟังเสียง บทนี้ช่วยให้ได้ยินเสียงจริงของขั้นคู่ คอร์ด บันไดเสียง จังหวะ และเคเดนซ์ ซึ่งทำให้จำทฤษฎีได้แม่นขึ้น (ใส่หูฟังจะชัดที่สุด)',
         sets: [
           { id: 'ear-interval', title: 'ฟังขั้นคู่', desc: 'โจทย์สุ่มใหม่ทุกครั้ง', source: [{ gen: ['earInterval'], n: 12 }] },
           { id: 'ear-chord', title: 'ฟังชนิดคอร์ด', source: [{ gen: ['earChord'], n: 10 }] },
           { id: 'ear-scale', title: 'ฟังบันไดเสียงเมเจอร์/ไมเนอร์', source: [{ gen: ['earScale'], n: 8 }] },
           { id: 'ear-meter', title: 'ฟังอัตราจังหวะ', source: [{ gen: ['earMeter'], n: 8 }] },
           { id: 'ear-cadence', title: 'ฟังเคเดนซ์', source: [{ gen: ['earCadence'], n: 8 }] },
-        ],
-      },
-      {
-        id: 'mock',
-        title: 'ข้อสอบเสมือนจริง',
-        desc: 'รูปแบบเดียวกับสนามจริง: ส่วนที่ 1 ก่อน แล้วตามด้วยส่วนที่ 2 · ปรนัย 4 ตัวเลือก · จับเวลา',
-        sets: [
-          {
-            id: 'mock-mini', title: 'ข้อสอบย่อย 20 ข้อ (25 นาที)', exam: true, ordered: true, timeLimitMin: 25,
-            source: [
-              { part: 1, bank: 'tpat_theory', tags: ['จังหวะ'], n: 2 }, { part: 1, bank: 'tpat_theory', tags: ['ทำนอง'], n: 1 }, { part: 1, gen: ['noteReading', 'intervalVisual', 'keySignature'], n: 1 },
-              { part: 1, bank: 'tpat_theory', tags: ['เสียงประสาน'], n: 1 }, { part: 1, bank: 'tpat_theory', tags: ['รูปพรรณ'], n: 1 }, { part: 1, bank: 'tpat_theory', tags: ['สีสันของเสียง'], n: 1 },
-              { part: 1, bank: 'tpat_theory', tags: ['ลักษณะของเสียง'], n: 1 }, { part: 1, bank: 'tpat_theory', tags: ['รูปแบบ'], n: 1 }, { part: 1, bank: 'tpat_history', tags: ['รูปแบบ'], n: 1 },
-              { part: 2, bank: 'tpat_history', tags: ['ประวัติและวรรณคดีดนตรี'], n: 3 }, { part: 2, bank: 'tpat_history', tags: ['เครื่องดนตรีและแหล่งกำเนิดเสียง'], n: 3 },
-              { part: 2, bank: 'tpat_history', tags: ['ระดับของการฟัง'], n: 1 }, { part: 2, bank: 'tpat_history', tags: ['หลักการปฏิบัติทักษะดนตรี'], n: 1 }, { part: 2, bank: 'tpat_history', tags: ['ดนตรีกับสังคม'], n: 2 },
-            ],
-          },
-          {
-            id: 'mock-full', title: 'ข้อสอบเต็ม 50 ข้อ (60 นาที)', exam: true, ordered: true, timeLimitMin: 60,
-            source: [
-              { part: 1, bank: 'tpat_theory', tags: ['จังหวะ'], n: 4 }, { part: 1, bank: 'tpat_theory', tags: ['ทำนอง'], n: 3 }, { part: 1, gen: ['noteReading', 'intervalVisual', 'keySignature'], n: 2 },
-              { part: 1, bank: 'tpat_theory', tags: ['เสียงประสาน'], n: 2 }, { part: 1, gen: ['chordVisual'], n: 1 }, { part: 1, bank: 'tpat_theory', tags: ['รูปพรรณ'], n: 3 },
-              { part: 1, bank: 'tpat_theory', tags: ['สีสันของเสียง'], n: 3 }, { part: 1, bank: 'tpat_theory', tags: ['ลักษณะของเสียง'], n: 3 },
-              { part: 1, bank: 'tpat_theory', tags: ['รูปแบบ'], n: 2 }, { part: 1, bank: 'tpat_history', tags: ['รูปแบบ'], n: 2 },
-              { part: 2, bank: 'tpat_history', tags: ['ประวัติและวรรณคดีดนตรี'], n: 7 }, { part: 2, bank: 'tpat_history', tags: ['เครื่องดนตรีและแหล่งกำเนิดเสียง'], n: 7 },
-              { part: 2, bank: 'tpat_history', tags: ['ระดับของการฟัง'], n: 3 }, { part: 2, bank: 'tpat_history', tags: ['หลักการปฏิบัติทักษะดนตรี'], n: 2 }, { part: 2, bank: 'tpat_theory', tags: ['หลักการปฏิบัติทักษะดนตรี'], n: 2 },
-              { part: 2, bank: 'tpat_history', tags: ['ดนตรีกับสังคม'], n: 4 },
-            ],
-          },
         ],
       },
     ],
