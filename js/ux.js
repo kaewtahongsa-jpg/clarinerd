@@ -27,28 +27,57 @@
     practice: '<path d="M9.2 3h5.6l4 18H5.2z"/><path d="M12 15.5 17.5 5"/><path d="M8 15.5h8"/>',
     results: '<path d="M5 20v-7"/><path d="M12 20V5"/><path d="M19 20v-10"/>',
     ask: '<path d="M4.5 5.5h15v10.5H10l-4.5 3.5V16H4.5z"/>',
+    plan: '<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+    exam: '<circle cx="12" cy="13.5" r="7"/><path d="M12 10v3.8l2.4 1.6M9.5 3.5h5"/>',
+    vocab: '<rect x="3.5" y="7.5" width="13" height="12" rx="2"/><path d="M7.5 7.5V6A1.5 1.5 0 0 1 9 4.5h10A1.5 1.5 0 0 1 20.5 6v9a1.5 1.5 0 0 1-1.5 1.5h-2.5"/>',
+    game: '<path d="M13 3 5.5 13.5H12l-1 7.5 7.5-10.5H12z"/>',
+    menu: '<path d="M5 7h14M5 12h14M5 17h14"/>',
   };
   const svg = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
   const brand = (href = '#/') => `<a class="brand" href="${href}"><span class="dot"></span><b>Clarinerd</b><i>by Dream</i></a>`;
   const pubTop = (right) => `<header class="top ux pub">${brand()}<nav class="me">${right}</nav></header>`;
 
-  /** เมนูนักเรียน: จอใหญ่อยู่แถบบน จอมือถืออยู่ล่างจอ 4 ปุ่ม */
-  const TABS = [['courses', 'เรียน', 'learn', ['courses', 'course', 'lesson', 'learn', 'result', 'info']], ['practice', 'ห้องซ้อม', 'practice', ['practice', 'ps']],
-    ['me', 'ผลของฉัน', 'results', ['me', 'report', 'cert']], ['questions', 'ถามครู', 'ask', ['questions']]];
+  /** เมนูนักเรียน (19 ธ.ค. 2569 ดรีมชอบที่ goarno.io มีเมนูแยกเป็นเรื่อง ๆ): จอกว้างเป็นแถบเมนูด้านซ้าย จอแคบเป็นเมนูล่าง 5 ปุ่ม
+      [หน้า, ชื่อเมนู, ไอคอน, หน้าที่นับว่าอยู่ในเมนูนี้, ชื่อสั้นบนเมนูล่าง, คำอธิบายในหน้ารวมเมนู] */
+  const TABS = [['courses', 'เรียน', 'learn', ['courses', 'course', 'lesson', 'learn', 'result', 'info'], 'เรียน', 'บทเรียนและชุดฝึกของคอร์สที่เปิดไว้'],
+    ['myplan', 'แผนเรียน', 'plan', ['myplan'], 'แผน', 'วันสอบ งานของวันนี้ และแผนรายสัปดาห์'],
+    ['exams', 'ข้อสอบจำลอง', 'exam', ['exams'], 'ข้อสอบ', 'สอบจับเวลา แล้วดูรายงานผลเทียบกับเป้าหมาย'],
+    ['vocab', 'ฝึกศัพท์', 'vocab', ['vocab', 'glossary'], 'ศัพท์', 'บัตรคำศัพท์ดนตรี คำที่ยังจำไม่ได้กลับมาบ่อยกว่า'],
+    ['game', 'เกมอ่านโน้ต', 'game', ['game'], 'เกม', '60 วินาที ตอบชื่อโน้ตให้ได้มากที่สุด'],
+    ['practice', 'ห้องซ้อม', 'practice', ['practice', 'ps'], 'ห้องซ้อม', 'เมโทรนอม โดรนเป่าเสียงยาว และอัดเสียงฟังเทียบ'],
+    ['me', 'ผลของฉัน', 'results', ['me', 'report', 'cert'], 'ผล', 'วันฝึกต่อเนื่อง แต้ม อันดับ และผลทุกครั้งที่ทำ'],
+    ['questions', 'ถามครู', 'ask', ['questions'], 'ถามครู', 'ส่งคำถามถึงครู และอ่านคำตอบ']];
+  const CORE = ['courses', 'me', 'questions'], BAR = ['courses', 'myplan', 'exams', 'me'];
+  const tabsNow = () => TABS.filter((t) => CORE.includes(t[0]) || PAGES[t[0]]);
+  /** ปุ่มทางลัดไปเครื่องมือ: แสดงในหน้าห้องเรียนบนจอแคบ */
+  const quick = () => { const list = tabsNow().filter((t) => ['exams', 'vocab', 'game', 'practice'].includes(t[0])); return list.length ? `<nav class="qk" aria-label="เครื่องมือ">${list.map((t) => `<a href="#/${t[0]}">${svg(t[2])}<b>${t[1]}</b></a>`).join('')}</nav>` : ''; };
+  const themeBtn = () => (window.CN_THEME ? `<button class="link theme-btn" data-theme-toggle>${window.CN_THEME.label()}</button>` : '');
   HOOKS.studentNav = (rec, unread) => {
-    const p = hashPage(), tabs = TABS.filter((t) => t[0] !== 'practice' || PAGES.practice);
+    const p = hashPage(), tabs = tabsNow(), bar = tabs.filter((t) => BAR.includes(t[0]));
     const on = (t) => (t[3].includes(p) ? 'on' : '');
     const badge = (t) => (t[0] === 'questions' && unread ? `<span class="badge">${unread}</span>` : '');
-    document.body.classList.add('has-tabbar');
-    return `<header class="top ux">${brand()}
-        <nav class="desk">${tabs.map((t) => `<a href="#/${t[0]}" class="${on(t)}">${t[1]}${badge(t)}</a>`).join('')}<a href="#/glossary">คลังศัพท์</a></nav>
-        <nav class="me"><span class="who">${esc(rec.name)}</span><a class="mob" href="#/glossary">คลังศัพท์</a><button class="link" data-act="logout">ออก</button></nav>
-      </header>
-      <nav class="tabbar" aria-label="เมนูหลัก" style="grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map((t) => `<a href="#/${t[0]}" class="${on(t)}">${svg(t[2])}<span>${t[1]}</span>${badge(t)}</a>`).join('')}</nav>`;
+    const inMenu = p === 'menu' || tabs.some((t) => !BAR.includes(t[0]) && t[3].includes(p));
+    document.body.classList.add('has-tabbar', 'has-side');
+    return `<aside class="side" aria-label="เมนูหลัก">${brand('#/courses')}
+        <nav class="side-nav">${tabs.map((t) => `<a href="#/${t[0]}" class="${on(t)}">${svg(t[2])}<span>${t[1]}</span>${badge(t)}</a>`).join('')}</nav>
+        <div class="side-foot"><span class="who">${esc(rec.name)}</span>${themeBtn()}<button class="link" data-act="logout">ออกจากระบบ</button></div></aside>
+      <header class="top ux">${brand('#/courses')}<nav class="me"><span class="who">${esc(rec.name)}</span><button class="link" data-act="logout">ออก</button></nav></header>
+      <nav class="tabbar" aria-label="เมนูหลัก" style="grid-template-columns:repeat(${bar.length + 1},1fr)">${bar.map((t) => `<a href="#/${t[0]}" class="${on(t)}">${svg(t[2])}<span>${t[4]}</span></a>`).join('')}<a href="#/menu" class="${inMenu ? 'on' : ''}">${svg('menu')}<span>เมนู</span>${unread ? `<span class="badge">${unread}</span>` : ''}</a></nav>`;
+  };
+  /** หน้ารวมเมนู (ปุ่ม "เมนู" บนจอแคบ): ทุกเมนูพร้อมคำอธิบายหนึ่งบรรทัด */
+  PAGES.menu = () => {
+    const X = C(), rec = X.requireStudent(); if (!rec) return;
+    const unread = S().myQuestions ? S().myQuestions(rec.code).filter((q) => q.answer && !q.seen).length : 0;
+    X.$app.innerHTML = `${X.studentNav(rec)}<main class="menu-page">
+      <div class="page-head"><h1>เมนูทั้งหมด</h1><p class="muted">${esc(rec.name)}</p></div>
+      <div class="goals menu-list">${tabsNow().map((t) => `<a class="goal" href="#/${t[0]}"><div><b>${t[1]}${t[0] === 'questions' && unread ? ` <span class="badge">${unread}</span>` : ''}</b><span>${t[5]}</span></div><i>→</i></a>`).join('')}
+        <a class="goal" href="#/glossary"><div><b>คลังศัพท์</b><span>เปิดอ่านคำอธิบายศัพท์ดนตรีทั้งหมด</span></div><i>→</i></a></div>
+      <p class="menu-foot">${themeBtn()}<button class="link" data-act="logout">ออกจากระบบ</button></p>
+    </main>`;
   };
   HOOKS.beforeRoute = (page) => {
     const b = document.body, s = S().session();
-    b.classList.remove('has-tabbar', 'ux-focus');
+    b.classList.remove('has-tabbar', 'has-side', 'ux-focus');
     // โทนฝั่งครู: ทุกหน้าหลังล็อกอินครู และหน้าสาธารณะที่ทำไว้สำหรับครู
     b.dataset.side = page === 'admin' || ['teachers', 'teacher', 'deck-demo', 'teach-demo', 'sheet-demo', 'paper-demo', 'class-summary', 'plans', 'plan', 'term'].includes(page) || (s && s.type === 'admin' && page === 'lesson') ? 'teacher' : 'student';
     LS = null;
@@ -57,7 +86,7 @@
   /* ---------- ตัวช่วยแสดงโจทย์ ---------- */
   const choiceBtns = (q, r, act) => q.choices.map((ch, j) => {
     const cls = r === null ? '' : j === q.answer ? 'right' : j === r ? 'wrong' : 'dim';
-    return `<button class="choice ${cls}" data-ux="${act}" data-j="${j}" ${r !== null ? 'disabled' : ''}><span class="letter">${'กขคง'[j] || j + 1}</span><span>${esc(ch)}</span></button>`;
+    return `<button class="choice ${cls}" data-ux="${act}" data-j="${j}" ${r !== null ? 'disabled' : ''}><span class="letter">${'กขคงจฉ'[j] || j + 1}</span><span>${esc(ch)}</span></button>`;
   }).join('');
   const feedbackHTML = (q, r) => `<div class="feedback ${r === q.answer ? 'ok' : 'no'}"><b>${r === q.answer ? '✓ ถูกต้อง!' : '✗ ยังไม่ถูก คำตอบคือ “' + esc(q.choices[q.answer]) + '”'}</b>${C().explainHTML(q, true)}</div>`;
   const drawExImgs = (root, q) => { if (q.ex && q.ex.img) root.querySelectorAll('.ex-img').forEach((el) => { const im = q.ex.img[+el.dataset.img]; if (im) Music.renderStaff(el, im.n); }); };
@@ -81,6 +110,20 @@
     if (withTools && g === 'ฝึกทักษะ' && PAGES.practice) rows.push('<a class="goal" href="#/practice" style="--c:#f59e0b"><div><b>ห้องซ้อมเครื่องดนตรี ใช้ฟรี</b><span>เมโทรนอม โดรนเป่าเสียงยาว อัดเสียงแล้วฟังเทียบ</span></div><i>→</i></a>');
     return rows.length ? `<div class="goal-group"><h3>${g}</h3><div class="goals">${rows.join('')}</div></div>` : '';
   }).join('');
+
+  /* หน้าคอร์สแบบ URL จริง (tools/build_pages.js สร้างไว้ที่ <ชื่อโฟลเดอร์>/index.html ตาม data/site.js) เครื่องมือค้นหาเก็บหน้าเหล่านี้ได้ */
+  const SITE = () => window.SITE || { pages: {}, faq: [] };
+  const pageURL = (id) => (SITE().pages[id] ? SITE().pages[id] + '/' : '#/preview/' + id);
+  const WHY = () => [
+    ['ใช้ฟรี', 'ฝึกได้ทุกคอร์ส ทุกชุดฝึก', 'ขอรหัสเข้าเรียนฟรีทาง LINE k.kaewta19 รหัสใช้ได้ 14 วัน โจทย์สุ่มสร้างใหม่ทุกครั้ง ฝึกซ้ำได้ไม่จำกัด'],
+    ['เฉลยทันที', 'เฉลยบอกเหตุผลทุกข้อ', 'ตอบแล้วเห็นวิธีคิดทีละขั้นพร้อมภาพโน้ต และรู้ว่าทำไมตัวเลือกอื่นจึงผิด'],
+    ['จำลองสอบ', 'ข้อสอบจับเวลาพร้อมรายงานผล', 'TPAT22 มี 50 ข้อ แบ่งส่วนละ 25 ข้อ ABRSM Theory มีข้อสอบจำลอง 75 คะแนน สอบจบแล้วเห็นคะแนนเทียบกับเป้าหมาย คะแนนรายตอน และเรื่องที่ควรฝึกก่อน'],
+    PAGES.myplan && ['แผนเรียน', 'แผนเรียนตามวันสอบของคุณ', 'ใส่วันสอบในหน้าคอร์ส ระบบแบ่งบทเป็นรายสัปดาห์ นับถอยหลังให้ และบอกว่าตอนนี้ตามแผนหรือช้ากว่าแผน'],
+    ['จุดอ่อน', 'ผิดเรื่องไหน ได้ฝึกเรื่องนั้น', 'ระบบจำหัวข้อที่ยังตอบผิด แล้วรวมโจทย์เฉพาะเรื่องนั้นให้ฝึกซ้ำจนแม่น'],
+    PAGES.vocab && ['ศัพท์และเกม', 'ฝึกจำศัพท์ และเกมอ่านโน้ต', `บัตรคำศัพท์ดนตรี ${(window.GLOSSARY || []).length} คำ คำที่ยังจำไม่ได้จะกลับมาบ่อยกว่า และเกมอ่านโน้ต 60 วินาที ใช้ได้ทันทีไม่ต้องมีรหัส`, '#/vocab'],
+    PAGES.practice && ['ห้องซ้อม', 'เครื่องมือซ้อมเครื่องดนตรี', 'เมโทรนอมที่ไต่ความเร็วให้ โดรนสำหรับเป่าเสียงยาว และอัดเสียงแล้วฟังเทียบ ใช้ได้ทันทีไม่ต้องมีรหัส', '#/practice'],
+  ].filter(Boolean).slice(0, 6);
+  const faqHTML = (list) => `<div class="faq">${list.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>`;
 
   let LQ = null;        // โจทย์สดบนหน้าแรก { q, resp }
   let OPEN_CODE = false; // กด "เข้าเรียน" จากหน้าอื่น → เปิดช่องใส่รหัสบนหน้าแรก
@@ -109,7 +152,11 @@
     if (s && s.type === 'admin') return X.go(adminHome());
     const f = X.takeFlash(), open = OPEN_CODE || !!f.msg; OPEN_CODE = false;
     const pay = X.PAY();
-    X.$app.innerHTML = `${pubTop('<a href="#/teachers">สำหรับครู</a><button class="btn sm" data-ux="code-open">เข้าเรียน</button>')}
+    const live = COURSES.filter((c) => !c.comingSoon);
+    const chipName = { tpat22: 'TPAT22 ดนตรี', abrsm: 'ABRSM Theory Grade 5', abrsm14: 'ABRSM Theory Grade 1–4', uni: 'สอบตรงคณะดนตรี', band: 'ดุริยางค์ทหาร', basics: 'พื้นฐานดนตรี', ear: 'ฝึกหู', clarinet: 'คลาริเน็ต', kids: 'ดนตรีเด็กเล็ก' };
+    const chips = ['tpat22', 'abrsm', 'abrsm14', 'uni', 'band', 'basics', 'ear', 'clarinet', 'kids'].filter((id) => X.courseById(id) && X.PREVIEW[id]).map((id) => `<a href="${pageURL(id)}" style="--c:${X.PREVIEW[id].color}"><i></i>${chipName[id]}</a>`).join('');
+    const nums = { c: live.length, l: fmtN(live.reduce((n, c) => n + c.units.filter((u) => u.lesson || u.hasLesson).length, 0)), s: fmtN(live.reduce((n, c) => n + X.allSets(c).length, 0)) };
+    X.$app.innerHTML = `${pubTop('<button class="link desk-only" data-ux="to-courses">คอร์ส</button><a href="#/teachers">สำหรับครู</a><button class="btn sm" data-ux="code-open">เข้าเรียน</button>')}
       <div class="landing lp">
         <form class="card login-card lp-code" id="loginForm" autocomplete="off" ${open ? '' : 'hidden'}>
           <button type="button" class="link small x" data-ux="code-close">ปิด</button>
@@ -121,27 +168,39 @@
           <p class="small muted center" style="margin:12px 0 0">ยังไม่มีรหัส? ${pay ? '<a href="#/buy">สมัครสมาชิก</a> · รหัสหมดอายุ? <a href="#/buy/renew">ต่ออายุ</a>' : `<a href="${X.LINE}" target="_blank" rel="noopener">ทัก LINE ขอรหัสฟรี</a>`}</p>
           ${PAGES.live ? '<p class="small muted center" style="margin:4px 0 0">ครูให้รหัสห้องเรียนสด? <a href="#/live">เข้าห้องเรียนสด</a></p>' : ''}
         </form>
-        <section class="lp-hero">
-          <div>
-            <p class="eyebrow">ทฤษฎีดนตรีออนไลน์ โดยครูดรีม</p>
-            <h1>เรียนทฤษฎีดนตรีทีละขั้น<br>จน<em>ทำข้อสอบได้เอง</em></h1>
-            <p class="lead">เริ่มได้ตั้งแต่ยังอ่านโน้ตไม่ออก ไปจนถึง ABRSM Theory เกรด 5, TPAT22 และสอบตรงคณะดนตรี ทุกข้อมีเฉลยบอกเหตุผล ตอบผิดเรื่องไหนก็ได้ฝึกเรื่องนั้นซ้ำ</p>
-            <div class="lp-cta"><a class="btn primary big" href="#/try">ลองทำ 5 ข้อ ไม่ต้องมีรหัส</a><button class="btn big" data-ux="code-open">มีรหัสแล้ว เข้าเรียน</button></div>
-            <p class="small muted lp-note">ตอนนี้ใช้ฟรีทุกคอร์ส ไม่มีค่าสมาชิก รหัสใช้ได้ 14 วัน · ยังไม่มีรหัส <a href="${X.LINE}" target="_blank" rel="noopener">ทัก LINE ขอได้เลย</a></p>
-            <div class="lp-by"><img src="img/dream.jpg" alt="ครูดรีม Kaewta Hongsa"><div><b>Kaewta Hongsa (Dream)</b><span>ครูคลาริเน็ต · ABRSM · Audition prep</span></div></div>
-          </div>
+        <section class="lp-hero2">
+          <p class="hero-pill"><i></i>ใช้ฟรีทุกคอร์ส ทุกชุดฝึก</p>
+          <h1>เรียนทฤษฎีดนตรีทีละขั้น<br>จน<em>ทำข้อสอบได้เอง</em></h1>
+          <p class="lead">เริ่มได้ตั้งแต่ยังอ่านโน้ตไม่ออก ไปจนถึง ABRSM Theory เกรด 5, TPAT22 และสอบตรงคณะดนตรี มีบทเรียนทีละขั้น ข้อสอบจำลองพร้อมรายงานผล แผนเรียนตามวันสอบ และเฉลยบอกเหตุผลทุกข้อ</p>
+          <div class="hero-chips" aria-label="คอร์สทั้งหมด"><div class="hero-track">${chips}<span aria-hidden="true">${chips}</span></div></div>
+          <div class="lp-cta"><button class="btn primary big" data-ux="to-courses">เลือกคอร์สของคุณ →</button><a class="btn big" href="#/try">ลองทำ 5 ข้อ ไม่ต้องมีรหัส</a></div>
+          <p class="small muted lp-note">ใช้ฟรี ขอรหัสเข้าเรียนฟรีทาง <a href="${X.LINE}" target="_blank" rel="noopener">LINE k.kaewta19</a> รหัสใช้ได้ 14 วัน · มีรหัสแล้ว <button class="link" data-ux="code-open">เข้าเรียน</button></p>
+        </section>
+        <section class="lp-demo">
+          <div><p class="eyebrow">ลองได้เลยตรงนี้</p><h2>ตอบข้อนี้ดู แล้วจะเห็นว่าเฉลยละเอียดแค่ไหน</h2>
+            <p class="muted">ทุกข้อในเว็บเป็นแบบนี้ ตอบแล้วเห็นเฉลยทันที บอกวิธีคิดทีละขั้น และบอกว่าทำไมตัวเลือกอื่นจึงผิด</p>
+            <div class="lp-by"><img src="img/dream.jpg" alt="ครูดรีม Kaewta Hongsa"><div><b>Kaewta Hongsa (Dream)</b><span>ครูคลาริเน็ต · ABRSM · Audition prep</span></div></div></div>
           <div class="lp-try" id="lpTry"></div>
         </section>
-        <section class="lp-sec"><h2>อยากเรียนเรื่องไหน</h2><p class="sub">กดดูว่าแต่ละคอร์สเรียนอะไร แล้วลองทำโจทย์ตัวอย่างได้ทันที</p>
-          ${goalsHTML((id) => '#/preview/' + id, true)}</section>
+        <div class="lp-nums"><span><b>${nums.c}</b><i>คอร์ส</i></span><span><b>${nums.l}</b><i>บทเรียนทีละขั้น</i></span><span><b>${nums.s}</b><i>ชุดฝึก</i></span><span><b>ฟรี</b><i>ทุกคอร์ส ทุกชุดฝึก</i></span></div>
+        <section class="lp-sec" id="lpCourses"><h2>อยากเรียนเรื่องไหน</h2><p class="sub">กดดูว่าแต่ละคอร์สเรียนอะไร แล้วลองทำโจทย์ตัวอย่างได้ทันที</p>
+          ${goalsHTML(pageURL, true)}</section>
         <section class="lp-sec"><h2>เรียนในเว็บนี้ยังไง</h2>
           <ol class="how"><li><b>อ่านบทเรียนสั้น ๆ ทีละขั้น</b><span>ทุกขั้นมีภาพโน้ตและตัวอย่าง อ่านจบขั้นหนึ่งแล้วค่อยไปขั้นถัดไป</span></li>
             <li><b>ทำโจทย์ แล้วเห็นเฉลยทันที</b><span>เฉลยบอกวิธีคิดทีละขั้น และบอกว่าทำไมตัวเลือกอื่นจึงผิด</span></li>
             <li><b>ผิดเรื่องไหน ได้ฝึกเรื่องนั้นซ้ำ</b><span>ครูดรีมเห็นคะแนนของทุกคน จึงช่วยดูได้ว่าควรฝึกอะไรต่อ</span></li></ol></section>
+        <section class="lp-sec"><h2>มีอะไรให้ใช้บ้าง</h2><p class="sub">ทุกอย่างอยู่ในเว็บเดียว เปิดจากมือถือได้เลย</p>
+          <div class="why">${WHY().map(([k, t, d, href]) => `<${href ? `a href="${href}"` : 'div'} class="why-card"><span class="tag">${k}</span><b>${t}</b><span>${d}</span></${href ? 'a' : 'div'}>`).join('')}</div></section>
         ${X.priceHTML(false)}
+        <section class="card lp-teacher"><div><p class="eyebrow">สำหรับครูสอนดนตรี</p><h2>ครูมีห้องของครูแยกต่างหาก</h2><p class="muted">ชุดสอนแบบสไลด์ แผนการสอน ใบงาน ข้อสอบฉบับพิมพ์ โจทย์ฉายหน้าห้อง และการบ้านที่ระบบตรวจให้ ลองเปิดได้เลยโดยไม่ต้องสมัคร</p></div><a class="btn" href="#/teachers">ดูฝั่งครู</a></section>
+        <section class="card lp-who"><img src="img/dream.jpg" alt="ครูดรีม Kaewta Hongsa"><div><p class="eyebrow">คนทำเว็บนี้</p><h2>ครูดรีม (Kaewta Hongsa) ครูคลาริเน็ต</h2>
+          <p class="muted">บทเรียน โจทย์ และเฉลยทุกข้อ Clarinerd แต่งขึ้นเองตามหัวข้อในหลักสูตรและโครงสร้างข้อสอบที่หน่วยงานเผยแพร่ ไม่ใช่ข้อสอบจริง เจอข้อไหนไม่เข้าใจ กดปุ่มถามครูใต้เฉลยของข้อนั้นได้</p>
+          <div class="row"><a class="btn" href="${X.YT}" target="_blank" rel="noopener">ช่อง YouTube Clarinerd</a><a class="btn ghost" href="#/about">เกี่ยวกับและข้อชี้แจง</a></div></div></section>
+        ${SITE().faq.length ? `<section class="lp-sec" id="lpFaq"><h2>คำถามที่พบบ่อย</h2>${faqHTML(SITE().faq)}</section>` : ''}
+        <section class="trial pv-cta lp-final"><div><b>เริ่มจากลองทำ 5 ข้อ</b> เลือกคอร์สที่สนใจ ทำได้ทันทีโดยไม่ต้องสมัคร ตอบแล้วเห็นเฉลยทุกข้อ</div><a class="btn primary" href="#/try">ลองทำ 5 ข้อ</a></section>
         ${donateCard()}
-        <section class="card lp-teacher"><div><p class="eyebrow">สำหรับครูสอนดนตรี</p><h2>ครูมีห้องของครูแยกต่างหาก</h2><p class="muted">แผนการสอน ใบงาน โจทย์ฉายหน้าห้อง และการบ้านที่ระบบตรวจให้</p></div><a class="btn" href="#/teachers">ดูฝั่งครู</a></section>
         ${newsLine(['นักเรียน', 'บทเรียน', 'ข้อสอบ'])}
+        ${SITE().pages.tpat22 ? '<p class="small muted lp-links">อ่านเพิ่ม: <a href="glossary/">ศัพท์ดนตรีพร้อมคำอธิบาย</a> · <a href="teachers/">สื่อการสอนสำหรับครู</a></p>' : ''}
         <section class="yt">
           <div><h2>ดูคลิปสอนคลาริเน็ตบน YouTube</h2><p>เทคนิคการเป่า สเกล และเรื่องการเตรียมสอบ ที่ช่อง Clarinerd (@Clarinerdth)</p></div>
           <a class="btn" href="${X.YT}" target="_blank" rel="noopener">ไปที่ช่อง</a>
@@ -162,6 +221,9 @@
     };
     if (open && !f.msg) setTimeout(() => { const i = $('code'); if (i) i.focus(); }, 60);
   };
+
+  /* #/enter — ลิงก์ "เข้าเรียน" จากหน้านอกตัวแอป (หน้าคอร์สที่ tools/build_pages.js สร้าง): เปิดหน้าแรกพร้อมช่องใส่รหัส */
+  PAGES.enter = () => { OPEN_CODE = true; C().go('#/'); };
 
   /* =========================================================
      ลองทำ 5 ข้อ (#/try) หน้าตาเดียวกับตอนเรียนจริง
@@ -262,6 +324,7 @@
     return { kind: 'done', c };
   }
   const unitNo = (u, i) => (/^บทที่/.test(u.title) ? '' : `บทที่ ${i + 1} · `);
+  window.CN_UX = { courseNext, contHTML: (...a) => contHTML(...a), key, faqHTML, pageURL, pubTop }; // ใช้โดย js/plan.js
   function contHTML(nx, rec, o = {}) {
     const X = C(), c = nx.c, where = o.inCourse ? '' : esc(c.short || c.title) + ' · ', w = X.weakTags(rec.code, c.id);
     let title, sub, btn;
@@ -317,6 +380,7 @@
         ${fresh && nx && !pickFirst ? '<p class="small muted ux-first">ทำชุดแรกเสร็จเมื่อไร ระบบจะเริ่มนับวันฝึกต่อเนื่องและแต้มสะสมให้</p>' : ''}
         ${pickFirst ? `<div class="sec-h" style="margin-top:0"><h2>เริ่มจากคอร์สไหนดี</h2></div><p class="small muted" style="margin:-4px 0 12px">เลือก 1 คอร์ส แล้วระบบจะพาไปทีละขั้น เปลี่ยนคอร์สได้ทุกเมื่อ</p><div class="ux-courses">${open.map(courseRow).join('')}</div>` : ''}
         ${HOOKS.studentHome ? HOOKS.studentHome(rec) : ''}
+        ${quick()}
         ${stats}
         ${open.length && !pickFirst ? `<div class="sec-h"><h2>คอร์สของฉัน</h2></div><div class="ux-courses">${open.map(courseRow).join('')}</div>` : ''}
         ${locked.length ? `<details class="ux-more"><summary>คอร์สอื่นที่ยังไม่ได้เปิด (${locked.length})</summary>
@@ -375,6 +439,7 @@
         <div class="page-head" style="--c:${c.color};margin-bottom:0"><h1 class="accent-title">${esc(c.title)}</h1>
           <div class="cp-prog"><div class="progress"><i style="width:${X.pct(done, sets.length)}%"></i></div><span>ทำแล้ว ${done} จาก ${sets.length} ชุด</span></div></div>
         ${contHTML(nx, rec, { fresh, inCourse: true })}
+        ${HOOKS.coursePlan ? HOOKS.coursePlan(c, rec) : ''}
         ${c.examInfo ? `<div class="cp-links"><a href="#/info/${c.id}">ข้อมูลการสอบ ${esc(c.short || '')}</a></div>` : ''}
         <div class="sec-h cp-rule"><h2>บททั้งหมด</h2><span class="small muted">แต่ละบท อ่านบทเรียนก่อน แล้วฝึกทีละชุด</span></div>
         ${units}
@@ -467,6 +532,7 @@
     const a = t.dataset.ux, X = C();
     if (a === 'code-open') { const f = $('loginForm'); if (!f) return; f.hidden = false; f.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => { const i = $('code'); if (i) i.focus({ preventScroll: true }); }, 250); return; }
     if (a === 'code-close') { const f = $('loginForm'); if (f) f.hidden = true; return; }
+    if (a === 'to-courses') { const el = $('lpCourses'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
     if (a === 'code-go') { OPEN_CODE = true; return; }
     if (a === 'copy') return X.copyText(t, t.dataset.msg);
     if (a === 'lq-pick' && LQ && LQ.resp === null) { LQ.resp = +t.dataset.j; return lqDraw(); }

@@ -1,0 +1,130 @@
+/* =========================================================
+   light.css — โหมดสว่าง (19 ธ.ค. 2569)
+   ดรีมเลือก "เพิ่มโหมดสว่าง สลับได้": พื้นขาวสะอาดแบบเว็บเตรียมสอบ goarno.io แต่ยังใช้สีเขียวของ Clarinerd
+   เปิดใช้เมื่อ <html data-theme="light"> (ปุ่มสลับและการจำค่าอยู่ใน js/theme.js) ตั้งแต่ 20 ธ.ค. 2569 โหมดสว่างเป็นค่าเริ่มต้น โหมดมืดคือสีเดิมใน css/style.css
+   ไฟล์นี้ทำสองอย่าง
+     1) เปลี่ยนค่าตัวแปรสีของ css/style.css
+     2) แก้จุดที่ไฟล์เดิมเขียนสีตายตัวไว้สำหรับพื้นดำ (เส้นขาวโปร่ง ตัวอักษรดำบนปุ่มสีขาว ฯลฯ)
+   เพิ่มหน้าใหม่: ใช้ตัวแปรสี (--card --ink --line …) อย่าเขียนสีตายตัว จะได้ไม่ต้องมาแก้ที่นี่
+   ========================================================= */
+html[data-theme="light"] {
+  --paper: #f5f6f4;
+  --paper-2: #e9ebe7;
+  --card: #ffffff;
+  --ink: #101113;
+  --ink-2: #34363b;
+  --muted: #696c74;
+  --line: #e2e4df;
+  --line-2: #cbcec8;
+  --gold: #0a8a3b;
+  --gold-soft: #dff5e6;
+  --brand: #0a8a3b;
+  --accent: #0a8a3b;
+  --good: #0a8a3b;
+  --mid: #a66300;
+  --low: #cf2a39;
+  --good-bg: #e3f6ea;
+  --mid-bg: #fcf0d9;
+  --low-bg: #fde7e9;
+  color-scheme: light;
+}
+
+/* ---------- ชิ้นส่วนพื้นฐาน ---------- */
+html[data-theme="light"] .card { box-shadow: 0 0 0 1px rgba(16, 17, 19, .05), 0 1px 2px rgba(16, 17, 19, .05); }
+html[data-theme="light"] .card .card { box-shadow: none; }
+html[data-theme="light"] .btn.primary { background: #1ed760; border-color: #1ed760; color: #000; }
+html[data-theme="light"] .btn.primary:hover { background: #3be477; border-color: #3be477; color: #000; }
+html[data-theme="light"] .btn.hint { border-color: var(--gold); color: var(--gold); }
+html[data-theme="light"] .btn.audio { background: #1ed760; border-color: #1ed760; color: #000; }
+html[data-theme="light"] .top nav a.on,
+html[data-theme="light"] .tag.part,
+html[data-theme="light"] .toc a:hover,
+html[data-theme="light"] .ex-lang button.on,
+html[data-theme="light"] .pr-tabs a.on,
+html[data-theme="light"] .pay-tabs a.on { color: #fff; }
+html[data-theme="light"] .brand .dot { box-shadow: 0 0 0 4px rgba(30, 215, 96, .18); background: #1ed760; }
+html[data-theme="light"] input, html[data-theme="light"] textarea, html[data-theme="light"] select { background: #fff; border-color: var(--line-2); }
+html[data-theme="light"] input:focus, html[data-theme="light"] textarea:focus, html[data-theme="light"] select:focus { border-color: var(--ink); }
+html[data-theme="light"] .progress { background: var(--line-2); }
+html[data-theme="light"] .progress i { background: var(--c, var(--gold)); }
+html[data-theme="light"] .chips span,
+html[data-theme="light"] .tag.lv.mid,
+html[data-theme="light"] .choice .letter,
+html[data-theme="light"] .kc span { background: rgba(16, 17, 19, .07); }
+html[data-theme="light"] .choice:hover:not(:disabled) { background: #dfe2dc; }
+html[data-theme="light"] .choice.picked .letter, html[data-theme="light"] .choice.right .letter, html[data-theme="light"] .choice.wrong .letter, html[data-theme="light"] .kc.right span { color: #fff; }
+html[data-theme="light"] .staff { box-shadow: inset 0 0 0 1px var(--line); background: #fff; }
+html[data-theme="light"] .sm-item .staff, html[data-theme="light"] .sheet .staff, html[data-theme="light"] .deck-slide .staff { box-shadow: none; }
+html[data-theme="light"] .login-card { background: var(--card); border-color: var(--line); box-shadow: 0 30px 70px -40px rgba(16, 17, 19, .45); }
+html[data-theme="light"] .gl-sheet { box-shadow: 0 30px 80px -30px rgba(16, 17, 19, .5); }
+html[data-theme="light"] .gl-veil { background: rgba(16, 17, 19, .45); }
+html[data-theme="light"] .yt { background: linear-gradient(100deg, #ffe3e7, var(--card) 55%); }
+html[data-theme="light"] .landing::before { background: radial-gradient(closest-side, rgba(30, 215, 96, .2), transparent 70%); }
+html[data-theme="light"] .landing::after { background: radial-gradient(closest-side, rgba(139, 92, 246, .13), transparent 70%); }
+html[data-theme="light"] .news li,
+html[data-theme="light"] .plan-row,
+html[data-theme="light"] main.lesson-page .pv-q + .pv-q,
+html[data-theme="light"] .lesson-body .step-h { border-top-color: rgba(16, 17, 19, .1); }
+html[data-theme="light"] .learn-step.done { background: rgba(16, 17, 19, .03); border-color: rgba(16, 17, 19, .1); }
+html[data-theme="light"] .path li { background: rgba(16, 17, 19, .04); }
+html[data-theme="light"] .rank-tier { --t: #696c74; }
+html[data-theme="light"] .rank-tier.t2 { --t: #7d8291; }
+html[data-theme="light"] .rank-tier.t3 { --t: #b07d00; }
+html[data-theme="light"] .rank-tier.t4 { --t: #0a8a3b; }
+html[data-theme="light"] .rank-tier.t5 { --t: #0b7fa8; }
+html[data-theme="light"] .rank-tier.t6 { --t: #8a3fd1; }
+html[data-theme="light"] .callout.prog { background: linear-gradient(90deg, rgba(245, 158, 11, .2), rgba(245, 158, 11, .06)); }
+html[data-theme="light"] .wm { opacity: .05; }
+
+/* ---------- หน้าแรกและหน้าใหม่ (css/ux.css) ---------- */
+html[data-theme="light"] .lp-code { border-color: var(--line); }
+html[data-theme="light"] .lp-try { border-color: var(--line); background: var(--card); box-shadow: 0 30px 70px -44px rgba(16, 17, 19, .5); }
+html[data-theme="light"] .ux-cont .cont-weak { border-top-color: rgba(16, 17, 19, .1); }
+html[data-theme="light"] .tabbar { box-shadow: 0 -1px 0 var(--line); }
+html[data-theme="light"] .goal, html[data-theme="light"] .ux-course, html[data-theme="light"] .why-card, html[data-theme="light"] .how li, html[data-theme="light"] .faq details,
+html[data-theme="light"] .plan-week, html[data-theme="light"] .plan-top, html[data-theme="light"] .plan-goal, html[data-theme="light"] .vc-cat, html[data-theme="light"] .gm-mode,
+html[data-theme="light"] .news-line, html[data-theme="light"] .pg-terms > div, html[data-theme="light"] .pv-outline li, html[data-theme="light"] details.unit2 { box-shadow: 0 0 0 1px rgba(16, 17, 19, .05), 0 1px 2px rgba(16, 17, 19, .04); }
+html[data-theme="light"] .lp-nums, html[data-theme="light"] .ux-stats, html[data-theme="light"] .pg-nums { box-shadow: 0 0 0 1px var(--line); }
+html[data-theme="light"] .pg-nums span { background: #fff; }
+html[data-theme="light"] .lp-nums span:last-child b { color: var(--gold); }
+html[data-theme="light"] .plan-form input, html[data-theme="light"] .plan-form select { color-scheme: light; background: #fff; }
+html[data-theme="light"] .side { background: #fff; }
+
+/* ---------- ฝั่งครู: โทนกระดาษ ตัวเน้นเป็นน้ำตาลทอง ปุ่มหลักสีหมึก ---------- */
+html[data-theme="light"] body[data-side="teacher"] { --gold: #7a6226; --brand: #7a6226; --accent: #7a6226; --gold-soft: #f3ead3; }
+html[data-theme="light"] body[data-side="teacher"] .btn.primary { background: #16161a; border-color: #16161a; color: #fff; }
+html[data-theme="light"] body[data-side="teacher"] .btn.primary:hover { background: #000; border-color: #000; color: #fff; }
+html[data-theme="light"] body[data-side="teacher"] .brand .dot { background: #b9a777; box-shadow: 0 0 0 4px rgba(185, 167, 119, .25); }
+html[data-theme="light"] body[data-side="teacher"] .trial { background: linear-gradient(90deg, #f3ead3, rgba(243, 234, 211, .25)); }
+html[data-theme="light"] body[data-side="teacher"] .landing::before { background: radial-gradient(closest-side, rgba(185, 167, 119, .3), transparent 70%); }
+html[data-theme="light"] body[data-side="teacher"] .landing::after { background: radial-gradient(closest-side, rgba(185, 167, 119, .16), transparent 70%); }
+html[data-theme="light"] .top.ux.tk { border-bottom-color: var(--line); }
+html[data-theme="light"] .tk-pack { border-color: var(--line); }
+html[data-theme="light"] .tk-chips button.on { color: #fff; }
+html[data-theme="light"] .deck-tools .btn.on { color: #fff; }
+/* ชุดสอนแบบสไลด์เป็นเวทีมืดเสมอ (ฉายขึ้นจอ) จึงคืนค่าสีโหมดมืดให้ส่วนรอบสไลด์ */
+html[data-theme="light"] main.deck, html[data-theme="light"] .deck-nav {
+  --paper: #0b0b0d; --paper-2: #232327; --card: #151518; --ink: #ffffff; --ink-2: #d6d6da; --muted: #9a9aa3; --line: #26262b; --line-2: #3a3a41;
+  --gold: #f3ead3; --brand: #f3ead3; --accent: #f3ead3; --gold-soft: #2b2820; color: var(--ink);
+}
+html[data-theme="light"] main.deck .btn.primary { background: #f3ead3; border-color: #f3ead3; color: #111; }
+html[data-theme="light"] main.deck .deck-slide .btn.primary { background: #16161a; border-color: #16161a; color: #fff; }
+
+/* ---------- ห้องซ้อม (css/practice.css) ---------- */
+html[data-theme="light"] .pr-beat.quiet .pr-dot.on { background: #aab; }
+html[data-theme="light"] .pr-lt.inh { background: #dcebff; }
+html[data-theme="light"] .pr-lt.rest { background: #ece4f5; }
+html[data-theme="light"] .pr-recbox.live { background: #fde7e9; }
+html[data-theme="light"] .pr-lt-bar, html[data-theme="light"] .pr-level { background: rgba(16, 17, 19, .1); }
+
+/* ---------- แถบบนของหน้าสาธารณะ: แถบเข้มบนพื้นสว่าง (คงดำ–เขียวของ Clarinerd ไว้ที่แถบบน) ---------- */
+html[data-theme="light"] .top.ux.pub { --paper: #101113; --paper-2: #232327; --ink: #ffffff; --ink-2: #d6d6da; --muted: #a2a4ad; --line: #26262b; --line-2: #44464d; --gold: #1ed760; --gold-soft: #12381f; background: #101113; color: #fff; }
+html[data-theme="light"] .top.ux.pub .btn.sm { color: #fff; }
+html[data-theme="light"] body[data-side="teacher"] .top.ux.pub { --gold: #f3ead3; border-bottom-color: #101113; }
+html[data-theme="light"] .top.ux.pub .brand .dot { background: #1ed760; box-shadow: 0 0 14px rgba(30, 215, 96, .8); }
+html[data-theme="light"] body[data-side="teacher"] .top.ux.pub .brand .dot { background: #f3ead3; box-shadow: 0 0 14px rgba(243, 234, 211, .7); }
+/* ---------- ส่วนบนของหน้าแรก ---------- */
+html[data-theme="light"] .hero-pill { background: #fff; box-shadow: 0 0 0 1px var(--line), 0 6px 18px -10px rgba(16, 17, 19, .3); }
+html[data-theme="light"] .hero-track a { background: #fff; box-shadow: 0 0 0 1px var(--line); }
+html[data-theme="light"] .lp-hero2 h1 em { color: #0a8a3b; }
+html[data-theme="light"] .qk a { box-shadow: 0 0 0 1px rgba(16, 17, 19, .05), 0 1px 2px rgba(16, 17, 19, .04); }

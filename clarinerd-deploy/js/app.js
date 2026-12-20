@@ -676,7 +676,7 @@
       let cls = '';
       if (reveal) cls = i === q.answer ? 'right' : i === P.resp[P.idx] ? 'wrong' : 'dim';
       else if (P.resp[P.idx] === i) cls = 'picked';
-      return `<button class="choice ${cls}" data-choice="${i}" ${reveal ? 'disabled' : ''}><span class="letter">${'กขคง'[i] || i + 1}</span><span>${esc(ch)}</span></button>`;
+      return `<button class="choice ${cls}" data-choice="${i}" ${reveal ? 'disabled' : ''}><span class="letter">${'กขคงจฉ'[i] || i + 1}</span><span>${esc(ch)}</span></button>`;
     }).join('');
 
     const last = P.idx === P.qs.length - 1;
@@ -737,7 +737,7 @@
     clearInterval(timerId); Music.stop();
     const P = PLAY;
     const items = P.qs.map((q, i) => ({
-      tag: q.tag, q: q.q, e: q.e || '', ex: q.ex ? { qAlt: q.ex.qAlt, th: q.ex.th, en: q.ex.en, why: q.ex.why, whyEn: q.ex.whyEn, tip: q.ex.tip, tipEn: q.ex.tipEn } : undefined,
+      tag: q.tag, part: q.part, q: q.q, e: q.e || '', ex: q.ex ? { qAlt: q.ex.qAlt, th: q.ex.th, en: q.ex.en, why: q.ex.why, whyEn: q.ex.whyEn, tip: q.ex.tip, tipEn: q.ex.tipEn } : undefined,
       chosen: P.resp[i] === null ? null : q.choices[P.resp[i]],
       correct: q.choices[q.answer], ok: P.resp[i] === q.answer,
     }));
@@ -795,6 +795,7 @@
           ${window.CN_HOOKS && window.CN_HOOKS.resultActions ? window.CN_HOOKS.resultActions(a, rec) : `<div class="row"><button class="btn primary" data-play="${a.courseId}|${a.setId}|${a.mode}">ทำอีกครั้ง</button>${weakTags(rec.code, a.courseId).length ? `<button class="btn" data-play="${a.courseId}|weak|practice">ฝึกจุดอ่อน</button>` : ''}<a class="btn ghost" href="#/course/${a.courseId}">เลือกชุดอื่น</a></div>`}${certOK(a) ? `<p class="cert-link"><a href="#/cert/${a.id}">รับเกียรติบัตรของการทดสอบนี้ →</a></p>` : ''}</div>
         </section>
         ${gainHTML(a, Store.attemptsFor(rec.code))}
+        ${window.CN_HOOKS && window.CN_HOOKS.resultReport ? window.CN_HOOKS.resultReport(a, rec) : ''}
         <section class="card"><h2>คะแนนแยกตามหัวข้อ</h2>${breakdownHTML(a.items)}</section>
         <section class="card"><h2>ทบทวนคำตอบ</h2>
           <label class="toggle"><input type="checkbox" id="onlyWrong"> แสดงเฉพาะข้อที่ผิด</label>
@@ -1423,7 +1424,7 @@
     const r = PV.resp[i], done = r !== null;
     const choices = q.choices.map((ch, j) => {
       const cls = !done ? '' : j === q.answer ? 'right' : j === r ? 'wrong' : 'dim';
-      return `<button class="choice ${cls}" data-pv="${i}|${j}" ${done ? 'disabled' : ''}><span class="letter">${'กขคง'[j] || j + 1}</span><span>${esc(ch)}</span></button>`;
+      return `<button class="choice ${cls}" data-pv="${i}|${j}" ${done ? 'disabled' : ''}><span class="letter">${'กขคงจฉ'[j] || j + 1}</span><span>${esc(ch)}</span></button>`;
     }).join('');
     return `${PV.plain ? '' : `<span class="tag lv ${LV[q.lv] || ''}">ระดับ${esc(q.lv)}</span> `}<span class="tag">${esc(q.tag)}</span>
       <h3>${i + 1}. ${esc(q.q)}</h3>
@@ -1496,7 +1497,7 @@
      ========================================================= */
   let CLASS = null; // { title, sub, qs, idx, shown, back, demo }
   let SHEET = null; // { title, sub, qs, back, demo, key }
-  const LETTERS = 'กขคง';
+  const LETTERS = 'กขคงจฉ'; // โจทย์บางชนิดมี 5 ตัวเลือก (เช่น ชนิดของขั้นคู่ ABRSM Grade 4) เดิมมีแค่ 4 ตัว เฉลยของครูจึงขึ้น undefined
   const demoQuestions = (id) => {
     const m = PREVIEW[id]; if (!m) return null;
     return m.gen ? m.gen.map(([g]) => Music.GEN[g]()) : ((window.SAMPLES || {})[id] || null);
