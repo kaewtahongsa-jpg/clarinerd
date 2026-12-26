@@ -327,7 +327,7 @@
   const thDateLong = (key) => new Date(key + 'T12:00:00').toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long' });
   async function inviteText(g) {
     const a = await account(), site = X().siteURL();
-    const join = window.Store.payEnabled ? `สมัครได้ที่ ${site}#/buy ได้รหัสทันที` : 'ขอรหัสฟรีทาง LINE k.kaewta19';
+    const join = window.Store.payEnabled ? `สมัครได้ที่ ${site}#/buy ได้รหัสทันที` : `สมัครสมาชิกเดือนละ ${(window.SITE || {}).price || 39} บาท ทาง LINE k.kaewta19`;
     return `${a && a.name ? a.name : 'ครู'}ชวนเข้ากลุ่ม “${g.name}” ในเว็บ Clarinerd\n1) เข้า ${site} แล้วใส่รหัสเข้าเรียนของตัวเอง\n2) ที่หน้าห้องเรียนของฉัน กด “มีรหัสกลุ่มจากครู” แล้วใส่รหัสกลุ่ม ${g.join}\nยังไม่มีรหัสเข้าเรียน? ${join}`;
   }
 
@@ -745,7 +745,7 @@
      ========================================================= */
   HOOKS.teacherSignup = () => {
     setTimeout(fillSignup, 0);
-    return `<section class="trial pv-cta" id="ttSignup"><div><b>อยากใช้กับนักเรียนของตัวเอง?</b> บัญชีครูใช้ฟรี ทัก LINE บอกว่าเป็นครูและสอนอะไร ดรีมจะเปิดบัญชีให้ ใช้ได้ครั้งละ 14 วัน นักเรียนของครูขอรหัสเข้าเรียนได้ฟรีเหมือนกัน</div>
+    return `<section class="trial pv-cta" id="ttSignup"><div><b>อยากใช้กับนักเรียนของตัวเอง?</b> บัญชีครูใช้ฟรี ทัก LINE บอกว่าเป็นครูและสอนอะไร ดรีมจะเปิดบัญชีให้ ใช้ได้ครั้งละ 14 วัน นักเรียนของครูสมัครสมาชิกเป็นรายคน เดือนละ ${(window.SITE || {}).price || 39} บาท</div>
       <a class="btn primary" href="${X().LINE}" target="_blank" rel="noopener">ทัก LINE k.kaewta19</a></section>`;
   };
   async function fillSignup() {
@@ -754,7 +754,7 @@
     const L = X().LINE;
     box.className = 'card tt-signup';
     box.innerHTML = `<p class="eyebrow">บัญชีครู</p><h2>สมัครบัญชีครูฟรี เริ่มได้เลยตอนนี้</h2>
-      <p class="muted">ไม่ต้องรอ ไม่มีค่าสมาชิก ตั้งกลุ่ม สั่งการบ้าน และทำใบงานได้ทันที บัญชีใช้ได้ครั้งละ 14 วัน ครบแล้วทัก LINE k.kaewta19</p>
+      <p class="muted">ไม่ต้องรอ บัญชีครูใช้ฟรี ตั้งกลุ่ม สั่งการบ้าน และทำใบงานได้ทันที บัญชีใช้ได้ครั้งละ 14 วัน ครบแล้วทัก LINE k.kaewta19</p>
       <form class="form-grid" id="suF">
         <label>ชื่อที่นักเรียนจะเห็น<input id="suName" required maxlength="60" placeholder="เช่น ครูแอน" autocomplete="name"></label>
         <label>อีเมล<input id="suEmail" type="email" required autocomplete="email"></label>

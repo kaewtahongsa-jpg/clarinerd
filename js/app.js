@@ -238,12 +238,15 @@
   const LOGO = `<svg viewBox="0 0 32 32" aria-hidden="true"><rect x="13" y="3" width="6" height="22" rx="2" fill="currentColor"/><path d="M10 25h12l-2 5h-8z" fill="currentColor"/><circle cx="16" cy="9" r="1.6" fill="var(--paper)"/><circle cx="16" cy="14" r="1.6" fill="var(--paper)"/><circle cx="16" cy="19" r="1.6" fill="var(--paper)"/></svg>`;
 
   const YT = 'https://www.youtube.com/@Clarinerdth', LINE = 'https://line.me/ti/p/~k.kaewta19';
-  /* ตอนนี้ใช้ฟรีทุกคอร์ส (ดรีมตัดสินใจ 11 ธ.ค. 2569) · โดเนทไม่บังคับ ตั้งลิงก์ที่ donateLink ใน js/config.js · ว่าง = ไม่แสดงปุ่มโดเนท */
+  /* โดเนทปิดแล้ว (ดรีมสั่ง 27 ธ.ค. 2569) donateLink ใน js/config.js ว่าง = ไม่แสดงปุ่มโดเนททั้งเว็บ */
   const DONATE = () => { const u = String((window.CLARINERD_CONFIG || {}).donateLink || '').trim(); return /^https:\/\//.test(u) ? u : ''; };
   const DONATE_NAME = () => String((window.CLARINERD_CONFIG || {}).donateName || 'Easy Donate');
-  /* รหัสนักเรียนใช้ได้ไม่เกิน 14 วัน (ดรีมสั่ง 11 ธ.ค. 2569: เอาค่าสมาชิกออก ใช้โดเนทแทน ใช้ได้สูงสุด 14 วัน) · รหัสเดิมที่ออกไปแล้วไม่ถูกแก้ */
-  const CODE_DAYS = 14;
-  const capExp = (v) => (!v || v > Store.addDays(CODE_DAYS) ? Store.addDays(CODE_DAYS) : v);
+  /* ค่าสมาชิก (ดรีมตัดสินใจ 27 ธ.ค. 2569): เดือนละ 39 บาท ต่อคน เข้าได้ทุกคอร์ส ราคากับจำนวนวันแก้ที่ data/site.js ที่เดียว
+     รหัสนักเรียน: ค่าเริ่มต้น CODE_DAYS วัน (30) ตั้งได้ไม่เกิน CODE_MAX วัน · รหัสเดิมที่ออกไปแล้วไม่ถูกแก้
+     บัญชีครู: ยังใช้ฟรีครั้งละไม่เกิน TEACHER_DAYS วัน (ดรีมสั่ง 11 ธ.ค. 2569 "ครูก็ 14 วัน" ยังไม่ได้สั่งเปลี่ยน) */
+  const CODE_DAYS = (window.SITE && window.SITE.days) || 30, CODE_MAX = 366, TEACHER_DAYS = 14;
+  const capExp = (v) => (!v ? Store.addDays(CODE_DAYS) : v > Store.addDays(CODE_MAX) ? Store.addDays(CODE_MAX) : v);
+  const capStaff = (v) => (!v || v > Store.addDays(TEACHER_DAYS) ? Store.addDays(TEACHER_DAYS) : v);
   const COPY_YEARS = () => { const y = new Date().getFullYear() + 543; return y > 2569 ? `2569–${y}` : '2569'; };
   function header(right = '') {
     return `<header class="top"><a class="brand" href="#/"><span class="dot"></span><b>Clarinerd</b><i>by Dream</i></a><nav>${right}</nav></header>`;
@@ -302,7 +305,7 @@
             <h1>ฝึกทฤษฎีดนตรี<br>และทำข้อสอบ <em>ทุกวัน</em></h1>
             <p class="lead">ดรีมทำเว็บนี้ให้น้อง ๆ เรียนทฤษฎีดนตรีและทำข้อสอบเองได้ทุกวัน ตั้งแต่อ่านโน้ตตัวแรกไปจนถึง ABRSM Theory, TPAT22 และสอบตรงคณะดนตรี บทเรียนอธิบายทีละขั้น ทุกข้อมีเฉลยบอกเหตุผล ตอบผิดตรงไหนจะได้ฝึกเรื่องนั้นซ้ำ และดรีมเห็นคะแนนของทุกคน เลยช่วยดูได้ว่าควรฝึกอะไรต่อ</p>
             <p class="chips"><span>บทเรียนทฤษฎีทีละขั้น</span><span>เฉลยละเอียดทุกข้อ</span><span>ไทย | English</span><span>ฝึกซ้ำเรื่องที่ผิด</span></p>
-            <p class="trial"><b>ตอนนี้ใช้ฟรีทุกคอร์ส</b> — ทัก LINE <a href="${LINE}" target="_blank" rel="noopener">k.kaewta19</a> บอกคอร์สที่อยากเรียน แล้วดรีมจะส่งรหัสเข้าเรียนให้ ใช้ได้ 14 วัน ไม่มีค่าสมาชิก มีเนื้อหาใหม่ทุกสัปดาห์${DONATE() ? ` · อยากให้กำลังใจดรีม <a href="${esc(DONATE())}" target="_blank" rel="noopener">โดเนทผ่าน ${esc(DONATE_NAME())}</a>` : ''}</p>
+            <p class="trial"><b>สมาชิก ${PRICE} บาทต่อเดือน</b> เข้าได้ทุกคอร์ส ทัก LINE <a href="${LINE}" target="_blank" rel="noopener">k.kaewta19</a> บอกคอร์สที่อยากเรียน แล้วดรีมจะส่งวิธีสมัครและรหัสเข้าเรียนให้ รหัสใช้ได้ ${CODE_DAYS} วัน มีเนื้อหาใหม่ทุกสัปดาห์${PAY() ? ' หรือ <a href="#/buy">สมัครและจ่ายออนไลน์ ได้รหัสทันที</a>' : ''}</p>
           </div>
           <div class="side">
             <div class="teacher"><img src="img/dream.jpg" alt="ครูดรีม Kaewta Hongsa"><div><b>Kaewta Hongsa (Dream)</b><span>ครูคลาริเน็ต · ABRSM · Audition prep</span></div></div>
@@ -923,7 +926,7 @@
     const list = Store.codes(), att = Store.attempts();
     $app.innerHTML = `${adminNav('codes')}
       <main>
-        <div class="page-head"><h1>นักเรียนของฉัน</h1><p class="muted">${window.CN_PAGES && window.CN_PAGES['admin/groups'] ? 'นักเรียนที่เข้ากลุ่มของครูด้วยรหัสกลุ่ม และนักเรียนที่ครูดรีมผูกให้ จะขึ้นในรายชื่อนี้' : 'นักเรียนขอรหัสเข้าเรียน Clarinerd ได้ฟรี แล้วแจ้งชื่อครูตอนขอรหัส ครูดรีมจะผูกนักเรียนเข้ามาในรายชื่อนี้ให้'}</p></div>
+        <div class="page-head"><h1>นักเรียนของฉัน</h1><p class="muted">${window.CN_PAGES && window.CN_PAGES['admin/groups'] ? 'นักเรียนที่เข้ากลุ่มของครูด้วยรหัสกลุ่ม และนักเรียนที่ครูดรีมผูกให้ จะขึ้นในรายชื่อนี้' : `นักเรียนสมัครสมาชิก Clarinerd (เดือนละ ${PRICE} บาท) แล้วแจ้งชื่อครูตอนสมัคร ครูดรีมจะผูกนักเรียนเข้ามาในรายชื่อนี้ให้`}</p></div>
         ${window.CN_PAGES && window.CN_PAGES['admin/groups'] ? '<section class="trial pv-cta"><div><b>เพิ่มนักเรียนเอง</b> ตั้งกลุ่มในแท็บ “กลุ่ม” แล้วส่งรหัสกลุ่มให้นักเรียนใส่ที่หน้าห้องเรียนของตัวเอง ถ้านักเรียนยังไม่มีรหัสเข้าเรียน ส่งข้อความชวนสมัครให้ก่อน</div><span class="row"><a class="btn primary" href="#/admin/groups">ไปที่กลุ่ม</a><button class="btn" id="invCopy">คัดลอกข้อความชวนสมัคร</button></span></section>' : '<section class="trial pv-cta"><div><b>ให้นักเรียนสมัครอย่างไร</b> ส่งข้อความนี้ให้นักเรียนหรือผู้ปกครอง แล้วให้บอกชื่อครูตอนทัก LINE</div><button class="btn primary" id="invCopy">คัดลอกข้อความชวนนักเรียน</button></section>'}
         <section class="card">
           <h2>รายชื่อ (${list.length})</h2>
@@ -936,7 +939,7 @@
       </main>`;
     const me = ((Store.staff && Store.staff()) || []).find((a) => a.role === 'teacher');
     const site = siteURL();
-    document.getElementById('invCopy').onclick = (e) => copyText(e.target, `ครูใช้เว็บ Clarinerd ให้ฝึกทำข้อสอบดนตรีและส่งการบ้าน\nใช้ฟรีทุกคอร์ส ไม่มีค่าสมาชิก\n1) ดูตัวอย่างที่ ${site}\n2) ทัก LINE k.kaewta19 แล้วบอกว่าเป็นนักเรียนของ${me && me.name ? ' ' + me.name : 'ครูคนไหน'}\nเมื่อได้รหัสแล้ว ครูจะเห็นคะแนนและการบ้านในระบบ`);
+    document.getElementById('invCopy').onclick = (e) => copyText(e.target, `ครูใช้เว็บ Clarinerd ให้ฝึกทำข้อสอบดนตรีและส่งการบ้าน\nสมัครสมาชิก ${PRICE} บาทต่อเดือน เข้าได้ทุกคอร์ส\n1) ดูตัวอย่างที่ ${site}\n2) ทัก LINE k.kaewta19 แล้วบอกว่าเป็นนักเรียนของ${me && me.name ? ' ' + me.name : 'ครูคนไหน'}\nเมื่อได้รหัสแล้ว ครูจะเห็นคะแนนและการบ้านในระบบ`);
   }
   function pageAdminCodes() {
     if (!requireAdmin()) return;
@@ -948,12 +951,12 @@
     const att = Store.attempts();
     $app.innerHTML = `${adminNav('codes')}
       <main>
-        <div class="page-head"><h1>รหัสนักเรียน</h1><p class="muted">สร้างรหัสให้นักเรียน แล้วส่งรหัสให้นักเรียนทาง LINE (ตอนนี้ใช้ฟรี รหัสหนึ่งใช้ได้ไม่เกิน 14 วัน)${tCol ? ' ถ้านักเรียนบอกว่าเรียนกับครูสมาชิกคนไหน ให้เลือกชื่อครูในช่อง “ครูผู้ดูแล” ครูคนนั้นจะเห็นคะแนนของนักเรียน' : ''}</p></div>
+        <div class="page-head"><h1>รหัสนักเรียน</h1><p class="muted">สร้างรหัสให้นักเรียน แล้วส่งรหัสให้นักเรียนทาง LINE (สมาชิก ${PRICE} บาทต่อเดือน เมื่อนักเรียนโอนแล้วตั้งวันหมดอายุ ${CODE_DAYS} วัน)${tCol ? ' ถ้านักเรียนบอกว่าเรียนกับครูสมาชิกคนไหน ให้เลือกชื่อครูในช่อง “ครูผู้ดูแล” ครูคนนั้นจะเห็นคะแนนของนักเรียน' : ''}</p></div>
         <section class="card">
           <h2>สร้างรหัสใหม่</h2>
           <form id="newCode" class="form-grid">
             <label>ชื่อนักเรียน<input id="nName" required placeholder="เช่น น้องมิว ม.6"></label>
-            <label>ใช้ได้ถึงวันที่<input id="nExp" type="date" required min="${Store.addDays(0)}" max="${Store.addDays(CODE_DAYS)}" value="${Store.addDays(CODE_DAYS)}"><span class="small muted"><button type="button" class="link" data-exp="7">7 วัน</button> · <button type="button" class="link" data-exp="14">14 วัน</button> · ใช้ได้ไม่เกิน 14 วัน</span></label>
+            <label>ใช้ได้ถึงวันที่<input id="nExp" type="date" required min="${Store.addDays(0)}" max="${Store.addDays(CODE_MAX)}" value="${Store.addDays(CODE_DAYS)}"><span class="small muted"><button type="button" class="link" data-exp="7">7 วัน</button> · <button type="button" class="link" data-exp="30">1 เดือน</button> · <button type="button" class="link" data-exp="90">3 เดือน</button></span></label>
             <fieldset><legend>เปิดคอร์ส</legend>${COURSES.map((c) => `<label class="check"><input type="checkbox" name="nc" value="${c.id}" ${c.id === 'tpat22' ? 'checked' : ''}> ${esc(c.title)}</label>`).join('')}</fieldset>
             ${tCol ? `<label>ครูผู้ดูแล<select id="nTeacher">${tOpts(ownerId)}</select></label>` : ''}
             <label>หมายเหตุ (นักเรียนไม่เห็น)<input id="nNote" placeholder="เช่น โอนแล้ว 5 พ.ย."></label>
@@ -969,7 +972,7 @@
             ${tCol ? `<td><select class="mini-sel" data-teacher-of="${esc(c.code)}">${tOpts(c.teacherId)}</select></td>` : ''}
             <td><code>${esc(c.code)}</code></td>
             <td>${COURSES.map((x) => `<label class="mini"><input type="checkbox" data-course="${esc(c.code)}|${x.id}" ${c.courses.includes(x.id) ? 'checked' : ''}>${esc(x.short)}</label>`).join('')}</td>
-            <td><input type="date" class="mini-date" data-exp-of="${esc(c.code)}" max="${Store.addDays(CODE_DAYS)}" value="${c.expires || ''}"></td>
+            <td><input type="date" class="mini-date" data-exp-of="${esc(c.code)}" max="${Store.addDays(CODE_MAX)}" value="${c.expires || ''}"></td>
             <td>${codeStatus(c)}</td>
             <td><a href="#/admin/student/${encodeURIComponent(c.code)}">${att.filter((a) => a.code === c.code).length} ครั้ง</a></td>
             <td class="actions"><button class="link" data-copy="${esc(c.code)}">คัดลอกข้อความ</button>
@@ -1274,7 +1277,7 @@
           <div class="tbl-wrap"><table class="tbl"><thead><tr><th>ชื่อ</th><th>อีเมล</th><th>บทบาท</th><th>บัญชี</th><th>ใช้ได้ถึง</th><th>นักเรียน</th><th></th></tr></thead><tbody>
           ${rows.map((r) => `<tr><td><b>${esc(r.name || '—')}</b></td><td>${esc(r.email || '')}</td><td>${r.role === 'owner' ? 'เจ้าของ' : 'ครู'}</td>
             <td>${r.account ? '<span class="status on">พร้อมใช้</span>' : '<span class="status off">รอสร้างบัญชีใน Supabase</span>'}</td>
-            <td>${r.role === 'owner' ? '—' : r.id ? `<input type="date" class="mini-date" data-until="${r.id}" max="${Store.addDays(CODE_DAYS)}" value="${until(r.id)}">${until(r.id) && until(r.id) < Store.today() ? ' <span class="status off">หมดอายุ</span>' : ''}` : '<span class="small muted">ตั้งได้หลังครูสร้างบัญชี</span>'}</td>
+            <td>${r.role === 'owner' ? '—' : r.id ? `<input type="date" class="mini-date" data-until="${r.id}" max="${Store.addDays(TEACHER_DAYS)}" value="${until(r.id)}">${until(r.id) && until(r.id) < Store.today() ? ' <span class="status off">หมดอายุ</span>' : ''}` : '<span class="small muted">ตั้งได้หลังครูสร้างบัญชี</span>'}</td>
             <td>${r.id ? codes.filter((c) => c.teacherId === r.id).length : 0} คน</td>
             <td class="actions">${r.role === 'owner' ? '' : `<button class="link danger" data-rmst="${esc(r.email)}">เอาออก</button>`}</td></tr>`).join('')}
           </tbody></table></div>
@@ -1290,12 +1293,12 @@
         await Store.prepare('admin');
         // บัญชีครูใช้ได้ไม่เกิน 14 วัน: ถ้าฐานข้อมูลตั้งวันหมดอายุไว้นานกว่านั้น (ฟังก์ชันเดิม +30 วัน) ปรับเป็น 14 วันจากวันนี้
         const st = (Store.staff ? Store.staff() : []).find((x) => (x.email || '').toLowerCase() === em.toLowerCase());
-        if (st && st.role === 'teacher' && (!st.paid_until || st.paid_until > Store.addDays(CODE_DAYS))) await Store.setStaffUntil(st.user_id, Store.addDays(CODE_DAYS));
+        if (st && st.role === 'teacher' && (!st.paid_until || st.paid_until > Store.addDays(TEACHER_DAYS))) await Store.setStaffUntil(st.user_id, Store.addDays(TEACHER_DAYS));
         pageAdminStaff();
         alert(r && r.hasAccount ? 'เพิ่มแล้ว — ครูคนนี้มีบัญชีอยู่แล้ว เข้าสู่ระบบได้เลย' : 'เพิ่มแล้ว — อย่าลืมสร้างบัญชีใน Supabase (Authentication → Add user → Send invitation) ด้วยอีเมลเดียวกัน');
       } catch (x) { err.textContent = 'เพิ่มไม่สำเร็จ: ' + x.message; }
     };
-    $app.querySelectorAll('[data-until]').forEach((inp) => (inp.onchange = async () => { try { await Store.setStaffUntil(inp.dataset.until, capExp(inp.value)); pageAdminStaff(); } catch (x) { alert('บันทึกไม่สำเร็จ: ' + x.message); } }));
+    $app.querySelectorAll('[data-until]').forEach((inp) => (inp.onchange = async () => { try { await Store.setStaffUntil(inp.dataset.until, capStaff(inp.value)); pageAdminStaff(); } catch (x) { alert('บันทึกไม่สำเร็จ: ' + x.message); } }));
     $app.querySelectorAll('[data-rmst]').forEach((b) => (b.onclick = async () => {
       if (!confirm(`เอา ${b.dataset.rmst} ออกจากครูในสังกัด?`)) return;
       try { await Store.removeStaff(b.dataset.rmst); await Store.prepare('admin'); pageAdminStaff(); } catch (x) { alert('ไม่สำเร็จ: ' + x.message); }
@@ -1469,7 +1472,7 @@
         ${outlineHTML(id)}
         <div class="page-head"><h2>ลองทำ ${src.length} ข้อ</h2><p class="muted">มีทั้งข้อง่าย กลาง และยาก กดตอบแล้วจะเห็นเฉลยแบบเดียวกับที่นักเรียนเห็นในคอร์ส <span id="pvScore" class="pv-score"></span></p></div>
         ${PV.qs.map((q, i) => `<article class="card question pv-q" id="pv${i}"></article>`).join('')}
-        <section class="trial pv-cta"><div><b>อยากทำต่อทั้งคอร์ส?</b> ตอนนี้ใช้ฟรี ทัก LINE บอกว่าอยากเรียนคอร์ส “${esc(m.title)}” แล้วดรีมจะส่งรหัสเข้าเรียนให้ ใช้ได้ 14 วัน</div>
+        <section class="trial pv-cta"><div><b>อยากทำต่อทั้งคอร์ส?</b> สมาชิกเดือนละ ${PRICE} บาท เข้าได้ทุกคอร์ส ทัก LINE บอกว่าอยากเรียนคอร์ส “${esc(m.title)}” แล้วดรีมจะส่งวิธีสมัครให้ รหัสใช้ได้ ${CODE_DAYS} วัน</div>
           <a class="btn primary" href="${LINE}" target="_blank" rel="noopener">ทัก LINE k.kaewta19</a></section>
       </main>${footer()}`;
     PV.qs.forEach((_, i) => pvDraw(i));
@@ -1605,11 +1608,11 @@
         <section class="shelf"><h2>เมื่อมีบัญชีครู</h2>
           <div class="pv-cols">
             <section class="card"><h2>ในห้องเรียน</h2><ul class="pv-get"><li>แผนการสอนรายบทฉบับเต็มทุกบท และแผนรายเทอมทุกคอร์ส</li><li>สอนหน้าห้องได้ทุกชุดในทุกคอร์ส ไม่จำกัดจำนวนข้อ</li>${tt ? '<li>ใบงานและแบบทดสอบเลือกหลายหัวข้อและจำนวนข้อได้ บันทึกเก็บไว้พิมพ์หรือสั่งเป็นการบ้าน</li>' : '<li>ใบงานพิมพ์ได้ทุกชุด พร้อมหน้าเฉลย สุ่มชุดใหม่ได้</li>'}<li>โจทย์สุ่มสร้างใหม่ทุกครั้ง ใช้ซ้ำกับหลายห้องได้</li></ul></section>
-            <section class="card"><h2>นอกห้องเรียน</h2><ul class="pv-get">${tt ? '<li>ตั้งกลุ่ม ส่งรหัสกลุ่มให้นักเรียนเข้ากลุ่มเอง</li><li>สั่งการบ้านทั้งกลุ่ม มีวันส่งและคะแนนที่ต้องได้ ระบบนับให้ว่าใครผ่านแล้ว</li>' : ''}<li>นักเรียนของครูขอรหัสเข้าเรียนได้ฟรี แล้วฝึกเองที่บ้านได้ทุกคอร์ส</li><li>เห็นคะแนนรายคน หัวข้อที่อ่อน และใครหายไปหลายวัน</li><li>นักเรียนส่งคำถามใต้เฉลย ครูตอบได้ในระบบ</li></ul></section>
+            <section class="card"><h2>นอกห้องเรียน</h2><ul class="pv-get">${tt ? '<li>ตั้งกลุ่ม ส่งรหัสกลุ่มให้นักเรียนเข้ากลุ่มเอง</li><li>สั่งการบ้านทั้งกลุ่ม มีวันส่งและคะแนนที่ต้องได้ ระบบนับให้ว่าใครผ่านแล้ว</li>' : ''}<li>นักเรียนของครูสมัครสมาชิกเป็นรายคน เดือนละ ${PRICE} บาท แล้วฝึกเองที่บ้านได้ทุกคอร์ส</li><li>เห็นคะแนนรายคน หัวข้อที่อ่อน และใครหายไปหลายวัน</li><li>นักเรียนส่งคำถามใต้เฉลย ครูตอบได้ในระบบ</li></ul></section>
           </div></section>
         ${priceHTML(true)}
         <section class="shelf"><h2>อัปเดตทุกสัปดาห์</h2><section class="card">${newsHTML(1)}</section></section>
-        ${window.CN_HOOKS && window.CN_HOOKS.teacherSignup ? window.CN_HOOKS.teacherSignup() : `<section class="trial pv-cta"><div><b>อยากใช้กับนักเรียนของตัวเอง?</b> ทัก LINE บอกว่าเป็นครูและสอนอะไร ดรีมจะเปิดบัญชีครูให้ ตอนนี้ใช้ฟรีทั้งครูและนักเรียน ครั้งละ 14 วัน</div>
+        ${window.CN_HOOKS && window.CN_HOOKS.teacherSignup ? window.CN_HOOKS.teacherSignup() : `<section class="trial pv-cta"><div><b>อยากใช้กับนักเรียนของตัวเอง?</b> ทัก LINE บอกว่าเป็นครูและสอนอะไร ดรีมจะเปิดบัญชีครูให้ บัญชีครูใช้ฟรี ครั้งละ 14 วัน นักเรียนของครูสมัครสมาชิกเป็นรายคน เดือนละ ${PRICE} บาท</div>
           <a class="btn primary" href="${LINE}" target="_blank" rel="noopener">ทัก LINE k.kaewta19</a></section>`}
         ${s && s.type === 'admin' ? '<p class="center"><a href="#/admin/teach">ไปที่เครื่องมือสอนของฉัน →</a></p>' : ''}
       </div>${footer()}`;
@@ -1624,17 +1627,17 @@
 
   /* ---------- ห้องเตรียมสอน: แผนการสอนรายบท + แผนรายเทอม ---------- */
   const PLANS = window.LESSON_PLANS || {};
-  const PRICE = 90; // บาทต่อเดือน
+  const PRICE = (window.SITE && window.SITE.price) || 39; // บาทต่อเดือน ต่อคน แก้ที่ data/site.js
   const planOf = (c, u) => (PLANS[c] || {})[u];
   const isAdmin = () => { const s = Store.session(); return !!(s && s.type === 'admin'); };
   /** แผนที่เปิดอ่านฟรี = บทแรกของแต่ละคอร์ส (ไม่นับคาบทดสอบ) */
   const freePlan = (cid) => { const c = courseById(cid); const u = c && c.units.find((x) => planOf(cid, x.id) && !planOf(cid, x.id).test); return u ? u.id : null; };
   const sessionsOf = (p) => Math.max(1, Math.round(p.t / 55));
   const planCourses = () => COURSES.filter((c) => !c.comingSoon && PLANS[c.id] && c.units.some((u) => planOf(c.id, u.id)));
-  const priceHTML = (forTeacher) => `<section class="price"><div><p class="eyebrow">Clarinerd</p><p class="price-n"><b>ใช้ฟรี</b> ทุกคอร์ส</p></div>
-    <ul>${(forTeacher ? (window.CN_PAGES && window.CN_PAGES['admin/groups'] ? ['แผนการสอนและแผนรายเทอมครบทุกคอร์ส', 'สอนหน้าห้อง ใบงาน และแบบทดสอบที่บันทึกไว้ใช้ซ้ำ', 'ตั้งกลุ่ม สั่งการบ้านมีวันส่ง และดูผลรายกลุ่ม', 'บัญชีครูใช้ฟรี ใช้ได้ครั้งละ 14 วัน']
-      : ['แผนการสอนและแผนรายเทอมครบทุกคอร์ส', 'สอนหน้าห้องและใบงานได้ทุกชุด สุ่มโจทย์ใหม่ไม่ซ้ำ', 'เนื้อหาและข้อสอบใหม่ทุกสัปดาห์', 'บัญชีครูใช้ฟรี ใช้ได้ครั้งละ 14 วัน']) : ['เข้าได้ทุกคอร์ส ทุกชุดฝึก ทุกข้อมีเฉลยละเอียด', 'เนื้อหาและข้อสอบใหม่ทุกสัปดาห์', 'ข้อมูลการสอบที่ตรวจสอบและลงวันที่ทุกครั้ง', 'ไม่มีค่าสมาชิก ขอรหัสเข้าเรียนได้ฟรี ใช้ได้ 14 วัน']).map((t) => `<li>${t}</li>`).join('')}</ul>
-    <div class="price-cta"><a class="btn primary" href="${LINE}" target="_blank" rel="noopener">${forTeacher ? 'ทัก LINE ขอบัญชีครูฟรี' : 'ทัก LINE ขอรหัสฟรี'}</a>${DONATE() ? `<a class="small" href="${esc(DONATE())}" target="_blank" rel="noopener">อยากให้กำลังใจครูดรีม? โดเนทผ่าน ${esc(DONATE_NAME())}</a>` : ''}<a class="small" href="#/terms">อ่านลิขสิทธิ์และข้อตกลง</a></div></section>`;
+  const priceHTML = (forTeacher) => `<section class="price"><div><p class="eyebrow">${forTeacher ? 'บัญชีครู Clarinerd' : 'สมาชิก Clarinerd'}</p><p class="price-n">${forTeacher ? '<b>ใช้ฟรี</b> ครั้งละ 14 วัน' : `<b>${PRICE}</b> บาท / เดือน`}</p></div>
+    <ul>${(forTeacher ? (window.CN_PAGES && window.CN_PAGES['admin/groups'] ? ['แผนการสอนและแผนรายเทอมครบทุกคอร์ส', 'สอนหน้าห้อง ใบงาน และแบบทดสอบที่บันทึกไว้ใช้ซ้ำ', 'ตั้งกลุ่ม สั่งการบ้านมีวันส่ง และดูผลรายกลุ่ม', `นักเรียนของครูสมัครสมาชิกเป็นรายคน เดือนละ ${PRICE} บาท`]
+      : ['แผนการสอนและแผนรายเทอมครบทุกคอร์ส', 'สอนหน้าห้องและใบงานได้ทุกชุด สุ่มโจทย์ใหม่ไม่ซ้ำ', 'เนื้อหาและข้อสอบใหม่ทุกสัปดาห์', `นักเรียนของครูสมัครสมาชิกเป็นรายคน เดือนละ ${PRICE} บาท`]) : ['เข้าได้ทุกคอร์ส ทุกชุดฝึก ทุกข้อมีเฉลยละเอียด', 'เนื้อหาและข้อสอบใหม่ทุกสัปดาห์', 'ข้อมูลการสอบที่ตรวจสอบและลงวันที่ทุกครั้ง', `รหัสใช้ได้ ${CODE_DAYS} วัน ไม่ต่ออายุเอง ลองทำโจทย์ตัวอย่างได้ฟรีก่อนสมัคร`]).map((t) => `<li>${t}</li>`).join('')}</ul>
+    <div class="price-cta">${forTeacher ? `<a class="btn primary" href="${LINE}" target="_blank" rel="noopener">ทัก LINE ขอบัญชีครูฟรี</a>` : PAY() ? '<a class="btn primary" href="#/buy">สมัครเลย ได้รหัสทันที</a>' : `<a class="btn primary" href="${LINE}" target="_blank" rel="noopener">ทัก LINE สมัครสมาชิก</a>`}<a class="small" href="#/terms">${forTeacher ? 'อ่านลิขสิทธิ์และข้อตกลง' : 'โอนผ่านพร้อมเพย์ · ไม่ต่ออายุอัตโนมัติ · อ่านข้อตกลง'}</a></div></section>`;
   function newsHTML(n) {
     const list = (window.NEWS || []).slice(0, n || 99);
     return list.map((w) => `<div class="news-w"><p class="ex-h">สัปดาห์ ${esc(w.w)}</p><ul class="news">${w.items.map(([k, t]) => `<li><span class="tag">${esc(k)}</span><span>${esc(t)}</span></li>`).join('')}</ul>
@@ -1662,9 +1665,9 @@
     const s = Store.session();
     const sec = (h, li) => `<section class="card about"><h2>${h}</h2><ul class="pv-get">${li.map((t) => `<li>${t}</li>`).join('')}</ul></section>`;
     $app.innerHTML = `${header(s && s.type === 'student' ? '<a href="#/courses">กลับห้องเรียน</a>' : '<a href="#/">หน้าแรก</a><a href="#/teachers">สำหรับครู</a>')}
-      <main class="narrow wide"><div class="page-head"><p class="eyebrow">ลิขสิทธิ์และข้อตกลง</p><h1>ลิขสิทธิ์ ข้อตกลงการใช้งาน และข้อมูลส่วนบุคคล</h1><p class="muted">ปรับปรุงล่าสุด 11 ธ.ค. 2569</p></div>
+      <main class="narrow wide"><div class="page-head"><p class="eyebrow">ลิขสิทธิ์และข้อตกลง</p><h1>ลิขสิทธิ์ ค่าสมาชิก ข้อตกลงการใช้งาน และข้อมูลส่วนบุคคล</h1><p class="muted">ปรับปรุงล่าสุด 27 ธ.ค. 2569</p></div>
       ${sec('ลิขสิทธิ์', ['เนื้อหาทุกอย่างในเว็บไซต์นี้ ทั้งบทเรียน โจทย์และแบบฝึกหัด เฉลยและคำอธิบาย ข้อสอบจำลอง ใบงาน แผนการสอน ชุดสอน และภาพโน้ต รวมถึงการออกแบบแบบฝึกหัดและการเรียงลำดับเนื้อหา เป็นลิขสิทธิ์ของ Kaewta Hongsa (ครูดรีม) ผู้จัดทำ Clarinerd และได้รับความคุ้มครองตามพระราชบัญญัติลิขสิทธิ์ พ.ศ. 2537', 'ห้ามคัดลอก ทำซ้ำ ดัดแปลง แคปหน้าจอไปเผยแพร่ หรือนำไปลงในเว็บไซต์ แอป กลุ่มออนไลน์ ชีต หนังสือ หรือคอร์สอื่น ไม่ว่าจะแจกฟรีหรือขาย เว้นแต่ได้รับอนุญาตเป็นลายลักษณ์อักษรจากครูดรีม', 'ใช้ได้โดยไม่ต้องขออนุญาต: นักเรียนฝึกเพื่อการเรียนของตัวเอง และครูเปิดสอนหน้าห้องหรือพิมพ์ใบงานแจกนักเรียนของตัวเอง โดยไม่ลบชื่อ Clarinerd และข้อความลิขสิทธิ์ออก', 'ผู้ละเมิดลิขสิทธิ์มีโทษตามมาตรา 69 แห่งพระราชบัญญัติลิขสิทธิ์ พ.ศ. 2537 คือปรับตั้งแต่ 20,000 ถึง 200,000 บาท ถ้าทำเพื่อการค้า จำคุกตั้งแต่ 6 เดือนถึง 4 ปี หรือปรับตั้งแต่ 100,000 ถึง 800,000 บาท หรือทั้งจำทั้งปรับ และอาจถูกฟ้องเรียกค่าเสียหายด้วย', `ขออนุญาตใช้เนื้อหา หรือแจ้งเมื่อพบการนำเนื้อหาไปใช้โดยไม่ได้รับอนุญาต ทัก LINE <a href="${LINE}" target="_blank" rel="noopener">k.kaewta19</a>`])}
-      ${sec('ใช้ฟรีและการสนับสนุน', ['ตอนนี้ Clarinerd ใช้ฟรีทุกคอร์ส ไม่มีค่าสมาชิก ทั้งนักเรียนและครู', 'รหัสเข้าเรียนของนักเรียนและบัญชีครูใช้ได้ครั้งละไม่เกิน 14 วัน นับจากวันที่ได้รับ', `นักเรียนขอรหัสเข้าเรียนได้ฟรีจากครูของตัวเอง หรือทัก LINE <a href="${LINE}" target="_blank" rel="noopener">k.kaewta19</a> ส่วนบัญชีครูขอได้ฟรีที่หน้า <a href="#/teachers">สำหรับครู</a>`, ...(DONATE() ? [`ถ้าอยากให้กำลังใจครูดรีม โดเนทผ่าน <a href="${esc(DONATE())}" target="_blank" rel="noopener">${esc(DONATE_NAME())}</a> ได้ตามสะดวก การโดเนทเป็นการให้ด้วยความสมัครใจ ไม่ใช่ค่าบริการ และไม่มีผลกับสิทธิ์การใช้งาน`] : []), 'ถ้าจะเริ่มเก็บค่าสมาชิกในอนาคต จะแจ้งบนเว็บนี้และในหน้า <a href="#/news">มีอะไรใหม่</a> ก่อนเริ่มเก็บ'])}
+      ${sec('ค่าสมาชิกและการชำระเงิน', [`ค่าสมาชิก ${PRICE} บาทต่อ ${CODE_DAYS} วัน ต่อ 1 คน เข้าได้ทุกคอร์ส เริ่มใช้กับรหัสที่ออกตั้งแต่ 27 ธ.ค. 2569 รหัสที่ออกก่อนวันนั้นใช้ได้ต่อจนครบวันโดยไม่มีค่าใช้จ่าย`, 'ก่อนสมัคร ลองทำโจทย์ตัวอย่าง 5 ข้อของทุกคอร์สได้ฟรีโดยไม่ต้องมีรหัส เกมอ่านโน้ต บัตรคำศัพท์ คลังศัพท์ และห้องซ้อมใช้ได้ฟรีเช่นกัน', PAY() ? `ชำระด้วย QR พร้อมเพย์ที่หน้า <a href="#/buy">สมัครสมาชิก</a> ระบบออกรหัสหรือต่ออายุให้หลังตรวจการชำระเงินแล้ว หรือจะสมัครทาง LINE <a href="${LINE}" target="_blank" rel="noopener">k.kaewta19</a> ก็ได้` : `สมัครโดยทัก LINE <a href="${LINE}" target="_blank" rel="noopener">k.kaewta19</a> ชำระโดยโอนผ่านพร้อมเพย์ แล้วส่งหลักฐานการโอนทาง LINE จากนั้นครูดรีมจะส่งรหัสเข้าเรียนให้`, `ไม่มีการตัดเงินหรือต่ออายุอัตโนมัติ รหัสใช้ได้ ${CODE_DAYS} วันนับจากวันที่เปิดใช้ เมื่อครบกำหนดต้องชำระใหม่จึงจะต่ออายุ ถ้าไม่ต่อ รหัสจะหมดอายุเองโดยไม่มีค่าใช้จ่าย`, 'ไม่คืนเงินหลังชำระแล้ว จึงควรลองทำโจทย์ตัวอย่างก่อนสมัคร', 'บัญชีครูใช้ฟรี ใช้ได้ครั้งละไม่เกิน 14 วัน ขอได้ที่หน้า <a href="#/teachers">สำหรับครู</a> นักเรียนของครูสมัครสมาชิกเป็นของตัวเองแต่ละคน'])}
       ${sec('ข้อตกลงการใช้งาน', ['รหัส 1 รหัสใช้ได้ 1 คน ห้ามแบ่งให้ผู้อื่นใช้ ถ้าพบการใช้ร่วมกัน Clarinerd ระงับรหัสได้', 'นักเรียนใช้เพื่อการเรียนของตัวเอง', 'ครูพิมพ์ใบงานและแผนการสอนใช้กับนักเรียนของตัวเองได้ ห้ามขายต่อ ห้ามเผยแพร่ซ้ำทางออนไลน์ และห้ามนำไปรวมในเอกสารที่จำหน่าย', 'Clarinerd เป็นสื่อเตรียมสอบอิสระ ไม่รับประกันผลสอบ รายละเอียดอยู่ในหน้า <a href="#/about">เกี่ยวกับและข้อชี้แจง</a>', 'Clarinerd ปรับปรุงเนื้อหาอย่างต่อเนื่อง และอาจเพิ่ม ลด หรือแก้ไขเนื้อหาได้'])}
       ${sec('ข้อมูลส่วนบุคคล', ['<b>ข้อมูลที่เก็บ</b> ชื่อที่ใช้กับรหัส ชื่อเล่นบนกระดานอันดับ (ถ้าตั้ง) คำตอบและคะแนนของแบบฝึกหัด วันเวลาที่ฝึก และคำถามที่ส่งถึงครู สำหรับครูเก็บชื่อและอีเมลที่ใช้เข้าสู่ระบบ' + (PAY() ? ' เมื่อจ่ายออนไลน์ เก็บอีเมลที่กรอกในหน้าชำระเงิน ชื่อครูที่ระบุ (ถ้ามี) และเลขรายการชำระเงิน' : ''), '<b>ข้อมูลที่ไม่เก็บ</b> เลขบัตรประชาชน ที่อยู่ เบอร์โทรศัพท์ และข้อมูลบัตรหรือบัญชีธนาคาร เว็บนี้ไม่มีโฆษณาและไม่มีตัวติดตามของบุคคลที่สาม' + (DONATE() ? ` การโดเนททำในหน้าของ ${esc(DONATE_NAME())} เว็บนี้ไม่ได้เก็บข้อมูลการโดเนท` : '') + (PAY() ? ' การชำระเงินออนไลน์ทำในหน้าของ Stripe ซึ่งเป็นผู้ให้บริการรับชำระเงิน Clarinerd ไม่เห็นข้อมูลบัญชีธนาคารของผู้จ่าย' : ''), '<b>ใช้ทำอะไร</b> แสดงผลคะแนนและรายงานให้เจ้าของรหัสและครูผู้ดูแล จัดอันดับเฉพาะคนที่เลือกแสดงชื่อเล่น และปรับปรุงข้อสอบ', '<b>ใครเห็น</b> นักเรียนเห็นข้อมูลของตัวเอง ครูผู้ดูแลเห็นข้อมูลของนักเรียนในความดูแล รวมถึงครูของกลุ่มที่นักเรียนใส่รหัสกลุ่มเข้าไปเอง (ออกจากกลุ่มได้ทุกเมื่อที่หน้าห้องเรียน) กระดานอันดับแสดงเฉพาะชื่อเล่นและแต้ม', '<b>เก็บที่ไหน</b> ฐานข้อมูล Supabase และเว็บโฮสต์ GitHub Pages ซึ่งเป็นผู้ให้บริการในต่างประเทศ' + (PAY() ? ' ข้อมูลการชำระเงินเก็บที่ Stripe' : ''), (PAY() ? '<b>ผู้เยาว์</b> ผู้ใช้อายุต่ำกว่า 20 ปีต้องได้รับความยินยอมจากผู้ปกครองก่อนสมัคร ถ้าสมัครทาง LINE ผู้ปกครองยืนยันทาง LINE ก่อนรับรหัส ถ้าสมัครออนไลน์ ผู้ปกครองยืนยันโดยติ๊กช่องยินยอมก่อนจ่าย' : '<b>ผู้เยาว์</b> ผู้ใช้อายุต่ำกว่า 20 ปีต้องได้รับความยินยอมจากผู้ปกครองก่อนสมัคร โดยผู้ปกครองยืนยันทาง LINE ก่อนรับรหัส'), `<b>สิทธิของเจ้าของข้อมูล</b> ขอดู แก้ไข หรือลบข้อมูลได้ทาง LINE <a href="${LINE}" target="_blank" rel="noopener">k.kaewta19</a> ข้อมูลจะถูกลบภายใน 12 เดือนหลังรหัสหมดอายุ`])}
       </main>${footer()}`;
