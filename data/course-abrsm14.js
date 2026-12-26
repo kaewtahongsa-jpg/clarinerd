@@ -46,6 +46,7 @@
       title: 'Grade 1 · Pitch 1 — โน้ตในกุญแจซอลและกุญแจฟา',
       desc: 'บรรทัดห้าเส้น · กุญแจซอลตั้งแต่ middle C ถึง G เหนือบรรทัด · กุญแจฟาตั้งแต่ F ใต้บรรทัดถึง middle C · ก้านโน้ตและเส้นคานบนบรรทัด (ข้อสอบส่วนที่ 2 Pitch · 15 คะแนน)',
       sets: [
+        { id: 'a1-notes-do', title: 'ลงมือทำ · กดคีย์และวางโน้ต', desc: 'กดคีย์เปียโนบนจอและแตะบรรทัดเอง มีเสียง โจทย์สุ่มใหม่ทุกครั้ง', extra: true, source: [{ gen: ['a1KeyNat'], n: 6 }, { gen: ['a1PlaceNat'], n: 6 }] },
         { id: 'a1-notes', title: 'Exercise 1 · อ่านชื่อโน้ต', desc: 'โจทย์สุ่มใหม่ทุกครั้ง แบบข้อ 2.1 (ยังไม่มีชาร์ปและแฟลต)', source: [{ gen: ['a1NoteNat'], n: 15 }] },
         { id: 'a1-clef', title: 'Exercise 2 · เลือกกุญแจให้ได้โน้ตตามชื่อ', desc: 'โจทย์สุ่มใหม่ทุกครั้ง แบบข้อ 2.3', source: [{ gen: ['a1ClefForNat'], n: 8 }, B1(['Pitch'], ['stave'])] },
       ],
@@ -65,6 +66,7 @@
       title: 'Grade 1 · Pitch 2 — ชาร์ป แฟลต เนเชอรัล tone และ semitone',
       desc: '♯ ♭ ♮ และการยกเลิกเครื่องหมาย · เครื่องหมายมีผลถึงท้ายห้อง · semitone และ tone บนคีย์บอร์ด · โน้ตตัวไหนต่ำกว่า (แบบข้อ 2.1 และ 2.2)',
       sets: [
+        { id: 'a1-acc-do', title: 'ลงมือทำ · กดคีย์ของโน้ตที่มีชาร์ปและแฟลต', desc: 'กดคีย์เปียโนบนจอ ทั้งคีย์ขาวและคีย์ดำ มีเสียง โจทย์สุ่มใหม่ทุกครั้ง', extra: true, source: [{ gen: ['a1KeyAcc'], n: 10 }] },
         { id: 'a1-notes2', title: 'Exercise 1 · อ่านโน้ตที่มีชาร์ป แฟลต และ key signature', desc: 'โจทย์สุ่มใหม่ทุกครั้ง แบบข้อ 2.1', source: [{ gen: ['a1NoteName'], n: 12 }] },
         { id: 'a1-lower', title: 'Exercise 2 · โน้ตตัวไหนต่ำกว่า', desc: 'โจทย์สุ่มใหม่ทุกครั้ง แบบข้อ 2.2', source: [{ gen: ['a1Lower'], n: 8 }, B1(['Pitch'], ['acc'])] },
         { id: 'a1-tone', title: 'Exercise 3 · tone หรือ semitone', desc: 'โจทย์สุ่มใหม่ทุกครั้ง', source: [{ gen: ['a1ToneSemi'], n: 10 }, B1(['Pitch'], ['tone'])] },

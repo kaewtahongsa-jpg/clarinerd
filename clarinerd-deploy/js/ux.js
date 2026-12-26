@@ -84,11 +84,15 @@
   };
 
   /* ---------- ตัวช่วยแสดงโจทย์ ---------- */
+  // โจทย์ลงมือทำ (q.input · js/tap.js): ช่องตอบเป็นคีย์เปียโนหรือบรรทัดที่แตะได้ · ไม่มี js/tap.js = ตัวเลือกปกติ
+  const TAP = () => window.CN_TAP || null;
+  const tapIn = (q, r, act) => (TAP() ? TAP().inputHTML(q, r, { reveal: r !== null, attr: (j) => ({ ux: act, j }) }) : '');
+  const qText = (q) => (TAP() ? TAP().prompt(q) : q.q), qStaff = (q) => (TAP() ? TAP().showStaff(q) : !!q.notation);
   const choiceBtns = (q, r, act) => q.choices.map((ch, j) => {
     const cls = r === null ? '' : j === q.answer ? 'right' : j === r ? 'wrong' : 'dim';
     return `<button class="choice ${cls}" data-ux="${act}" data-j="${j}" ${r !== null ? 'disabled' : ''}><span class="letter">${'กขคงจฉ'[j] || j + 1}</span><span>${esc(ch)}</span></button>`;
   }).join('');
-  const feedbackHTML = (q, r) => `<div class="feedback ${r === q.answer ? 'ok' : 'no'}"><b>${r === q.answer ? '✓ ถูกต้อง!' : '✗ ยังไม่ถูก คำตอบคือ “' + esc(q.choices[q.answer]) + '”'}</b>${C().explainHTML(q, true)}</div>`;
+  const feedbackHTML = (q, r, tapped) => `<div class="feedback ${r === q.answer ? 'ok' : 'no'}"><b>${r === q.answer ? '✓ ถูกต้อง!' : '✗ ยังไม่ถูก คำตอบคือ “' + esc(q.choices[q.answer]) + '”'}</b>${C().explainHTML(q, true, tapped)}</div>`;
   const drawExImgs = (root, q) => { if (q.ex && q.ex.img) root.querySelectorAll('.ex-img').forEach((el) => { const im = q.ex.img[+el.dataset.img]; if (im) Music.renderStaff(el, im.n); }); };
   const lineMsg = (title) => `สวัสดีค่ะ อยากขอรหัสเข้าเรียนคอร์ส “${title}” ใน Clarinerd ค่ะ`;
   /** โดเนท (ไม่บังคับ): ลิงก์ตั้งที่ donateLink ใน js/config.js · ว่าง = ไม่แสดง (ดรีมตัดสินใจ 11 ธ.ค. 2569 ให้ใช้ฟรีทุกคอร์ส) */
@@ -129,15 +133,15 @@
   let OPEN_CODE = false; // กด "เข้าเรียน" จากหน้าอื่น → เปิดช่องใส่รหัสบนหน้าแรก
   function lqDraw() {
     const el = $('lpTry'); if (!el) return;
-    if (!LQ) { try { LQ = { q: C().prepare((Music.GEN.bTreble || Music.GEN.bNoteValue)()), resp: null }; } catch (e) { el.remove(); return; } }
-    const q = LQ.q, r = LQ.resp;
+    if (!LQ) { try { LQ = { q: C().prepare((Music.GEN.tKeyTreble || Music.GEN.bTreble || Music.GEN.bNoteValue)()), resp: null }; } catch (e) { el.remove(); return; } }
+    const q = LQ.q, r = LQ.resp, tin = tapIn(q, r, 'lq-pick');
     el.innerHTML = `<div class="try-label"><p class="eyebrow">ลองตอบข้อนี้ดู</p><span class="tag">${esc(q.tag)}</span></div>
-      <h2>${esc(q.q)}</h2>
-      ${q.notation ? '<div class="staff" id="lpStaff"></div>' : ''}
-      <div class="choices">${choiceBtns(q, r, 'lq-pick')}</div>
-      ${r === null ? '<p class="small muted lp-try-hint">กดตอบได้เลย ไม่ต้องสมัคร เฉลยขึ้นทันที</p>'
-        : `${feedbackHTML(q, r)}<a class="btn primary block" href="#/try/basics">ลองทำต่ออีก 5 ข้อ</a>`}`;
-    if (q.notation) Music.renderStaff($('lpStaff'), q.notation);
+      <h2>${esc(qText(q))}</h2>
+      ${qStaff(q) ? '<div class="staff" id="lpStaff"></div>' : ''}
+      ${tin || `<div class="choices">${choiceBtns(q, r, 'lq-pick')}</div>`}
+      ${r === null ? `<p class="small muted lp-try-hint">${tin ? 'กดคีย์ได้เลย มีเสียง ไม่ต้องสมัคร เฉลยขึ้นทันที' : 'กดตอบได้เลย ไม่ต้องสมัคร เฉลยขึ้นทันที'}</p>`
+        : `${feedbackHTML(q, r, !!tin)}<a class="btn primary block" href="#/try/basics">ลองทำต่ออีก 5 ข้อ</a>`}`;
+    if (qStaff(q)) Music.renderStaff($('lpStaff'), q.notation);
     if (r !== null) drawExImgs(el, q);
   }
   function newsLine(kinds) {
@@ -186,7 +190,7 @@
         <section class="lp-sec" id="lpCourses"><h2>อยากเรียนเรื่องไหน</h2><p class="sub">กดดูว่าแต่ละคอร์สเรียนอะไร แล้วลองทำโจทย์ตัวอย่างได้ทันที</p>
           ${goalsHTML(pageURL, true)}</section>
         <section class="lp-sec"><h2>เรียนในเว็บนี้ยังไง</h2>
-          <ol class="how"><li><b>อ่านบทเรียนสั้น ๆ ทีละขั้น</b><span>ทุกขั้นมีภาพโน้ตและตัวอย่าง อ่านจบขั้นหนึ่งแล้วค่อยไปขั้นถัดไป</span></li>
+          <ol class="how"><li><b>อ่านบทเรียนสั้น ๆ ทีละขั้น</b><span>${TAP() ? 'ภาพโน้ตในบทเรียนกดฟังเสียงได้ บทเรื่องการอ่านโน้ตมีคีย์เปียโนและบรรทัดห้าเส้นให้ลองกดเอง' : 'ทุกขั้นมีภาพโน้ตและตัวอย่าง อ่านจบขั้นหนึ่งแล้วค่อยไปขั้นถัดไป'}</span></li>
             <li><b>ทำโจทย์ แล้วเห็นเฉลยทันที</b><span>เฉลยบอกวิธีคิดทีละขั้น และบอกว่าทำไมตัวเลือกอื่นจึงผิด</span></li>
             <li><b>ผิดเรื่องไหน ได้ฝึกเรื่องนั้นซ้ำ</b><span>ครูดรีมเห็นคะแนนของทุกคน จึงช่วยดูได้ว่าควรฝึกอะไรต่อ</span></li></ol></section>
         <section class="lp-sec"><h2>มีอะไรให้ใช้บ้าง</h2><p class="sub">ทุกอย่างอยู่ในเว็บเดียว เปิดจากมือถือได้เลย</p>
@@ -246,22 +250,22 @@
     if (!TRY || TRY.id !== id) { const src = trySrc(id); if (!src) return X.go('#/try'); TRY = { id, qs: src.map(X.prepare), resp: src.map(() => null), idx: 0 }; }
     const m = X.PREVIEW[id], T = TRY, n = T.qs.length;
     if (T.idx >= n) return tryDone();
-    const q = T.qs[T.idx], r = T.resp[T.idx], last = T.idx === n - 1;
+    const q = T.qs[T.idx], r = T.resp[T.idx], last = T.idx === n - 1, tin = tapIn(q, r, 'try-pick');
     X.$app.innerHTML = `${pubTop(`<a href="#/preview/${id}">✕ ออก</a>`)}
       <main class="play${id === 'kids' ? ' kid' : ''}">
         <div class="play-top"><div><p class="small muted">โจทย์ตัวอย่าง · ${esc(m.title)}</p><p class="qcount">ข้อ ${T.idx + 1} / ${n}</p></div></div>
         <div class="progress"><i style="width:${Math.round(((T.idx + (r !== null ? 1 : 0)) / n) * 100)}%;background:${m.color}"></i></div>
         <article class="card question">
           ${q.lv ? `<span class="tag lv ${LV[q.lv] || ''}">ระดับ${esc(q.lv)}</span> ` : ''}<span class="tag">${esc(q.tag)}</span>
-          <h2>${esc(q.q)}</h2>
+          <h2>${esc(qText(q))}</h2>
           ${id === 'kids' && window.speechSynthesis ? '<button class="btn say" data-act="say">🔊 ฟังคำถาม</button>' : ''}
-          ${q.notation ? '<div class="staff" id="tryStaff"></div>' : ''}
+          ${qStaff(q) ? '<div class="staff" id="tryStaff"></div>' : ''}
           ${q.audio ? '<div class="audio-box"><button class="btn audio" data-ux="try-listen">▶ ฟังเสียง</button><span class="small muted">กดฟังซ้ำได้</span></div>' : ''}
-          <div class="choices">${choiceBtns(q, r, 'try-pick')}</div>
+          ${tin || `<div class="choices">${choiceBtns(q, r, 'try-pick')}</div>`}
         </article>
-        ${r === null ? '' : `${feedbackHTML(q, r)}<div class="play-nav"><span></span><button class="btn primary" data-ux="try-next">${last ? 'ดูผล' : 'ข้อต่อไป →'}</button></div>`}
+        ${r === null ? '' : `${feedbackHTML(q, r, !!tin)}<div class="play-nav"><span></span><button class="btn primary" data-ux="try-next">${last ? 'ดูผล' : 'ข้อต่อไป →'}</button></div>`}
       </main>`;
-    if (q.notation) Music.renderStaff($('tryStaff'), q.notation);
+    if (qStaff(q)) Music.renderStaff($('tryStaff'), q.notation);
     if (r !== null) drawExImgs(X.$app, q);
   };
   function tryDone() {
@@ -315,8 +319,12 @@
      ขั้นถัดไปของนักเรียน (ใช้ทั้งหน้าแรก หน้าคอร์ส และหน้าผลคะแนน)
      ========================================================= */
   function courseNext(c, best, read) {
+    // ชุดที่มี extra: true (ชุดลงมือทำที่เพิ่ม 26 ธ.ค. 2569) เป็นขั้นถัดไปของคนที่เรียนมาถึงบทนั้นตามปกติ
+    // แต่คนที่ทำชุดหลังจากนั้นไปแล้ว ไม่ถูกพากลับมาทำ (ยังกดทำเองได้จากหน้าคอร์ส)
+    const flat = c.units.flatMap((u) => u.sets), lastDone = flat.reduce((m, s, j) => (key(c, s) in best ? j : m), -1);
+    const open = (s) => !(key(c, s) in best) && !(s.extra && flat.indexOf(s) < lastDone);
     for (let i = 0; i < c.units.length; i++) {
-      const u = c.units[i], todo = u.sets.find((s) => !(key(c, s) in best)), hasL = !!(u.lesson || u.hasLesson);
+      const u = c.units[i], todo = u.sets.find(open), hasL = !!(u.lesson || u.hasLesson);
       if (!todo && !(hasL && !u.sets.length && !read.has(key(c, u)))) continue;
       if (hasL && !read.has(key(c, u))) return { kind: 'lesson', c, u, i, st: todo || null };
       return { kind: todo.exam ? 'exam' : 'set', c, u, i, st: todo };

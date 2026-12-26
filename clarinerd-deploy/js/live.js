@@ -8,6 +8,9 @@
      คำตอบ cnl-<รหัส>-a  นักเรียน → ครู (ส่งผ่าน HTTP ไม่ต้อง subscribe) มีแต่ครูที่ฟัง
    ไม่มี Supabase (โหมดออฟไลน์ในเครื่อง) ใช้ BroadcastChannel ระหว่างแท็บในเบราว์เซอร์เดียวกันแทน
    จุดเสียบ: app.js เรียก window.CN_HOOKS.classRendered(K) ท้าย pageClass()
+   เล่นเป็นทีม (26 ธ.ค. 2569 · ครูเลือกเปิดเอง ค่าเริ่มต้นคือไม่ใช้): นักเรียนเลือกทีมบนมือถือตามที่ครูแบ่ง
+     แต้มของทีมในแต่ละข้อ = ร้อยละของคนในทีมที่ตอบถูก (นับจากคนที่ตอบ) รวมสะสมทุกข้อ ไม่มีอันดับรายคน
+     ใช้คู่กับรอบ "คุยกับเพื่อน แล้วตอบใหม่" ได้: ทีมที่ช่วยกันจนถูกทุกคนได้แต้มเต็ม
    ========================================================= */
 (() => {
   const PAGES = (window.CN_PAGES = window.CN_PAGES || {});
@@ -22,6 +25,8 @@
   const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
   const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
   const site = () => (X() && X().siteURL ? X().siteURL() : location.origin + location.pathname);
+  const TEAMS = [['แดง', '#e5484d'], ['น้ำเงิน', '#3b82f6'], ['เขียว', '#1fa35a'], ['เหลือง', '#d99a00']];
+  const teamTag = (i) => `<i style="--tc:${TEAMS[i][1]}"></i>ทีม${TEAMS[i][0]}`;
 
   /* ---------- ช่องทางส่งข้อมูล ---------- */
   function transport(code, role, onMsg, onStatus) {
@@ -49,17 +54,32 @@
   /* =========================================================
      ฝั่งครู (อยู่ในโหมดสอนหน้าห้อง)
      ========================================================= */
-  const L = { on: false, code: '', tr: null, status: '', seq: 0, key: '', phase: 'open', round: 1, ans: new Map(), prev: null, joined: new Map(), show: false, K: null, hb: 0, helloAt: 0, helloTO: 0, log: {}, missing: false };
+  const L = { on: false, code: '', tr: null, status: '', seq: 0, key: '', phase: 'open', round: 1, ans: new Map(), prev: null, joined: new Map(), show: false, K: null, hb: 0, helloAt: 0, helloTO: 0, log: {}, missing: false,
+    teams: Math.min(4, Math.max(0, parseInt(LS.get('cn_lv_teams', '0'), 10) || 0)), team: new Map(), tlog: {} }; // teams = จำนวนทีม (0 = ไม่เล่นเป็นทีม) · team = นักเรียน → ทีม · tlog = ผลของทีมรายข้อ
+  /** ผลของแต่ละทีมในข้อปัจจุบัน: [{ n: คนที่ตอบ, ok: คนที่ตอบถูก }] */
+  function teamNow() {
+    const q = curQ(), out = Array.from({ length: L.teams }, () => ({ n: 0, ok: 0 }));
+    L.ans.forEach((a, who) => { const t = L.team.get(who); if (t === undefined || !out[t]) return; out[t].n++; if (q && a.c === q.answer) out[t].ok++; });
+    return out;
+  }
+  const teamTotals = () => Array.from({ length: L.teams }, (_, i) => Object.values(L.tlog).reduce((n, row) => n + ((row[i] && row[i].pts) || 0), 0));
+  const teamSizes = () => { const n = Array(L.teams).fill(0); L.team.forEach((t) => { if (n[t] !== undefined) n[t]++; }); return n; };
+  function teamBoardHTML() {
+    const tot = teamTotals(), size = teamSizes(), max = Math.max(1, ...tot), now = L.phase === 'reveal' && L.K ? L.tlog[L.K.idx] : null;
+    return tot.map((pts, i) => `<div class="lv-team" style="--tc:${TEAMS[i][1]}"><span class="nm">${teamTag(i)}</span><div class="track"><i style="width:${pct(pts, max)}%"></i></div>
+      <span class="n">${pts} แต้ม<small>${size[i]} คน${now && now[i] ? ` · ข้อนี้ถูก ${now[i].ok}/${now[i].n}` : ''}</small></span></div>`).join('');
+  }
   const curQ = () => (L.K ? L.K.qs[L.K.idx] : null);
   function counts() { const q = curQ(), c = Array((q && q.choices.length) || 4).fill(0); L.ans.forEach((a) => { if (a.c >= 0 && a.c < c.length) c[a.c]++; }); return c; }
   function stateMsg() {
     const q = curQ(); if (!q) return null;
     return { t: 'state', seq: L.seq, idx: L.K.idx + 1, total: L.K.qs.length, title: String(L.K.title || '').slice(0, 60), n: q.choices.length,
-      ch: q.choices.map((c) => (String(c).length <= 48 ? String(c) : '')), phase: L.phase, round: L.round, answer: L.phase === 'reveal' ? q.answer : null };
+      ch: q.choices.map((c) => (String(c).length <= 48 ? String(c) : '')), phase: L.phase, round: L.round, answer: L.phase === 'reveal' ? q.answer : null,
+      teams: L.teams, tot: L.teams ? teamTotals() : null, ts: L.teams && L.phase === 'reveal' ? (L.tlog[L.K.idx] || null) : null };
   }
   function sendState() { if (L.on && L.tr && L.K) { const m = stateMsg(); if (m) L.tr.send(m); } }
   function startLive(K) {
-    L.K = K; L.code = newCode(); L.seq = 0; L.key = ''; L.ans = new Map(); L.joined = new Map(); L.log = {}; L.status = 'connecting'; L.show = false;
+    L.K = K; L.code = newCode(); L.seq = 0; L.key = ''; L.ans = new Map(); L.joined = new Map(); L.log = {}; L.status = 'connecting'; L.show = false; L.team = new Map(); L.tlog = {};
     L.tr = transport(L.code, 'teacher', onTeacherMsg, (st) => { L.status = st; paintPanel(); if (st === 'ok') sendState(); });
     if (!L.tr) return alert('เบราว์เซอร์นี้ใช้ห้องสดไม่ได้');
     L.on = true; clearInterval(L.hb); L.hb = setInterval(sendState, 8000);
@@ -80,12 +100,18 @@
   function logResult() {
     const q = curQ(), c = counts(), n = c.reduce((a, b) => a + b, 0);
     L.log[L.K.idx] = { no: L.K.idx + 1, q: String(q.q).slice(0, 80), n, ok: c[q.answer] || 0, first: L.prev ? { n: L.prev.reduce((a, b) => a + b, 0), ok: L.prev[q.answer] || 0 } : null };
+    if (L.teams) { // เฉลยข้อเดิมซ้ำ = เขียนทับ ไม่นับแต้มซ้ำ · ย้อนกลับมาเปิดข้อเก่าโดยไม่มีใครตอบ = คงแต้มเดิมของข้อนั้นไว้
+      const now = teamNow();
+      if (now.some((t) => t.n) || !L.tlog[L.K.idx]) L.tlog[L.K.idx] = now.map((t) => ({ ...t, pts: t.n ? Math.round((t.ok / t.n) * 100) : 0 }));
+    }
     if (HOOKS.liveResult) HOOKS.liveResult({ K: L.K, mode: 'phone', counts: c, first: L.prev, by: [...L.ans.entries()].map(([w, a]) => [w, a.name, a.c]), joined: [...L.joined.entries()] }); // สรุปผลทั้งห้อง (js/teachfiles.js)
   }
   function onTeacherMsg(m) {
     if (!m || typeof m !== 'object' || !L.on) return;
     const who = String(m.who || '').slice(0, 24), name = String(m.name || '').trim().slice(0, 30) || 'ไม่ระบุชื่อ';
     if (!who) return;
+    const tm = parseInt(m.team, 10);
+    if (L.teams && tm >= 0 && tm < L.teams) L.team.set(who, tm);
     if (m.t === 'hello') {
       L.joined.set(who, name);
       const now = Date.now();
@@ -113,6 +139,7 @@
     rows.forEach((r) => lines.push(`ข้อ ${r.no}: ถูก ${r.ok}/${r.n} (${pct(r.ok, r.n)}%)${r.first ? ` · รอบแรก ${pct(r.first.ok, r.first.n)}%` : ''} — ${r.q}`));
     const weak = rows.filter((r) => r.n && pct(r.ok, r.n) < 60).map((r) => r.no);
     if (weak.length) lines.push(`ควรทบทวนอีกครั้ง: ข้อ ${weak.join(', ')}`);
+    if (L.teams && Object.keys(L.tlog).length) lines.push('แต้มทีม: ' + teamTotals().map((p, i) => `ทีม${TEAMS[i][0]} ${p}`).join(' · '));
     return lines.join('\n');
   }
   function panelHTML() {
@@ -133,6 +160,7 @@
           <span class="lv-round">${L.phase === 'reveal' ? 'เฉลยแล้ว' : L.phase === 'closed' ? 'ปิดรับคำตอบ' : L.round === 2 ? 'รอบที่ 2 หลังคุยกัน' : 'กำลังรับคำตอบ'}</span></div>
       </div>
       <div class="lv-bars" id="lvBars" ${L.show ? '' : 'hidden'}>${q ? barsHTML() : ''}</div>
+      ${L.teams ? `<div class="lv-teams" id="lvTeams">${teamBoardHTML()}</div>` : ''}
       <div class="lv-btns">
         ${L.phase === 'open' ? '<button class="btn pr-sm" data-lv="close">ปิดรับคำตอบ</button>' : L.phase === 'closed' ? '<button class="btn pr-sm" data-lv="open">เปิดรับคำตอบอีกครั้ง</button>' : ''}
         ${L.show ? '<button class="btn pr-sm" data-lv="hide">ซ่อนผล</button>' : '<button class="btn pr-sm" data-lv="show">ดูผลทั้งห้อง</button>'}
@@ -141,6 +169,8 @@
         <button class="btn ghost pr-sm" data-lv="end">ปิดห้องสด</button>
       </div>
       ${L.missing ? `<p class="small muted" id="lvMissing">${missingNames()}</p>` : ''}
+      <label class="lv-teamset">เล่นเป็นทีม <select data-lvc="teams">${[0, 2, 3, 4].map((n) => `<option value="${n}" ${n === L.teams ? 'selected' : ''}>${n ? n + ' ทีม' : 'ไม่ใช้'}</option>`).join('')}</select>
+        <span class="small muted">${L.teams ? 'นักเรียนเลือกทีมบนมือถือตามที่ครูแบ่ง แต้มของทีมในแต่ละข้อคือร้อยละของคนในทีมที่ตอบถูก ไม่มีอันดับรายคน' : 'เปิดเมื่ออยากให้ช่วยกันเป็นทีม คะแนนเป็นของทีม ไม่มีอันดับรายคน'}</span></label>
     </section>`;
   }
   const missingNames = () => [...L.joined.entries()].filter(([w]) => !L.ans.has(w)).map(([, nm]) => esc(nm)).join(' · ') || 'ตอบครบแล้ว';
@@ -182,6 +212,7 @@
       const a = $('lvAns'), j = $('lvJoin'), b = $('lvBars'), ms = $('lvMissing');
       if (a) a.textContent = L.ans.size; if (j) j.textContent = L.joined.size;
       if (b && L.show && curQ()) b.innerHTML = barsHTML();
+      const tb = $('lvTeams'); if (tb && L.teams) tb.innerHTML = teamBoardHTML();
       if (ms) ms.innerHTML = missingNames();
       if (L.round === 1 && L.ans.size && !document.querySelector('[data-lv="revote"]') && L.phase !== 'reveal') paintPanel();
     }, 250);
@@ -201,7 +232,8 @@
   /* =========================================================
      ฝั่งนักเรียน #/live/<รหัส>
      ========================================================= */
-  const S = { code: '', tr: null, who: '', name: '', st: null, mine: null, mineSeq: -1, status: '', ended: false, hello: 0, lost: 0 };
+  const S = { code: '', tr: null, who: '', name: '', st: null, mine: null, mineSeq: -1, status: '', ended: false, hello: 0, lost: 0, team: null };
+  const myTeam = (m) => (m && m.teams && S.team !== null && S.team < m.teams ? S.team : null); // ทีมของฉันในห้องนี้ (null = ยังไม่ได้เลือก หรือครูไม่ได้เล่นเป็นทีม)
   function myWho() {
     let w = LS.get('cn_lv_who', '');
     if (!/^[a-z0-9]{8,24}$/.test(w)) { w = Math.random().toString(36).slice(2, 10) + Date.now().toString(36); LS.set('cn_lv_who', w); }
@@ -221,7 +253,7 @@
   function leave() { if (S.tr) { S.tr.close(); S.tr = null; } clearInterval(S.hello); clearTimeout(S.lost); S.okAt = 0; }
   function pageLive(arg) {
     const C = X(), code = norm(arg);
-    if (S.code !== code) { leave(); Object.assign(S, { code, st: null, mine: null, mineSeq: -1, ended: false, status: '' }); }
+    if (S.code !== code) { leave(); const t = parseInt(LS.get('cn_lv_team_' + code, ''), 10); Object.assign(S, { code, st: null, mine: null, mineSeq: -1, ended: false, status: '', team: t >= 0 && t < 4 ? t : null }); }
     S.name = S.name || studentName();
     if (!code || code.length < 5) {
       C.$app.innerHTML = `${navLive()}<main class="narrow lv-join"><section class="card"><p class="eyebrow">ห้องเรียนสด</p><h1>ใส่รหัสห้อง</h1>
@@ -249,7 +281,7 @@
     }
     paintLive();
   }
-  function sayHello() { if (S.tr) S.tr.send({ t: 'hello', who: S.who, name: S.name }); }
+  function sayHello() { if (S.tr) S.tr.send({ t: 'hello', who: S.who, name: S.name, team: S.team }); }
   function onStudentMsg(m) {
     if (!m || typeof m !== 'object') return;
     if (m.t === 'end') { S.ended = true; leave(); return paintLive(); }
@@ -265,18 +297,22 @@
     else if (S.status === 'none') body = '<div class="lv-wait"><h2>เบราว์เซอร์นี้ใช้ห้องสดไม่ได้</h2><p>ลองเปิดด้วย Chrome หรือ Safari</p></div>';
     else if (S.status === 'error') body = '<div class="lv-wait"><h2>เชื่อมต่อไม่ได้</h2><p>ลองเปลี่ยนไปใช้อินเทอร์เน็ตมือถือ แล้วกดลองใหม่</p><button class="btn primary" data-lvs="retry">ลองใหม่</button></div>';
     else if (!m) body = `<div class="lv-wait"><h2>${S.status === 'ok' ? 'รอครูเปิดข้อ…' : 'กำลังเชื่อมต่อ…'}</h2>${S.okAt && Date.now() - S.okAt > 6500 ? '<p class="small muted">ยังไม่พบห้องนี้ ตรวจรหัสห้องกับครูอีกครั้ง หรือรอให้ครูเปิดโหมดตอบจากมือถือ</p>' : ''}</div>`;
-    else {
+    else if (m.teams && myTeam(m) === null) {
+      body = `<p class="small muted">ข้อที่ ${m.idx} / ${m.total}</p><h2 style="margin:6px 0 0">คาบนี้เล่นเป็นทีม</h2><p class="muted">เลือกทีมตามที่ครูแบ่ง คะแนนเป็นของทั้งทีม ไม่มีอันดับรายคน</p>
+        <div class="lv-teampick">${Array.from({ length: m.teams }, (_, i) => `<button data-lvs="team" data-i="${i}" style="--tc:${TEAMS[i][1]}">${teamTag(i)}</button>`).join('')}</div>`;
+    } else {
       const reveal = m.phase === 'reveal', canAns = m.phase === 'open';
-      const mine = S.mineSeq === m.seq ? S.mine : null;
+      const mine = S.mineSeq === m.seq ? S.mine : null, tm = myTeam(m);
+      const board = tm !== null && m.tot ? `<div class="lv-tscore"><div class="lv-teams">${m.tot.map((pts, i) => `<div class="lv-team" style="--tc:${TEAMS[i][1]}"><span class="nm">${teamTag(i)}${i === tm ? ' <span class="small muted">(ทีมฉัน)</span>' : ''}</span><div class="track"><i style="width:${pct(pts, Math.max(1, ...m.tot))}%"></i></div><span class="n">${pts} แต้ม${reveal && m.ts && m.ts[i] ? `<small>ข้อนี้ถูก ${m.ts[i].ok}/${m.ts[i].n}</small>` : ''}</span></div>`).join('')}</div></div>` : '';
       body = `<p class="small muted">ข้อที่ ${m.idx} / ${m.total}${m.round === 2 && !reveal ? '' : ''}</p>
         ${m.round === 2 && canAns ? '<p class="trial"><b>รอบที่ 2</b> คุยกับเพื่อนข้าง ๆ ว่าทำไมถึงเลือกข้อนั้น แล้วตอบใหม่อีกครั้ง</p>' : ''}
         <div class="lv-choices">${Array.from({ length: m.n }, (_, i) => `<button data-lvs="ans" data-c="${i}" class="${mine === i ? 'on' : ''} ${reveal ? (i === m.answer ? 'right' : mine === i ? 'wrong' : '') : ''}" ${canAns ? '' : 'disabled'}><b>${LETTERS[i] || i + 1}</b>${m.ch && m.ch[i] ? `<span>${esc(m.ch[i])}</span>` : ''}</button>`).join('')}</div>
         <p class="center">${reveal ? (mine == null ? `คำตอบคือ <b>${LETTERS[m.answer]}</b>` : mine === m.answer ? '<b style="color:var(--good)">ถูกต้อง ✓</b>' : `ยังไม่ถูก คำตอบคือ <b>${LETTERS[m.answer]}</b> ฟังครูอธิบายนะ`)
-          : canAns ? (mine == null ? 'ดูโจทย์บนจอหน้าห้อง แล้วเลือกคำตอบ' : 'ส่งคำตอบแล้ว เปลี่ยนได้จนกว่าครูจะปิดรับ') : 'ครูปิดรับคำตอบแล้ว ดูที่จอหน้าห้อง'}</p>`;
+          : canAns ? (mine == null ? 'ดูโจทย์บนจอหน้าห้อง แล้วเลือกคำตอบ' : 'ส่งคำตอบแล้ว เปลี่ยนได้จนกว่าครูจะปิดรับ') : 'ครูปิดรับคำตอบแล้ว ดูที่จอหน้าห้อง'}</p>${board}`;
     }
     C.$app.innerHTML = `${navLive()}<main class="narrow lv-join"><div class="page-head"><p class="eyebrow">ห้องเรียนสด · รหัส ${S.code}</p><h1>${esc((m && m.title) || 'ห้องเรียนสด')}</h1></div>
       <section class="card">${body}</section>
-      <p class="small muted center">ชื่อที่ครูเห็น: ${esc(S.name)} · <button class="link" data-lvs="rename">เปลี่ยนชื่อ</button></p></main>${C.footer()}`;
+      <p class="small muted center">ชื่อที่ครูเห็น: ${esc(S.name)} · <button class="link" data-lvs="rename">เปลี่ยนชื่อ</button>${myTeam(m) !== null ? ` · <span class="lv-myteam" style="--tc:${TEAMS[myTeam(m)][1]}">${teamTag(myTeam(m))}</span> · <button class="link" data-lvs="reteam">เปลี่ยนทีม</button>` : ''}</p></main>${C.footer()}`;
   }
 
   /* ---------- ปุ่ม ---------- */
@@ -302,12 +338,20 @@
     if (s === 'ans') {
       const m = S.st; if (!m || m.phase !== 'open' || !S.tr) return;
       S.mine = parseInt(t.dataset.c, 10); S.mineSeq = m.seq;
-      S.tr.send({ t: 'ans', who: S.who, name: S.name, seq: m.seq, c: S.mine });
+      S.tr.send({ t: 'ans', who: S.who, name: S.name, seq: m.seq, c: S.mine, team: myTeam(m) });
       return paintLive();
     }
+    if (s === 'team') { const i = parseInt(t.dataset.i, 10); if (S.st && i >= 0 && i < S.st.teams) { S.team = i; LS.set('cn_lv_team_' + S.code, String(i)); sayHello(); if (S.mine !== null && S.mineSeq === S.st.seq && S.st.phase === 'open' && S.tr) S.tr.send({ t: 'ans', who: S.who, name: S.name, seq: S.st.seq, c: S.mine, team: i }); } return paintLive(); }
+    if (s === 'reteam') { S.team = null; return paintLive(); }
     if (s === 'rename') { const v = prompt('ชื่อที่จะให้ครูเห็น', S.name); if (v && v.trim()) { S.name = v.trim().slice(0, 30); LS.set('cn_lv_name', S.name); sayHello(); paintLive(); } return; }
     if (s === 'retry') { leave(); S.status = ''; return pageLive(S.code); }
   }, true);
+  document.addEventListener('change', (e) => {
+    const sel = e.target.closest && e.target.closest('[data-lvc="teams"]'); if (!sel) return;
+    L.teams = Math.min(4, Math.max(0, parseInt(sel.value, 10) || 0)); LS.set('cn_lv_teams', String(L.teams));
+    L.tlog = {}; [...L.team.entries()].forEach(([w, t]) => { if (t >= L.teams) L.team.delete(w); }); // เปลี่ยนจำนวนทีม = เริ่มนับแต้มใหม่
+    sendState(); paintPanel();
+  });
   window.addEventListener('hashchange', () => {
     if (!/^#\/live/.test(location.hash)) leave();
     if (!/^#\/(admin\/class|teach-demo)/.test(location.hash)) { H.on = false; if (L.on) endLive(); } // ออกจากโหมดสอนหน้าห้อง = ปิดห้องสด

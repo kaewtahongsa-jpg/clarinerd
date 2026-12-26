@@ -81,7 +81,12 @@
   /* =========================================================
      เกมอ่านโน้ต 60 วินาที #/game
      ========================================================= */
-  const MODES = [['treble', 'กุญแจซอล', 'ชื่อโน้ตบนกุญแจซอล', ['bTreble']], ['bass', 'กุญแจฟา', 'ชื่อโน้ตบนกุญแจฟา', ['bBass']], ['value', 'ค่าโน้ตและตัวหยุด', 'ตัวกลม ตัวขาว ตัวดำ เขบ็ต และตัวหยุด', ['bNoteValue', 'bRestValue']], ['mix', 'รวมทุกแบบ', 'สลับกุญแจซอล กุญแจฟา และค่าโน้ต', ['bTreble', 'bBass', 'bNoteValue', 'bRestValue']]];
+  // key · place = แบบลงมือทำ (26 ธ.ค. 2569 · js/gen-tap.js): กดคีย์เปียโนให้ตรงกับโน้ต และแตะบรรทัดเพื่อวางโน้ต
+  const MODES = [['treble', 'กุญแจซอล', 'ชื่อโน้ตบนกุญแจซอล', ['bTreble']], ['bass', 'กุญแจฟา', 'ชื่อโน้ตบนกุญแจฟา', ['bBass']],
+    ['key', 'กดคีย์ตามโน้ต', 'เห็นโน้ตบนบรรทัด แล้วกดคีย์เปียโนให้ตรง มีเสียง', ['tKeyTreble', 'tKeyBass']], ['place', 'วางโน้ตบนบรรทัด', 'เห็นชื่อโน้ต แล้วแตะบรรทัดให้โน้ตอยู่ถูกที่', ['tPlaceTreble']],
+    ['value', 'ค่าโน้ตและตัวหยุด', 'ตัวกลม ตัวขาว ตัวดำ เขบ็ต และตัวหยุด', ['bNoteValue', 'bRestValue']], ['mix', 'รวมทุกแบบ', 'สลับกุญแจซอล กุญแจฟา และค่าโน้ต', ['bTreble', 'bBass', 'bNoteValue', 'bRestValue']]];
+  const TAP = () => window.CN_TAP || null;
+  const qText = (q) => (TAP() ? TAP().prompt(q) : q.q), qStaff = (q) => (TAP() ? TAP().showStaff(q) : !!q.notation);
   const SECS = 60, GKEY = () => 'cn_game_' + who();
   let G = null, tick = 0; // { mode, gens, end, score, n, streak, top, q, r, miss }
   const stopTick = () => { clearInterval(tick); tick = 0; };
@@ -91,16 +96,17 @@
     const best = read(GKEY(), {}), ok = MODES.filter((m) => m[3].every((g) => Music.GEN[g]));
     shell('gm', `<div class="page-head"><p class="eyebrow">เกมอ่านโน้ต</p><h1>60 วินาที ตอบให้ได้มากที่สุด</h1><p class="muted">เห็นโน้ตแล้วกดคำตอบทันที ตอบถูกได้ 1 แต้ม ตอบผิดเกมเฉลยให้แล้วไปข้อต่อไป ใช้ได้โดยไม่ต้องมีรหัส</p></div>
       <div class="gm-modes">${ok.map(([id, t, d]) => `<button class="gm-mode" data-gm="start" data-mode="${id}"><b>${t}</b><span class="small muted">${d}</span><span class="gm-best">${best[id] ? `สถิติของฉัน ${best[id]} แต้ม` : 'ยังไม่เคยเล่น'}</span></button>`).join('')}</div>
-      <p class="small muted">บนคอมพิวเตอร์กดปุ่มเลข 1–4 แทนการคลิกได้ · อยากจำศัพท์ดนตรี <a href="#/vocab">ไปที่ฝึกศัพท์</a></p>`);
+      <p class="small muted">บนคอมพิวเตอร์กดปุ่มเลข 1–4 แทนการคลิกได้ แบบกดคีย์ให้พิมพ์ชื่อโน้ต C ถึง B · อยากจำศัพท์ดนตรี <a href="#/vocab">ไปที่ฝึกศัพท์</a></p>`);
   }
   function gameDraw() {
     const q = G.q, left = Math.max(0, Math.ceil((G.end - Date.now()) / 1000));
+    const tin = TAP() ? TAP().inputHTML(q, G.r, { reveal: G.r !== null, attr: (j) => ({ gm: 'pick', j }) }) : '';
     const btns = q.choices.map((ch, j) => { const cls = G.r === null ? '' : j === q.answer ? 'right' : j === G.r ? 'wrong' : 'dim'; return `<button class="choice ${cls}" data-gm="pick" data-j="${j}" ${G.r !== null ? 'disabled' : ''}><span class="letter">${j + 1}</span><span>${esc(ch)}</span></button>`; }).join('');
     shell('gm play', `<div class="play-top"><div><p class="small muted">เกมอ่านโน้ต · ${esc(G.label)}</p><p class="qcount"><span id="gmLeft">${left}</span> วินาที</p></div><div class="gm-score"><b id="gmScore">${G.score}</b><span class="small muted">แต้ม</span></div></div>
       <div class="progress"><i id="gmBar" style="width:${(left / SECS) * 100}%"></i></div>
-      <article class="card question gm-q"><h2>${esc(q.q)}</h2>${q.notation ? '<div class="staff" id="gmStaff"></div>' : ''}<div class="choices">${btns}</div></article>
+      <article class="card question gm-q"><h2>${esc(qText(q))}</h2>${qStaff(q) ? '<div class="staff" id="gmStaff"></div>' : ''}${tin || `<div class="choices">${btns}</div>`}</article>
       <p class="small muted gm-streak">${G.streak >= 3 ? `ถูกติดกัน ${G.streak} ข้อ` : '&nbsp;'}</p>`);
-    if (q.notation) { try { Music.renderStaff($('gmStaff'), q.notation); } catch (e) { /* ข้ามข้อที่วาดไม่ได้ */ } }
+    if (qStaff(q)) { try { Music.renderStaff($('gmStaff'), q.notation); } catch (e) { /* ข้ามข้อที่วาดไม่ได้ */ } }
   }
   function gameStart(mode) {
     const m = MODES.find((x) => x[0] === mode) || MODES[0];
@@ -116,7 +122,7 @@
   function gamePick(j) {
     if (!G || G.r !== null || Date.now() > G.end) return;
     const q = G.q, ok = j === q.answer; G.r = j; G.n++;
-    if (ok) { G.score++; G.streak++; G.top = Math.max(G.top, G.streak); } else { G.streak = 0; G.miss.push({ q: q.q, notation: q.notation, right: q.choices[q.answer], mine: q.choices[j] }); }
+    if (ok) { G.score++; G.streak++; G.top = Math.max(G.top, G.streak); } else { G.streak = 0; G.miss.push({ q: qText(q), notation: q.notation, right: q.choices[q.answer], mine: q.choices[j] }); }
     gameDraw();
     setTimeout(() => { if (!G || Date.now() > G.end) return; G.q = newQ(); G.r = null; gameDraw(); }, ok ? 220 : 900);
   }
@@ -155,7 +161,7 @@
     }
   });
   document.addEventListener('keydown', (e) => {
-    if (G && /^#\/game/.test(location.hash) && /^[1-4]$/.test(e.key) && !e.metaKey && !e.ctrlKey) { e.preventDefault(); gamePick(+e.key - 1); }
+    if (G && /^#\/game/.test(location.hash) && /^[1-4]$/.test(e.key) && !e.metaKey && !e.ctrlKey && !(G.q && G.q.input && TAP())) { e.preventDefault(); gamePick(+e.key - 1); }
   });
   window.addEventListener('hashchange', () => { if (!/^#\/game/.test(location.hash)) { stopTick(); G = null; } if (!/^#\/vocab/.test(location.hash)) V = null; });
 })();

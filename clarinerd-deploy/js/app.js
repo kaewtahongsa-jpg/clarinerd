@@ -15,6 +15,11 @@
   const scoreClass = (p) => (p >= 80 ? 'good' : p >= 50 ? 'mid' : 'low');
   const getLang = () => { try { return localStorage.getItem('cn_lang') || 'th'; } catch (e) { return 'th'; } };
   const nl = (t) => esc(t).replace(/\n/g, '<br>');
+  /* โจทย์ลงมือทำ (q.input · js/tap.js): ช่องตอบเป็นคีย์เปียโนหรือบรรทัดที่แตะได้ แทนปุ่ม ก ข ค ง · ไม่มี js/tap.js = ใช้ตัวเลือกปกติ */
+  const TAP = () => window.CN_TAP || null;
+  const tapIn = (q, r, o) => (TAP() ? TAP().inputHTML(q, r, o) : '');
+  const qText = (q) => (TAP() ? TAP().prompt(q) : q.q);
+  const qStaff = (q) => (TAP() ? TAP().showStaff(q) : !!q.notation);
   /** เฉลยแบบละเอียด (q.ex) — คำแปลโจทย์ · ไทย/English · ทำไมข้ออื่นผิด · จำง่าย · ภาพโน้ต */
   /* ---------- คลังศัพท์: ทำให้ศัพท์ในเฉลยกดอ่านต่อได้ ---------- */
   let GLRE = null, GLMAP = null;
@@ -56,18 +61,19 @@
   function closeGloss() { const v = document.getElementById('glVeil'); if (v) v.remove(); }
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeGloss(); });
 
-  function explainHTML(q, withImages) {
+  /** tapped = ข้อนี้ตอบด้วยการกดคีย์หรือวางโน้ต (js/tap.js) จึงใช้คำแปลของคำสั่งแบบนั้น */
+  function explainHTML(q, withImages, tapped) {
     const x = q.ex, used = new Set();
     const L = (t) => linkTerms(esc(t), used);
     if (!x) return q.e ? `<p class="explain">${L(q.e).replace(/\n/g, '<br>')}</p>` : '';
     const lang = getLang(), en = lang === 'en' && x.en;
     return `<div class="ex">
-      ${x.qAlt ? `<p class="ex-alt">${esc(x.qAlt)}</p>` : ''}
+      ${x.qAlt ? `<p class="ex-alt">${esc(tapped && q.input && q.input.qAlt ? q.input.qAlt : x.qAlt)}</p>` : ''}
       <div class="ex-lang"><button class="${!en ? 'on' : ''}" data-lang="th">ไทย</button><button class="${en ? 'on' : ''}" data-lang="en">English</button></div>
       <p class="explain">${L(en ? x.en : (x.th || q.e || '')).replace(/\n/g, '<br>')}</p>
       ${withImages && x.img ? x.img.map((im, i) => `<figure class="ex-fig"><div class="staff ex-img" data-img="${i}"></div><figcaption>${esc(en && im.capEn ? im.capEn : im.cap || '')}</figcaption></figure>`).join('') : ''}
-      ${x.why && x.why.length && !en ? `<p class="ex-h">ทำไมตัวเลือกอื่นผิด</p><ul class="ex-why">${x.why.map((w) => `<li>${L(w)}</li>`).join('')}</ul>` : ''}
-      ${x.whyEn && x.whyEn.length && en ? `<p class="ex-h">Why the other choices are wrong</p><ul class="ex-why">${x.whyEn.map((w) => `<li>${L(w)}</li>`).join('')}</ul>` : ''}
+      ${x.why && x.why.length && !en ? `<p class="ex-h">${esc(x.whyTitle || 'ทำไมตัวเลือกอื่นผิด')}</p><ul class="ex-why">${x.why.map((w) => `<li>${L(w)}</li>`).join('')}</ul>` : ''}
+      ${x.whyEn && x.whyEn.length && en ? `<p class="ex-h">${esc(x.whyTitleEn || 'Why the other choices are wrong')}</p><ul class="ex-why">${x.whyEn.map((w) => `<li>${L(w)}</li>`).join('')}</ul>` : ''}
       ${x.tip ? `<p class="ex-tip"><b>${en ? 'Tip' : 'จำง่าย'}</b> ${L(en && x.tipEn ? x.tipEn : x.tip)}</p>` : ''}
       ${used.size ? `<p class="gl-hint">${en ? 'Tap an underlined word to read more about it.' : 'กดคำที่ขีดเส้นใต้เพื่ออ่านเรื่องนั้นต่อได้'}</p>` : ''}
     </div>`;
@@ -192,7 +198,7 @@
   function playAskPayload(P, q) {
     const chosen = P.resp[P.idx] === null ? null : q.choices[P.resp[P.idx]];
     return { courseId: P.courseId, setId: P.setId, qId: q.id || null, snapshot: {
-      course: P.course.short, set: P.set.title, tag: q.tag, q: q.q, choices: q.choices, correct: q.choices[q.answer], chosen,
+      course: P.course.short, set: P.set.title, tag: q.tag, q: qText(q), choices: q.input ? q.choices.slice(0, q.c.length) : q.choices, correct: q.choices[q.answer], chosen,
       notation: q.notation || null, audio: !!q.audio, explain: q.ex ? (q.ex.th || q.e || '') : (q.e || '') } };
   }
   document.addEventListener('submit', async (e) => {
@@ -482,11 +488,13 @@
     const qs = sampleFrom(sets, 3);
     PV = { id: 'lesson', qs, resp: qs.map(() => null), key: teacher ? null : cid + '/' + uid, code: teacher ? null : rec.code, plain: true };
     const nextU = c.units[idx + 1], prevU = idx > 0 ? c.units[idx - 1] : null, plan = planOf(cid, uid);
+    const goal = ((window.LESSON_GOALS || {})[cid] || {})[uid]; // ต้นบท: จบบทนี้แล้วทำอะไรได้ (data/goals.js)
     $app.innerHTML = `${teacher ? adminNav('teach') : studentNav(rec)}
       <main class="lesson-page">
         <a class="back" href="${teacher ? '#/admin/teach' : '#/course/' + cid}">← ${esc(teacher ? 'สอน' : (c.short || c.title))}</a>
         <div class="page-head" style="--c:${c.color}"><p class="eyebrow">${teacher ? esc(c.short || c.title) + ' · ' : ''}บทที่ ${idx + 1} · เรียนก่อนฝึก</p><h1 class="accent-title">${esc(u.title)}</h1>${u.desc ? `<p class="muted">${esc(u.desc)}</p>` : ''}
-          <p class="small muted">อ่านประมาณ ${readMin(u.lesson)} นาที${qs.length ? ` · ท้ายบทมีคำถามเช็กความเข้าใจ ${qs.length} ข้อ` : ''}</p></div>
+          <p class="small muted">อ่านประมาณ ${readMin(u.lesson)} นาที${qs.length ? ` · ท้ายบทมีคำถามเช็กความเข้าใจ ${qs.length} ข้อ` : ''}</p>
+          ${goal ? `<p class="lesson-goal"><span>จบบทนี้แล้ว</span>${esc(goal)}</p>` : ''}</div>
         ${teacher ? `<section class="card teacher-tools"><p class="small muted" style="margin:0 0 8px"><b>โหมดครู</b> นี่คือบทเรียนที่นักเรียนอ่านก่อนฝึก ใช้อ่านเตรียมสอน ฉายหน้าห้องทีละขั้น หรือพิมพ์แจกได้</p>
           <div class="row">${plan ? `<a class="btn" href="#/plan/${cid}/${uid}">แผนการสอนบทนี้</a>` : ''}${first ? `<button class="btn" data-teach="class|${cid}|${first.id}">สอนหน้าห้อง</button><button class="btn" data-teach="sheet|${cid}|${first.id}">ใบงาน</button>` : ''}<button class="btn primary" id="lessonPrint">พิมพ์ / บันทึก PDF</button></div></section>` : ''}
         <section class="card"><div class="lesson-body">${u.lesson}</div></section>
@@ -543,7 +551,7 @@
         const seen = new Set();
         for (let i = 0, tries = 0; i < src.n && tries < src.n * 20; tries++) {
           const q = Music.GEN[Music.pick(src.gen)]();
-          const key = q.q + JSON.stringify(q.notation || q.audio) + q.c[0];
+          const key = q.q + JSON.stringify(q.notation || q.audio) + q.c[0] + (q.input ? q.input.kind : ''); // โจทย์ลงมือทำสองแบบของโน้ตตัวเดียวกัน (กดคีย์ · วางโน้ต) นับเป็นคนละข้อ
           if (seen.has(key)) continue;
           seen.add(key); out.push({ ...q, part: src.part }); i++;
         }
@@ -561,7 +569,7 @@
     const order = Music.shuffle(q.c.map((_, i) => i));
     return { ...q, choices: order.map((i) => q.c[i]), answer: order.indexOf(0) };
   }
-  const qKey = (q) => q.id || q.q + JSON.stringify(q.notation || q.audio) + q.c[0];
+  const qKey = (q) => q.id || q.q + JSON.stringify(q.notation || q.audio) + q.c[0] + (q.input ? q.input.kind : '');
 
   /* ---------- ระบบฝึกซ้ำ: หาโจทย์ “หัวข้อเดียวกัน” จากคลังและตัวสร้างของคอร์สนั้น ---------- */
   let GEN_TAG = null;
@@ -679,6 +687,7 @@
       return `<button class="choice ${cls}" data-choice="${i}" ${reveal ? 'disabled' : ''}><span class="letter">${'กขคงจฉ'[i] || i + 1}</span><span>${esc(ch)}</span></button>`;
     }).join('');
 
+    const tin = tapIn(q, P.resp[P.idx], { reveal, attr: (j) => ({ choice: j }) });
     const last = P.idx === P.qs.length - 1;
     let nav;
     if (exam) {
@@ -691,7 +700,7 @@
     } else {
       nav = reveal ? `<div class="feedback ${P.resp[P.idx] === q.answer ? 'ok' : 'no'}">
           <b>${P.resp[P.idx] === q.answer ? '✓ ถูกต้อง!' : '✗ ยังไม่ถูก คำตอบคือ “' + esc(q.choices[q.answer]) + '”'}</b>
-          ${explainHTML(q, true)}
+          ${explainHTML(q, true, !!tin)}
           ${P.added && P.added[P.idx] ? '<p class="retry-note">+ เพิ่มโจทย์เรื่องนี้ให้ฝึกซ้ำอีก 1 ข้อ</p>' : ''}
           ${askBoxHTML('p' + P.idx, playAskPayload(P, q))}</div>
         <div class="play-nav"><span></span><button class="btn primary" data-act="${last ? 'submit' : 'next'}">${last ? 'ดูผลคะแนน' : 'ข้อต่อไป →'}</button></div>` : '';
@@ -707,15 +716,15 @@
         <div class="progress"><i style="width:${pct(exam ? nDone : P.idx + (answered ? 1 : 0), P.qs.length)}%;background:${P.course.color}"></i></div>
         <article class="card question">
           ${q.part ? `<span class="tag part">ตอนที่ ${q.part}</span> ` : ''}<span class="tag">${esc(q.tag)}</span>${q.retry ? ' <span class="tag retry">ฝึกซ้ำ</span>' : ''}
-          <h2>${esc(q.q)}</h2>
+          <h2>${esc(qText(q))}</h2>
           ${P.set.kid && window.speechSynthesis ? '<button class="btn say" data-act="say">🔊 ฟังคำถาม</button>' : ''}
-          ${q.notation ? '<div class="staff" id="staff"></div>' : ''}
+          ${qStaff(q) ? '<div class="staff" id="staff"></div>' : ''}
           ${q.audio ? '<div class="audio-box"><button class="btn audio" data-act="listen">▶ ฟังเสียง</button><span class="small muted">กดฟังซ้ำได้</span></div>' : ''}
-          <div class="choices">${choices}</div>
+          ${tin || `<div class="choices">${choices}</div>`}
         </article>
         ${nav}
       </main>${watermark(rec)}`;
-    if (q.notation) Music.renderStaff(document.getElementById('staff'), q.notation);
+    if (qStaff(q)) Music.renderStaff(document.getElementById('staff'), q.notation);
     if (reveal) renderExImages(q);
     if (P.limit) startTimer();
   }
@@ -737,7 +746,7 @@
     clearInterval(timerId); Music.stop();
     const P = PLAY;
     const items = P.qs.map((q, i) => ({
-      tag: q.tag, part: q.part, q: q.q, e: q.e || '', ex: q.ex ? { qAlt: q.ex.qAlt, th: q.ex.th, en: q.ex.en, why: q.ex.why, whyEn: q.ex.whyEn, tip: q.ex.tip, tipEn: q.ex.tipEn } : undefined,
+      tag: q.tag, part: q.part, q: qText(q), e: q.e || '', ex: q.ex ? { qAlt: (TAP() && TAP().usable(q) && q.input.qAlt) || q.ex.qAlt, th: q.ex.th, en: q.ex.en, why: q.ex.why, whyEn: q.ex.whyEn, whyTitle: q.ex.whyTitle, whyTitleEn: q.ex.whyTitleEn, tip: q.ex.tip, tipEn: q.ex.tipEn } : undefined,
       chosen: P.resp[i] === null ? null : q.choices[P.resp[i]],
       correct: q.choices[q.answer], ok: P.resp[i] === q.answer,
     }));
@@ -1426,12 +1435,13 @@
       const cls = !done ? '' : j === q.answer ? 'right' : j === r ? 'wrong' : 'dim';
       return `<button class="choice ${cls}" data-pv="${i}|${j}" ${done ? 'disabled' : ''}><span class="letter">${'กขคงจฉ'[j] || j + 1}</span><span>${esc(ch)}</span></button>`;
     }).join('');
+    const tin = tapIn(q, r, { reveal: done, attr: (j) => ({ pv: i + '|' + j }) });
     return `${PV.plain ? '' : `<span class="tag lv ${LV[q.lv] || ''}">ระดับ${esc(q.lv)}</span> `}<span class="tag">${esc(q.tag)}</span>
-      <h3>${i + 1}. ${esc(q.q)}</h3>
-      ${q.notation ? '<div class="staff pv-staff"></div>' : ''}
+      <h3>${i + 1}. ${esc(qText(q))}</h3>
+      ${qStaff(q) ? '<div class="staff pv-staff"></div>' : ''}
       ${q.audio ? `<div class="audio-box"><button class="btn audio" data-act="pv-listen" data-i="${i}">▶ ฟังเสียง</button><span class="small muted">กดฟังซ้ำได้</span></div>` : ''}
-      <div class="choices">${choices}</div>
-      ${done ? `<div class="feedback ${r === q.answer ? 'ok' : 'no'}"><b>${PV.demo ? 'คำตอบ: ' + esc(q.choices[q.answer]) : r === q.answer ? '✓ ถูกต้อง!' : '✗ ยังไม่ถูก คำตอบคือ “' + esc(q.choices[q.answer]) + '”'}</b>${explainHTML(q, true)}</div>` : ''}`;
+      ${tin || `<div class="choices">${choices}</div>`}
+      ${done ? `<div class="feedback ${r === q.answer ? 'ok' : 'no'}"><b>${PV.demo ? 'คำตอบ: ' + esc(q.choices[q.answer]) : r === q.answer ? '✓ ถูกต้อง!' : '✗ ยังไม่ถูก คำตอบคือ “' + esc(q.choices[q.answer]) + '”'}</b>${explainHTML(q, true, !!tin)}</div>` : ''}`;
   }
   function pvDraw(i) {
     const el = document.getElementById('pv' + i), q = PV.qs[i]; if (!el) return;

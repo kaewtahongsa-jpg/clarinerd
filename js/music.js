@@ -95,22 +95,24 @@ const Music = (() => {
       o.connect(og); og.connect(g); o.start(t); o.stop(t + dur + 0.4);
     });
   }
-  function click(t, accent) {
+  function click(t, accent, v) {
     const c = ctx, o = c.createOscillator(), g = c.createGain();
     o.type = 'square'; o.frequency.value = accent ? 1760 : 1100;
-    g.gain.setValueAtTime(accent ? 0.35 : 0.13, t);
+    g.gain.setValueAtTime((accent ? 0.35 : 0.13) * (v || 1), t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
     o.connect(g); g.connect(bus); o.start(t); o.stop(t + 0.08);
   }
-  /** events: [{notes:[midi], dur:sec} | {click:true/false, dur} | {rest:true, dur}] */
+  /** events: [{notes:[midi], dur:sec} | {click:true/false, dur} | {rest:true, dur}]
+      เพิ่ม 26 ธ.ค. 2569 (ใช้โดย js/tap.js): len = ความยาวเสียงจริงเมื่อไม่เท่า dur (เช่น โน้ตที่ลากข้ามเสียงเคาะจังหวะ หรือ staccato)
+      · click อยู่ในเหตุการณ์เดียวกับ notes ได้ · cv = ความดังของเสียงเคาะ (1 = ปกติ) */
   function play(events) {
     const c = ac();
     stop();
     bus = c.createGain(); bus.gain.value = 0.9; bus.connect(c.destination);
     let t = c.currentTime + 0.06;
     for (const e of events) {
-      if (e.click !== undefined) click(t, e.click);
-      else if (e.notes) e.notes.forEach((n) => tone(n, t, e.dur * 0.95, (0.28 * (e.vol || 1)) / Math.sqrt(e.notes.length))); // vol = ดัง–เบา (คอร์สเด็กเล็ก)
+      if (e.click !== undefined) click(t, e.click, e.cv);
+      if (e.notes) e.notes.forEach((n) => tone(n, t, (e.len || e.dur) * 0.95, (0.28 * (e.vol || 1)) / Math.sqrt(e.notes.length))); // vol = ดัง–เบา (คอร์สเด็กเล็ก)
       t += e.dur;
     }
   }

@@ -1,0 +1,117 @@
+/* =========================================================
+   tap.css — ฟัง กด แตะ (26 ธ.ค. 2569) คู่กับ js/tap.js
+   ปุ่มฟังใต้ภาพโน้ต · คีย์เปียโนบนจอ · บรรทัดห้าเส้นที่แตะได้ · ช่วง "ลองกดเอง" · บรรทัดบอกเป้าหมายต้นบท · ทีมในห้องเรียนสด
+   ใช้ตัวแปรสีของ css/style.css (โหมดสว่างเปลี่ยนค่าใน css/light.css) ส่วนที่อยู่บนกระดาษโน้ตใช้สีตายตัว เพราะกระดาษโน้ตเป็นสีขาวทั้งสองโหมด
+   ========================================================= */
+
+/* ---------- ปุ่มฟังใต้ภาพโน้ต: ปุ่มรอง ไม่แย่งสายตาจากปุ่มเขียวหลักของหน้า ---------- */
+.tp-listen { display: flex; justify-content: center; margin: -8px 0 14px; }
+.ex-fig .tp-listen { margin: 0 0 6px; }
+.tp-play { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 15px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink); font: 600 .84rem var(--sans); cursor: pointer; transition: border-color .12s, color .12s; }
+.tp-play:hover { border-color: var(--ink); }
+.tp-play.on { border-color: var(--gold); color: var(--gold); }
+.tp-play-row { flex: none; width: 34px; height: 34px; padding: 0; font-size: .78rem; background: #fff; color: #111; border-color: #c9ccc6; }
+.tp-play-row.on { border-color: #0a8a3b; color: #0a8a3b; }
+/* โน้ตที่กำลังดัง */
+.staff .vf-stavenote.tp-now path, .staff .vf-stavenote.tp-now rect, .staff .vf-stavenote.tp-now text { fill: #0a8a3b; stroke: #0a8a3b; }
+
+/* ---------- คีย์เปียโน ---------- */
+.tp-piano { display: block; width: 100%; height: auto; margin: 0 auto; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.tp-key { cursor: pointer; outline: none; }
+.tp-key rect { transition: fill .1s; }
+.tp-w rect { fill: #fff; stroke: #1b1b1f; stroke-width: 1.6; }
+.tp-b rect { fill: #1b1b1f; stroke: #1b1b1f; stroke-width: 1.6; }
+.tp-w:hover rect { fill: #f1f3ef; }
+.tp-b:hover rect { fill: #3a3a41; }
+.tp-key:focus-visible rect { stroke: #2d6cf6; stroke-width: 3; }
+.tp-w.hit rect { fill: #cfeedd; }
+.tp-b.hit rect { fill: #4c5a52; }
+.tp-w.picked rect, .tp-w.picked2 rect { fill: #dbe7ff; stroke: #2d6cf6; stroke-width: 2.4; }
+.tp-b.picked rect, .tp-b.picked2 rect { fill: #2d6cf6; stroke: #2d6cf6; }
+.tp-w.picked2 rect { fill: #ffe9c7; stroke: #d98a00; }
+.tp-b.picked2 rect { fill: #d98a00; stroke: #d98a00; }
+.tp-w.right rect { fill: #bfeccd; stroke: #0a8a3b; stroke-width: 2.6; }
+.tp-b.right rect { fill: #0a8a3b; stroke: #0a8a3b; }
+.tp-w.wrong rect { fill: #fbd3d7; stroke: #cf2a39; stroke-width: 2.6; }
+.tp-b.wrong rect { fill: #cf2a39; stroke: #cf2a39; }
+.tp-lab { font: 700 17px var(--sans); fill: #1b1b1f; text-anchor: middle; pointer-events: none; }
+.tp-sub { font: 500 11.5px var(--sans); fill: #55585f; text-anchor: middle; pointer-events: none; }
+.tp-b .tp-lab { fill: #fff; font-size: 11px; }
+.tp-where { text-align: center; margin: 8px 0 0; }
+
+/* ---------- บรรทัดห้าเส้นที่แตะได้ ---------- */
+.tp-staffbox { padding: 4px; margin-bottom: 10px; overflow: hidden; }
+.tp-staffbox svg.tp-staff { display: block; width: 100%; max-width: 440px; height: auto; }
+.tp-staffbox.tp-mini svg.tp-staff { max-width: 300px; }
+svg.tp-tappable { cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.tp-nh { fill: #111; }
+.tp-ledger { stroke: #111; stroke-width: 1.3; }
+.tp-ghost .tp-nh { fill: #111; opacity: .22; }
+.tp-ghost .tp-ledger { opacity: .22; }
+.tp-nh.right { fill: #0a8a3b; }
+.tp-nh.wrong { fill: #cf2a39; }
+.tp-name { font: 700 10.5px var(--sans); fill: #111; }
+.tp-name.right { fill: #0a8a3b; }
+.tp-name.wrong { fill: #cf2a39; }
+
+/* ---------- ช่องตอบของโจทย์ลงมือทำ ---------- */
+.tp-in { margin: 4px 0 2px; }
+.tp-in-piano { padding: 14px 10px 10px; border-radius: 14px; background: var(--paper-2); }
+.tp-ctl { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tp-ctl .tp-ok { min-width: 120px; padding: 11px 26px; }
+.tp-tip { text-align: center; margin: 8px 0 0; }
+main.play.kid .tp-ctl .btn { padding: 14px 22px; font-size: 1.1rem; }
+main.play.kid .tp-ctl .tp-ok { padding: 16px 40px; font-size: 1.25rem; }
+main.play.kid .tp-lab { font-size: 19px; }
+
+/* ---------- ช่วง "ลองกดเอง" ในบทเรียน ---------- */
+.tp-try { margin: 18px 0; padding: 16px; border-radius: 14px; border: 1px solid var(--line-2); background: var(--paper-2); -webkit-user-select: none; user-select: none; }
+.tp-try[hidden] { display: none; }
+.tp-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.tp-top b { font-size: 1.02rem; color: var(--ink); }
+.tp-badge { flex: none; padding: 2px 11px; border-radius: 999px; background: var(--gold); color: #000; font: 700 .76rem var(--sans); }
+html[data-theme="light"] .tp-badge { background: #1ed760; }
+.tp-hint { margin: 0 0 12px; font-size: .92rem; color: var(--ink-2); }
+.tp-pianobox { padding: 4px 0; }
+.tp-say { min-height: 2.9em; margin: 10px 0 0; padding: 9px 14px; border-radius: 10px; background: var(--card); font-size: .95rem; color: var(--ink-2); text-align: center; }
+.tp-say b { color: var(--ink); }
+.tp-say.ask { border: 1px dashed var(--gold); }
+.tp-say.ok { background: var(--good-bg); }
+.tp-say.ok b { color: var(--good); }
+.tp-say.no { background: var(--low-bg); }
+.tp-say.no b { color: var(--low); }
+.tp-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.tp-foot .btn { background: var(--card); }
+
+/* ---------- ต้นบท: จบบทนี้แล้วทำอะไรได้ ---------- */
+.lesson-goal { display: flex; align-items: baseline; gap: 10px; margin: 12px 0 0; padding: 11px 15px; border-radius: 12px; background: var(--gold-soft); color: var(--ink); font-size: .96rem; line-height: 1.6; }
+.lesson-goal span { flex: none; font-weight: 700; color: var(--gold); font-size: .82rem; }
+@media (max-width: 520px) { .lesson-goal { display: block; } .lesson-goal span { display: block; margin-bottom: 2px; } }
+
+/* ---------- ชุดสอนแบบสไลด์ของครู: ช่วงลองกดเองย่อให้พอดีสไลด์ ครูกดให้นักเรียนดูหน้าห้องได้ ---------- */
+.deck-slide .tp-try { max-width: 620px; margin-left: auto; margin-right: auto; }
+.deck-slide .tp-staffbox svg.tp-staff { max-width: 300px; }
+.deck-slide .tp-piano { max-width: 420px !important; }
+
+/* ---------- ห้องเรียนสด: เล่นเป็นทีม ---------- */
+.lv-teams { display: grid; gap: 8px; margin-top: 12px; }
+.lv-team { display: grid; grid-template-columns: minmax(84px, auto) minmax(0, 1fr) auto; align-items: center; gap: 10px; font-weight: 700; }
+.lv-team .nm { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.lv-team .nm i, .lv-teampick button i, .lv-myteam i { flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--tc); }
+.lv-team .track { height: 22px; border-radius: 8px; background: var(--paper-2); overflow: hidden; }
+.lv-team .track i { display: block; height: 100%; width: 0; border-radius: 8px; background: var(--tc); transition: width .4s; }
+.lv-team .n { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: .92rem; }
+.lv-team .n small { display: block; font-weight: 500; color: var(--muted); }
+.lv-teamset { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; font-size: .9rem; color: var(--ink-2); }
+.lv-teamset select { width: auto; padding: 6px 10px; }
+.lv-teampick { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0 4px; }
+.lv-teampick button { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 74px; border-radius: 18px; border: 2px solid var(--line-2); background: var(--paper-2); color: var(--ink); font: 700 1.08rem var(--sans); cursor: pointer; }
+.lv-teampick button i { width: 20px; height: 20px; }
+.lv-teampick button:hover { border-color: var(--tc); }
+.lv-myteam { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; }
+.lv-tscore { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--paper-2); }
+.lv-tscore .lv-team { font-size: .95rem; }
+
+@media print {
+  .tp-listen, .tp-play, .tp-try, .tp-ctl, .tp-tip { display: none !important; }
+}

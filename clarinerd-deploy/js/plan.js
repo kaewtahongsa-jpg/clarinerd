@@ -41,17 +41,20 @@
   function build(c, p, code) {
     const X = C(), k = UX().key, best = X.bestScores(code), read = X.readSet(code);
     const isDone = (s) => k(c, s) in best;
+    // ชุดที่มี extra: true (ชุดลงมือทำที่เพิ่ม 26 ธ.ค. 2569): คนที่ทำชุดหลังจากนั้นไปแล้วไม่ถูกนับว่าค้าง (กติกาเดียวกับ courseNext ใน js/ux.js)
+    const flat = c.units.flatMap((u) => u.sets), lastDone = flat.reduce((m, s, j) => (isDone(s) ? j : m), -1);
+    const inPlan = (s) => !(s.extra && !isDone(s) && flat.indexOf(s) < lastDone);
     const rows = c.units.map((u, i) => ({ u, i, extra: /\(เสริม\)/.test(u.title), exam: !!u.sets.length && u.sets.every((s) => s.exam), hasL: !!(u.lesson || u.hasLesson) }));
     rows.forEach((x, i) => { x.final = x.exam && !x.extra && rows.slice(i + 1).every((y) => y.exam || y.extra); });
     const main = rows.filter((x) => !x.final && !x.extra), fin = rows.filter((x) => x.final), extra = rows.filter((x) => x.extra);
-    main.forEach((x) => { x.items = [...(x.hasL || !x.u.sets.length ? [{ x, w: 1 }] : []), ...x.u.sets.map((s) => ({ x, s, w: s.exam ? 2 : 1 }))]; });
+    main.forEach((x) => { x.items = [...(x.hasL || !x.u.sets.length ? [{ x, w: 1 }] : []), ...x.u.sets.filter(inPlan).map((s) => ({ x, s, w: s.exam ? 2 : 1 }))]; });
     const st = STAGES[c.id]; // ทุกขั้นหนักเท่ากัน (1 ขั้น = 1 สัปดาห์เมื่อเวลาพอดี) แล้วแบ่งในขั้นตามจำนวนงาน
     if (st && main.every((x) => st.some((g) => g.includes(x.u.id)))) st.forEach((g) => { const its = main.filter((x) => g.includes(x.u.id)).flatMap((x) => x.items), tot = its.reduce((n, it) => n + it.w, 0) || 1; its.forEach((it) => { it.w /= tot; }); });
     const W = Math.max(1, Math.ceil(gap(p.start, p.exam) / 7)), R = W >= 4 ? 1 : 0, Wm = Math.max(1, W - R);
     const weeks = Array.from({ length: W }, (_, n) => ({ n: n + 1, from: plus(p.start, n * 7), to: n === W - 1 ? p.exam : plus(p.start, n * 7 + 6), items: [], review: !!R && n === W - 1 }));
     const items = main.flatMap((x) => x.items), sum = items.reduce((n, it) => n + it.w, 0) || 1; let acc = 0;
     items.forEach((it) => { const mid = acc + it.w / 2; acc += it.w; weeks[Math.min(Wm - 1, Math.floor((mid / sum) * Wm))].items.push(it); });
-    fin.forEach((x) => { if (x.hasL) weeks[W - 1].items.push({ x }); x.u.sets.forEach((s) => weeks[W - 1].items.push({ x, s })); });
+    fin.forEach((x) => { if (x.hasL) weeks[W - 1].items.push({ x }); x.u.sets.filter(inPlan).forEach((s) => weeks[W - 1].items.push({ x, s })); });
     weeks.forEach((w) => {
       w.sets = w.items.filter((it) => it.s).map((it) => it.s); w.done = w.sets.filter(isDone).length;
       w.units = []; // รวมงานของสัปดาห์เป็นรายบท: [{ x, sets, lesson }]

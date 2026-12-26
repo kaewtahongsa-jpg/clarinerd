@@ -19,11 +19,13 @@ window.LESSON_KIT = (() => {
   const TIP = (t) => `<div class="callout good"><b>จำง่าย</b> ${t}</div>`;
   const WARN = (t) => `<div class="callout bad"><b>ระวัง</b> ${t}</div>`;
   const TRY = (q, a) => `<details class="try"><summary><b>ลองคิด</b> ${q}</summary><p>${a}</p></details>`;
+  // ช่วง "ลองกดเอง": คีย์เปียโนหรือบรรทัดที่แตะได้ในบทเรียน (js/tap.js วาดให้ · รูปแบบของ cfg ดูหัวข้อ "ลองกดเอง" ในไฟล์นั้น)
+  const TRYIT = (cfg) => `<div class="tp-try" data-tp='${JSON.stringify(cfg).replace(/&/g, '&amp;').replace(/'/g, '&#39;')}'></div>`;
   const set = (courseId, unitId, html) => {
     const c = (window.COURSES || []).find((x) => x.id === courseId), u = c && c.units.find((x) => x.id === unitId);
     if (u) u.lesson = html;
   };
-  return { S, N, K, A, R, C, BAR, run, inKey, start, H, TIP, WARN, TRY, set };
+  return { S, N, K, A, R, C, BAR, run, inKey, start, H, TIP, WARN, TRY, TRYIT, set };
 })();
 
 (() => {
