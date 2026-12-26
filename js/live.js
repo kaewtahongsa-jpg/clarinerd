@@ -67,7 +67,7 @@
   function teamBoardHTML() {
     const tot = teamTotals(), size = teamSizes(), max = Math.max(1, ...tot), now = L.phase === 'reveal' && L.K ? L.tlog[L.K.idx] : null;
     return tot.map((pts, i) => `<div class="lv-team" style="--tc:${TEAMS[i][1]}"><span class="nm">${teamTag(i)}</span><div class="track"><i style="width:${pct(pts, max)}%"></i></div>
-      <span class="n">${pts} แต้ม<small>${size[i]} คน${now && now[i] ? ` · ข้อนี้ถูก ${now[i].ok}/${now[i].n}` : ''}</small></span></div>`).join('');
+      <span class="n">${pts} แต้ม<small>${size[i]} คน${now && now[i] ? (now[i].n ? ` · ข้อนี้ถูก ${now[i].ok}/${now[i].n}` : ' · ข้อนี้ไม่มีคนตอบ') : ''}</small></span></div>`).join('');
   }
   const curQ = () => (L.K ? L.K.qs[L.K.idx] : null);
   function counts() { const q = curQ(), c = Array((q && q.choices.length) || 4).fill(0); L.ans.forEach((a) => { if (a.c >= 0 && a.c < c.length) c[a.c]++; }); return c; }
@@ -303,7 +303,7 @@
     } else {
       const reveal = m.phase === 'reveal', canAns = m.phase === 'open';
       const mine = S.mineSeq === m.seq ? S.mine : null, tm = myTeam(m);
-      const board = tm !== null && m.tot ? `<div class="lv-tscore"><div class="lv-teams">${m.tot.map((pts, i) => `<div class="lv-team" style="--tc:${TEAMS[i][1]}"><span class="nm">${teamTag(i)}${i === tm ? ' <span class="small muted">(ทีมฉัน)</span>' : ''}</span><div class="track"><i style="width:${pct(pts, Math.max(1, ...m.tot))}%"></i></div><span class="n">${pts} แต้ม${reveal && m.ts && m.ts[i] ? `<small>ข้อนี้ถูก ${m.ts[i].ok}/${m.ts[i].n}</small>` : ''}</span></div>`).join('')}</div></div>` : '';
+      const board = tm !== null && m.tot ? `<div class="lv-tscore"><div class="lv-teams">${m.tot.map((pts, i) => `<div class="lv-team" style="--tc:${TEAMS[i][1]}"><span class="nm">${teamTag(i)}${i === tm ? ' <span class="small muted">(ทีมฉัน)</span>' : ''}</span><div class="track"><i style="width:${pct(pts, Math.max(1, ...m.tot))}%"></i></div><span class="n">${pts} แต้ม${reveal && m.ts && m.ts[i] ? `<small>${m.ts[i].n ? `ข้อนี้ถูก ${m.ts[i].ok}/${m.ts[i].n}` : 'ข้อนี้ไม่มีคนตอบ'}</small>` : ''}</span></div>`).join('')}</div></div>` : '';
       body = `<p class="small muted">ข้อที่ ${m.idx} / ${m.total}${m.round === 2 && !reveal ? '' : ''}</p>
         ${m.round === 2 && canAns ? '<p class="trial"><b>รอบที่ 2</b> คุยกับเพื่อนข้าง ๆ ว่าทำไมถึงเลือกข้อนั้น แล้วตอบใหม่อีกครั้ง</p>' : ''}
         <div class="lv-choices">${Array.from({ length: m.n }, (_, i) => `<button data-lvs="ans" data-c="${i}" class="${mine === i ? 'on' : ''} ${reveal ? (i === m.answer ? 'right' : mine === i ? 'wrong' : '') : ''}" ${canAns ? '' : 'disabled'}><b>${LETTERS[i] || i + 1}</b>${m.ch && m.ch[i] ? `<span>${esc(m.ch[i])}</span>` : ''}</button>`).join('')}</div>
