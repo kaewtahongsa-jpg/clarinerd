@@ -12,6 +12,10 @@
 (() => {
   const TEXT_MAX = 170;      // ข้อความบนสไลด์: ราวสามบรรทัดที่ขนาดตัวหนังสือสำหรับฉาย
   const LIST_MAX = 4, LIST_CHARS = 300, ROWS_MAX = 6, TABLE_CHARS = 330, DENSE_AT = 300;
+  const VOTES = 7;           // จำนวนรอบที่ขอโจทย์ตัวอย่างจากตัวสร้างโจทย์ ก่อนตัดสินว่าโจทย์นั้นเป็นของขั้นไหน
+  /** เลขสุ่มที่ตั้งเมล็ดได้ (mulberry32 เมล็ดจาก FNV-1a ของข้อความ) และตัวครอบที่ให้ Math.random ใช้เลขชุดนั้นชั่วคราวระหว่างเรียก fn */
+  const seeded = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } let a = h >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  const stable = (key, fn) => { const real = Math.random; Math.random = seeded(key); try { return fn(); } finally { Math.random = real; } };
   const strip = (h) => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
 
   /* ---------- แยกก้อนระดับบนสุดของบทเรียน ---------- */
@@ -331,20 +335,36 @@
     const GEN = opt.gen || {}, BANKS = opt.banks || {}, fix = (opt.pool || {})[`${c.id}/${u.id}`] || {};
     const genSeen = new Set(), bankSeen = new Set(), loose = { gens: [], bank: [] }, trace = [];
     const put = (i, kind, items, setId) => { const p = steps[i].pool; items.forEach((it) => { const list = kind === 'gen' ? p.gens : p.bank; if (!list.includes(it)) list.push(it); }); if (setId && !p.sets.includes(setId)) p.sets.push(setId); };
+    /** ของชิ้นนี้ควรอยู่ขั้นไหน (ยังไม่วาง) · to ว่าง = ไม่ตรงกับขั้นไหนชัดพอ */
+    const choose = (r) => {
+      const b = r[0];
+      if (!b || b.s < MIN_FIT) return { to: [], s: b ? b.s : 0, next: 0 };
+      const to = [b.i]; if (r[1] && r[1].s >= b.s * 0.92 && r[1].s >= MIN_FIT) to.push(r[1].i);
+      return { to, s: b.s, next: r[1] ? r[1].s : 0 };
+    };
+    const decide = (tok, st) => choose(rank(tok, phrases(st.title)));
     const place = (kind, items, key, tok, st) => {
       const forced = fix[key];
       if (forced !== undefined) { [].concat(forced).forEach((i) => { if (steps[i]) put(i, kind, items, st.id); }); trace.push({ kind, key, to: [].concat(forced), s: 1, forced: true }); return; }
       if (real.length === 1) { put(steps.indexOf(real[0]), kind, items, st.id); trace.push({ kind, key, to: [steps.indexOf(real[0])], s: 1 }); return; }
-      const r = rank(tok, phrases(st.title)), b = r[0];
-      if (!b || b.s < MIN_FIT) { (kind === 'gen' ? loose.gens : loose.bank).push(...items); trace.push({ kind, key, to: [], s: b ? b.s : 0 }); return; }
-      const to = [b.i]; if (r[1] && r[1].s >= b.s * 0.92 && r[1].s >= MIN_FIT) to.push(r[1].i);
-      to.forEach((i) => put(i, kind, items, st.id)); trace.push({ kind, key, to, s: b.s, next: r[1] ? r[1].s : 0 });
+      const d = typeof tok === 'function' ? tok() : decide(tok, st);
+      if (!d.to.length) { (kind === 'gen' ? loose.gens : loose.bank).push(...items); trace.push({ kind, key, to: [], s: d.s }); return; }
+      d.to.forEach((i) => put(i, kind, items, st.id)); trace.push({ kind, key, to: d.to, s: d.s, next: d.next });
     };
+    /** ตัวสร้างโจทย์ให้โจทย์ไม่ซ้ำกันทุกครั้งที่เรียก ถ้าใช้ตัวอย่างชุดเดียวตัดสิน โจทย์จะย้ายขั้นไปมาระหว่างการเปิดบทแต่ละครั้ง
+        จึงขอตัวอย่างหลายรอบด้วยเลขสุ่มที่ตั้งเมล็ดจากชื่อบทกับชื่อตัวสร้างโจทย์ แล้วตัดสินจากคะแนนเฉลี่ยของทุกรอบ: เปิดบทเดิมกี่ครั้งโจทย์ก็อยู่ขั้นเดิม */
+    const vote = (g, st) => stable(`${c.id}/${u.id}/${g}`, () => {
+      const sum = steps.map(() => 0), ph = phrases(st.title);
+      for (let round = 0; round < VOTES; round++) {
+        let sample = ''; for (let k = 0; k < 3; k++) { try { const q = GEN[g](); sample += ' ' + q.q + ' ' + (q.c ? q.c[0] : ''); } catch (e) { /* ตัวสร้างโจทย์บางตัวต้องใช้ของในหน้าเว็บ */ } }
+        rank(sample, ph).forEach((x) => { sum[x.i] += x.s; });
+      }
+      return choose(sum.map((s, i) => ({ i, s: s / VOTES })).sort((a, b) => b.s - a.s));
+    });
     sets.forEach((st) => (st.source || []).forEach((src) => {
       if (src.gen) src.gen.forEach((g) => {
         if (genSeen.has(g) || !GEN[g]) return; genSeen.add(g);
-        let sample = ''; for (let k = 0; k < 3; k++) { try { const q = GEN[g](); sample += ' ' + q.q + ' ' + (q.c ? q.c[0] : ''); } catch (e) { /* ตัวสร้างโจทย์บางตัวต้องใช้ของในหน้าเว็บ */ } }
-        place('gen', [g], g, sample, st);
+        place('gen', [g], g, () => vote(g, st), st);
       });
       if (src.bank) {
         const groups = {};
