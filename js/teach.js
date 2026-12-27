@@ -418,12 +418,13 @@
     const X = C(), root = X.$app;
     root.querySelectorAll('.lesson-staff[data-n]:not([data-done])').forEach((el) => { try { Music.renderStaff(el, JSON.parse(el.dataset.n)); el.dataset.done = '1'; } catch (e) { el.remove(); } });
     const fig = root.querySelector('[data-tcfig]');
-    if (fig && fr) {
+    if (fr) {
       const q = fr.kind === 'ask' ? null : fr.kind === 'run' ? (fr.list && fr.list[fr.i]) : fr.q;
       const n = fr.kind === 'ask' ? fr.ask.fig : q && q.notation;
-      try { if (n) Music.renderStaff(fig, n); } catch (e) { fig.remove(); }
-      const sh = fr.kind === 'ask' ? false : fr.kind === 'ex' ? (fr.klass ? fr.revealed : fr.shown >= linesOf(fr.q).length) : fr.shown;
-      if (sh && q && q.ex && q.ex.img) root.querySelectorAll('.ex-img').forEach((el) => { const im = q.ex.img[+el.dataset.img]; try { if (im) Music.renderStaff(el, im.n); } catch (e) { el.remove(); } });
+      if (fig) { try { if (n) Music.renderStaff(fig, n); } catch (e) { fig.remove(); } }
+      // ภาพในคำอธิบายมีอยู่ในหน้าเฉพาะตอนเฉลยแล้ว ต้องวาดทุกครั้ง แม้โจทย์ข้อนั้นไม่มีภาพโน้ตของตัวเอง (ไม่งั้นเป็นกรอบเปล่า)
+      const drop = (el) => (el.closest('.ex-fig') || el).remove();
+      root.querySelectorAll('.ex-img').forEach((el) => { const im = q && q.ex && q.ex.img ? q.ex.img[+el.dataset.img] : null; try { if (im) Music.renderStaff(el, im.n); else drop(el); } catch (e) { drop(el); } });
     }
     root.querySelectorAll('.tc-answer .lesson-staff[data-n]:not([data-done]), .tc-full .lesson-staff[data-n]:not([data-done])').forEach((el) => { try { Music.renderStaff(el, JSON.parse(el.dataset.n)); el.dataset.done = '1'; } catch (e) { el.remove(); } });
     if (T.board) boardPaint();
