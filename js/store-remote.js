@@ -139,10 +139,11 @@
     }
     C.codes = codes.data.map(rowToCode);
     C.allAttempts = att.data.map(rowToAttempt);
-    // รายการรับเงินออนไลน์ (เจ้าของเท่านั้น · ตารางมีเมื่อรัน supabase/payments.sql แล้ว)
+    // รายการรับเงินออนไลน์ (เจ้าของเท่านั้น · ตารางมีเมื่อรัน supabase/payments.sql ฉบับตรวจสลิปแล้ว)
+    // โหลดแม้สวิตช์ payments ยังปิด เพื่อให้ดรีมตั้งค่าและทดสอบในหน้า "รับเงิน" ได้ก่อนเปิดให้คนทั่วไปเห็น
     C.orders = null;
-    if (PAY_ON && C.role === 'owner') {
-      const od = await sb.from('pay_orders').select('id,kind,status,name,renew_code,teacher,amount,email,code,expires,livemode,created_at,paid_at').order('created_at', { ascending: false }).limit(500);
+    if (C.role === 'owner') {
+      const od = await sb.from('pay_orders').select('id,kind,status,name,renew_code,teacher,amount,code,expires,created_at,paid_at,method,slip_ref,slip_amount,slip_at,slip_bank,slip_sender,slip_retry_at,tries').order('created_at', { ascending: false }).limit(500);
       if (!od.error) C.orders = od.data;
     }
   }
@@ -295,12 +296,13 @@
     const a = (C.staff || []).find((x) => x.user_id === userId); if (a) a.paid_until = date || null;
   }
 
-  /* ---------- จ่ายเงินออนไลน์: Edge Function "pay" (ดู docs/payments-setup.md) ----------
-     หน้าเว็บทำได้แค่ขอเปิดรายการและถามสถานะ ราคาและการออกรหัสตัดสินที่เซิร์ฟเวอร์ทั้งหมด */
-  async function payCall(body) {
+  /* ---------- จ่ายเงินแล้วได้รหัสเอง: Edge Function "pay" (ดู docs/payments-setup.md) ----------
+     ผู้ซื้อโอนเข้าพร้อมเพย์ของดรีมแล้วส่งสลิป เซิร์ฟเวอร์ตรวจสลิปกับธนาคารแล้วออกรหัส
+     หน้าเว็บทำได้แค่ขอเปิดรายการ ส่งสลิป และถามสถานะ ราคาและการออกรหัสตัดสินที่เซิร์ฟเวอร์ทั้งหมด */
+  async function payCall(body, token) {
     const r = await fetch(cfg.supabaseUrl.replace(/\/+$/, '') + '/functions/v1/pay', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', apikey: cfg.supabaseAnonKey, Authorization: 'Bearer ' + cfg.supabaseAnonKey },
+      headers: { 'Content-Type': 'application/json', apikey: cfg.supabaseAnonKey, Authorization: 'Bearer ' + (token || cfg.supabaseAnonKey) },
       body: JSON.stringify(body),
     });
     let d = null;
@@ -308,8 +310,22 @@
     if (!d || typeof d.ok !== 'boolean') throw new Error('pay ' + r.status);
     return d;
   }
-  const payStart = (o) => payCall({ action: 'create', kind: o.kind, name: o.name, code: o.code, teacher: o.teacher, courses: o.courses, ret: location.origin + location.pathname });
+  const payPing = () => payCall({ action: 'ping' });   // เปิดรับสมัครในเว็บอยู่ไหม และราคาที่เซิร์ฟเวอร์จะเก็บ
+  const payStart = (o) => payCall({ action: 'create', kind: o.kind, name: o.name, code: o.code, teacher: o.teacher, courses: o.courses });
   const payCheck = (order) => payCall({ action: 'check', order });
+  const payVerify = (order, slip) => payCall({ action: 'verify', order, payload: (slip && slip.payload) || '', image: (slip && slip.image) || '', mime: (slip && slip.mime) || '' });
+  // เจ้าของเว็บ: ตั้งค่ารับเงิน ออกรหัสให้เอง และดูโควตาตรวจสลิป (ฐานข้อมูลตรวจเองว่าเป็นเจ้าของ)
+  async function paySettings() { const { data, error } = await sb.rpc('pay_settings_get'); return error || !data ? { ok: false, reason: 'server' } : data; }
+  async function paySettingsSave(o) {
+    const { data, error } = await sb.rpc('pay_settings_save', { p_promptpay: String(o.promptpay || ''), p_receiver: String(o.receiver || ''), p_open: !!o.open });
+    return error || !data ? { ok: false, reason: 'server' } : data;
+  }
+  const payApprove = (order) => rpc('pay_admin_approve', { p_order: order });
+  async function payQuota() {
+    const { data: { session: auth } } = await sb.auth.getSession();
+    if (!auth) return { ok: false, reason: 'not_owner' };
+    return payCall({ action: 'quota' }, auth.access_token);
+  }
 
   function exportAll() { return JSON.stringify({ codes: C.codes, attempts: C.allAttempts, exported: new Date().toISOString() }, null, 1); }
 
@@ -336,7 +352,7 @@
     staff: () => C.staff,
     invites: () => C.invites,
     usage: () => C.usage,
-    payEnabled: PAY_ON, payStart, payCheck,
+    payEnabled: PAY_ON, paySim: false, payPing, payStart, payCheck, payVerify, paySettings, paySettingsSave, payApprove, payQuota,
     orders: () => C.orders,
   };
 })();

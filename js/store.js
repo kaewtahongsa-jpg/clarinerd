@@ -117,17 +117,22 @@ window.Store = (() => {
     if (!Array.isArray(d.codes) || !Array.isArray(d.attempts)) throw new Error('ไฟล์ไม่ถูกต้อง');
     write(K.codes, d.codes); write(K.attempts, d.attempts);
   }
-  function resetAll() { [K.codes, K.attempts, K.session, K.questions, SIM].forEach((k) => localStorage.removeItem(k)); }
+  function resetAll() { [K.codes, K.attempts, K.session, K.questions, SIM, SIM_SET].forEach((k) => localStorage.removeItem(k)); }
 
-  /* ---- จำลองการจ่ายเงิน: ใช้ดูหน้าจอและทดสอบขั้นตอนในเครื่องต้นฉบับ (localhost) เท่านั้น ไม่มีเงินจริง ----
-     กติกาเดียวกับ supabase/payments.sql: สมัครใหม่ = รหัสใหม่ 30 วัน · ต่ออายุ = ต่อจากวันหมดอายุเดิม (ถ้าหมดแล้วนับจากวันนี้) */
-  const SIM = 'cn_sim_orders', SIM_PRICE = 9000, SIM_DAYS = 30;
+  /* ---- จำลองการจ่ายเงินแล้วได้รหัสเอง: ใช้ดูหน้าจอและทดสอบขั้นตอนในเครื่องต้นฉบับ (localhost) เท่านั้น ไม่มีเงินจริง ----
+     ทำงานแทน supabase/payments.sql และ supabase/functions/pay: เปิดรายการ → ส่งสลิป → ออกรหัส
+     กติกาเดียวกัน: สมัครใหม่ = รหัสใหม่ 30 วัน · ต่ออายุ = ต่อจากวันหมดอายุเดิม (ถ้าหมดแล้วนับจากวันนี้) */
+  const SIM = 'cn_sim_orders', SIM_SET = 'cn_sim_pay', SIM_DAYS = 30;
   const LOCALHOST = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   const payEnabled = LOCALHOST && ((window.CLARINERD_CONFIG || {}).payments === true || /[?&]pay=1/.test(location.search));
+  const simPrice = () => Math.round(((window.SITE || {}).price || 239) * 100);   // สตางค์ ตามราคาใน data/site.js
   const simOrders = () => read(SIM, []);
+  const simSet = () => ({ promptpay: '0000000000', receiver: 'บัญชีทดสอบ (จำลอง)', open: true, ...read(SIM_SET, {}) });
+  const simReady = () => { const s = simSet(); return LOCALHOST && !!(s.open && s.promptpay && s.receiver); };
   const cleanName = (t) => String(t || '').replace(/[<>&"'`\\\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  async function payPing() { return { ok: true, ready: simReady(), price: simPrice(), days: SIM_DAYS }; }
   async function payStart({ kind, name, code, teacher, courses }) {
-    if (!LOCALHOST) return { ok: false, reason: 'not_configured' };
+    if (!simReady()) return { ok: false, reason: 'not_configured' };
     let nm = cleanName(name), renew = null;
     if (kind === 'renew') {
       const c = rawCodes().find((x) => x.code.toUpperCase() === String(code || '').trim().toUpperCase());
@@ -136,31 +141,64 @@ window.Store = (() => {
       if (!c.expires) return { ok: false, reason: 'no_expiry' };
       nm = c.name; renew = c.code;
     } else if (!nm) return { ok: false, reason: 'name' };
+    const s = simSet();
     const o = { id: crypto.randomUUID(), kind: kind === 'renew' ? 'renew' : 'new', status: 'pending', name: nm, renew_code: renew, teacher: cleanName(teacher),
-      courses: (courses || []).filter((x) => /^[a-z0-9_-]{1,24}$/.test(x)), amount: SIM_PRICE, days: SIM_DAYS, email: null, code: null, expires: null, livemode: false, created_at: new Date().toISOString(), paid_at: null };
+      courses: (courses || []).filter((x) => /^[a-z0-9_-]{1,24}$/.test(x)), amount: simPrice(), days: SIM_DAYS, code: null, expires: null, method: 'slip', tries: 0,
+      slip_ref: null, slip_amount: null, slip_at: null, slip_bank: null, slip_sender: null, slip_retry_at: null, created_at: new Date().toISOString(), paid_at: null };
     write(SIM, [o, ...simOrders()]);
-    return { ok: true, order: o.id, url: '#/pay-sim/' + o.id, kind: o.kind, name: o.name, amount: o.amount, days: o.days, test: true };
+    return { ok: true, order: o.id, kind: o.kind, name: o.name, amount: o.amount, days: o.days, promptpay: s.promptpay, receiver: s.receiver };
   }
-  async function payCheck(order) {
-    const o = simOrders().find((x) => x.id === order);
-    if (!o) return { ok: true, status: 'none' };
-    const paid = o.status === 'paid';
-    return { ok: true, status: o.status, kind: o.kind, name: o.name, code: paid ? o.code : null, expires: paid ? o.expires : null };
-  }
-  /** หน้าจำลองกด "จ่ายสำเร็จ" หรือ "หมดเวลา" → ทำงานแทน Stripe และฟังก์ชัน pay_fulfil */
-  async function paySimulate(order, how) {
-    const list = simOrders(), o = list.find((x) => x.id === order);
-    if (!o || o.status !== 'pending') return;
-    if (how === 'expire') { o.status = 'expired'; write(SIM, list); return; }
+  /** ออกรหัสใหม่หรือต่ออายุรหัสเดิม (แทนฟังก์ชัน _pay_grant ในฐานข้อมูล) */
+  function simGrant(list, o, more) {
     const all = [...new Set(['*', ...o.courses])], cs = rawCodes(), td = today();
     const plus = (from) => { const d = new Date(from + 'T12:00:00'); d.setDate(d.getDate() + o.days); return d.toISOString().slice(0, 10); };
     let c = o.kind === 'renew' ? cs.find((x) => x.code === o.renew_code) : null;
     if (c) { c.expires = c.expires ? plus(c.expires > td ? c.expires : td) : null; c.courses = [...new Set([...c.courses, ...all])]; }
     else { c = { code: newCode(), name: o.name, courses: all, expires: plus(td), active: true, note: 'จ่ายผ่านเว็บ (จำลอง)' + (o.teacher ? ' · ครู: ' + o.teacher : ''), created: td }; cs.unshift(c); }
     saveCodes(cs);
-    Object.assign(o, { status: 'paid', code: c.code, expires: c.expires, name: c.name, email: 'test@example.com', paid_at: new Date().toISOString() });
+    Object.assign(o, { status: 'paid', code: c.code, expires: c.expires, name: c.name, paid_at: new Date().toISOString(), slip_retry_at: null }, more || {});
     write(SIM, list);
+    return { ok: true, status: 'paid', kind: o.kind, name: o.name, code: o.code, expires: o.expires };
   }
+  const simSlip = (o) => ({ slip_ref: 'SIM' + Date.now().toString(36).toUpperCase(), slip_amount: o.amount / 100, slip_at: new Date().toISOString(), slip_bank: '004', slip_sender: 'นาย ทดสอบ จ' });
+  async function payCheck(order) {
+    const list = simOrders(), o = list.find((x) => x.id === order);
+    if (!o) return { ok: true, status: 'none' };
+    if (o.status === 'paid') return { ok: true, status: 'paid', kind: o.kind, name: o.name, code: o.code, expires: o.expires };
+    if (o.slip_retry_at && Date.parse(o.slip_retry_at) <= Date.now()) return simGrant(list, o, simSlip(o));   // ธนาคารพร้อมแล้ว: ตรวจสลิปที่รออยู่ให้เอง
+    const s = simSet();
+    return { ok: true, status: 'pending', kind: o.kind, name: o.name, amount: o.amount, days: o.days, renew_code: o.renew_code || null, promptpay: s.promptpay, receiver: s.receiver, open: simReady(),
+      wait: o.slip_retry_at ? Math.max(0, Math.ceil((Date.parse(o.slip_retry_at) - Date.now()) / 1000)) : null, last: null };
+  }
+  /** ส่งสลิป: หน้าจำลองเลือกผลที่อยากเห็นได้ (slip.sim) · อัปโหลดรูปจริงในโหมดจำลอง = ถือว่าสลิปถูกต้อง */
+  async function payVerify(order, slip) {
+    const list = simOrders(), o = list.find((x) => x.id === order);
+    if (!o) return { ok: false, reason: 'no_order' };
+    if (o.status === 'paid') return { ok: true, status: 'paid', kind: o.kind, name: o.name, code: o.code, expires: o.expires };
+    if (o.tries >= 12) return { ok: false, reason: 'too_many' };
+    o.tries++; write(SIM, list);
+    const how = (slip && slip.sim) || 'ok';
+    if (how === 'ok') return simGrant(list, o, simSlip(o));
+    if (how === 'amount') return { ok: false, reason: 'amount', need: o.amount, got: Math.max(100, o.amount - 20000) };
+    if (how === 'slip_old') return { ok: false, reason: 'slip_old', hours: 72 };
+    if (how === 'slip_delay') { o.slip_retry_at = new Date(Date.now() + 15000).toISOString(); write(SIM, list); return { ok: false, reason: 'slip_delay', minutes: 0.25, bank: 'กสิกรไทย', auto: true }; }
+    return { ok: false, reason: how };
+  }
+  async function paySettings() { return { ok: true, ...simSet() }; }
+  async function paySettingsSave(v) {
+    const pp = String(v.promptpay || '').replace(/[\s-]/g, ''), rc = cleanName(v.receiver);
+    if (pp && !(/^0\d{9}$/.test(pp) || /^\d{13}$/.test(pp))) return { ok: false, reason: 'bad_promptpay' };
+    if (v.open && (!pp || !rc)) return { ok: false, reason: 'need_promptpay' };
+    write(SIM_SET, { promptpay: pp, receiver: rc, open: !!v.open });
+    return { ok: true, promptpay: pp, receiver: rc, open: !!v.open };
+  }
+  async function payApprove(order) {
+    const list = simOrders(), o = list.find((x) => x.id === order);
+    if (!o) return { ok: false, reason: 'no_order' };
+    if (o.status === 'paid') return { ok: true, already: true, kind: o.kind, code: o.code, name: o.name, expires: o.expires };
+    return simGrant(list, o, { method: 'manual' });
+  }
+  async function payQuota() { return { ok: true, quota: Math.max(0, 100 - simOrders().filter((o) => o.slip_ref).length), over: 0 }; }
 
   /* ---- ส่วนที่ทำให้ใช้แทนกันได้กับ store-remote.js (เวอร์ชันออนไลน์) ---- */
   const remote = false, canUpload = false;
@@ -171,5 +209,5 @@ window.Store = (() => {
 
   async function loadCourseAdmin() { return true; }
   return { loadCourseAdmin, board, setBoardProfile, remote, canUpload, prepare, login, adminLogin, logout, today, addDays, codes, findCode, checkCode, createCode, updateCode, deleteCode, attempts, addAttempt, attemptById, attemptsFor, session, setSession, adminPw, setAdminPw, exportAll, importAll, resetAll, askQuestion, myQuestions, markAnswersSeen, adminQuestions, answerQuestion, deleteQuestion,
-    payEnabled, payStart, payCheck, paySimulate, orders: simOrders };
+    payEnabled, paySim: true, payPing, payStart, payCheck, payVerify, paySettings, paySettingsSave, payApprove, payQuota, orders: simOrders };
 })();
