@@ -520,7 +520,7 @@
         <table class="xp-t cs-t"><thead><tr><th>ชื่อ</th><th>ตอบถูก</th><th>ข้อที่ตอบผิด</th><th>ไม่ได้ตอบ</th></tr></thead><tbody>${st.people.map((p) => `<tr><td>${esc(p.name)}</td><td>${p.ok}/${p.n}</td><td>${p.miss.join(', ')}</td><td>${st.rows.length - p.n ? st.rows.length - p.n + ' ข้อ' : ''}</td></tr>`).join('')}</tbody></table>`
           : '<p class="small">คาบนี้ใช้การนับมือ จึงมีผลรวมของห้องแต่ไม่มีผลรายคน ถ้าให้นักเรียนตอบจากมือถือ จะเห็นผลรายคนด้วย</p>'}`
           : '<p>คาบนี้ยังไม่มีคำตอบที่เก็บได้</p>'}
-        <footer class="sheet-foot">Clarinerd · ${SITE} · ${SUM_NOTE}${pub ? '' : ' · บันทึกนี้เก็บอยู่ในเครื่องนี้เท่านั้น'}</footer>
+        <footer class="sheet-foot">Clarinerd · ${SITE} · ${SUM_NOTE}${pub ? '' : ' · บันทึกนี้เก็บอยู่ในเครื่องนี้เท่านั้น'}<br>${RIGHTS}</footer>
       </main>
       ${pub ? '<section class="trial pv-cta sheet-cta"><div><b>บัญชีครูเก็บสรุปแบบนี้ไว้ให้ทุกคาบ</b> เปิดดูย้อนหลัง พิมพ์ หรือโหลดเป็น Word ได้</div><a class="btn primary" href="#/teachers">ขอบัญชีครูฟรี</a></section>' : ''}`;
     X.$app.querySelectorAll('.cs-staff').forEach((el) => { const x = st.rows.find((y) => y.no === +el.dataset.no); try { Music.renderStaff(el, x.nt); } catch (e) { el.remove(); } });

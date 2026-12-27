@@ -8,6 +8,7 @@
      คำตอบ cnl-<รหัส>-a  นักเรียน → ครู (ส่งผ่าน HTTP ไม่ต้อง subscribe) มีแต่ครูที่ฟัง
    ไม่มี Supabase (โหมดออฟไลน์ในเครื่อง) ใช้ BroadcastChannel ระหว่างแท็บในเบราว์เซอร์เดียวกันแทน
    จุดเสียบ: app.js เรียก window.CN_HOOKS.classRendered(K) ท้าย pageClass()
+   หน้าสอน (js/teach.js · 27 ธ.ค. 2569) ใช้แผงเดียวกัน: วางใน [data-lv-mount] เปิดห้องไว้ได้ก่อนถึงโจทย์ (K.idx = -1) และ K.coach = true ให้ขึ้นคำแนะนำก่อนเฉลย
    เล่นเป็นทีม (26 ธ.ค. 2569 · ครูเลือกเปิดเอง ค่าเริ่มต้นคือไม่ใช้): นักเรียนเลือกทีมบนมือถือตามที่ครูแบ่ง
      แต้มของทีมในแต่ละข้อ = ร้อยละของคนในทีมที่ตอบถูก (นับจากคนที่ตอบ) รวมสะสมทุกข้อ ไม่มีอันดับรายคน
      ใช้คู่กับรอบ "คุยกับเพื่อน แล้วตอบใหม่" ได้: ทีมที่ช่วยกันจนถูกทุกคนได้แต้มเต็ม
@@ -125,6 +126,17 @@
       paintCounts();
     }
   }
+  /** คำแนะนำก่อนเฉลย ไม่บอกว่าข้อไหนถูก · c = จำนวนคนต่อตัวเลือก · round = รอบที่เท่าไร */
+  function coachHTML(c, round) {
+    const q = curQ(); if (!q || !L.K || !L.K.coach || L.K.shown) return '';
+    const n = c.reduce((a, b) => a + b, 0); if (n < 2) return '';
+    const p = pct(c[q.answer] || 0, n);
+    const t = round === 2 ? (p >= 70 ? 'หลังคุยกัน ส่วนใหญ่ตอบตรงกันแล้ว กดเฉลย แล้วให้นักเรียนอธิบายเหตุผล' : 'หลังคุยกันแล้วยังตอบไม่ตรงกัน กดเฉลย แล้วทำตัวอย่างเรื่องนี้ให้ดูอีกข้อ')
+      : p > 70 ? 'ส่วนใหญ่ตอบตรงกัน กดเฉลยได้เลย แล้วให้นักเรียนอธิบายเหตุผล'
+        : p >= 35 ? 'คำตอบยังแตกกัน ให้คุยกับคนข้าง ๆ 1 นาทีว่าทำไมเลือกข้อนั้น แล้วตอบอีกครั้ง'
+          : 'ส่วนใหญ่ยังไม่ได้ ทำตัวอย่างให้ดูอีกข้อก่อน แล้วค่อยถามใหม่';
+    return `<p class="lv-coach" id="lvCoach">${t}</p>`;
+  }
   function barsHTML() {
     const q = curQ(), c = counts(), n = c.reduce((a, b) => a + b, 0), reveal = L.phase === 'reveal';
     const pn = L.prev ? L.prev.reduce((a, b) => a + b, 0) : 0;
@@ -151,6 +163,15 @@
     }
     const join = `${site().replace(/^https?:\/\//, '')}#/live`;
     const q = curQ(), n = L.ans.size;
+    if (!q) return `<section class="lv-panel lv-idle" id="lvPanel">
+      <div class="lv-head">
+        <div><span class="small muted">เปิด <b>${esc(join)}</b> แล้วใส่รหัส</span><div class="lv-code">${L.code}</div>
+          ${L.status === 'ok' ? '' : L.status === 'error' ? '<span class="small" style="color:var(--low)">เชื่อมต่อห้องสดไม่ได้ เครือข่ายนี้อาจปิดกั้น ลองใช้อินเทอร์เน็ตมือถือ</span>' : '<span class="small muted">กำลังเชื่อมต่อ…</span>'}</div>
+        <div class="lv-qr" id="lvQr" title="สแกนเพื่อเข้าห้อง"></div>
+        <div class="lv-stats"><b id="lvJoin">${L.joined.size}</b> คนในห้อง<br><span class="lv-round">${H.on ? 'นับมือเมื่อถึงโจทย์' : 'รอโจทย์ข้อต่อไป'}</span></div>
+      </div>
+      <div class="lv-btns"><button class="btn ghost pr-sm" data-lv="end">ปิดห้องสด</button></div>
+    </section>`;
     return `<section class="lv-panel" id="lvPanel">
       <div class="lv-head">
         <div><span class="small muted">เปิด <b>${esc(join)}</b> แล้วใส่รหัส</span><div class="lv-code">${L.code}</div>
@@ -160,11 +181,12 @@
           <span class="lv-round">${L.phase === 'reveal' ? 'เฉลยแล้ว' : L.phase === 'closed' ? 'ปิดรับคำตอบ' : L.round === 2 ? 'รอบที่ 2 หลังคุยกัน' : 'กำลังรับคำตอบ'}</span></div>
       </div>
       <div class="lv-bars" id="lvBars" ${L.show ? '' : 'hidden'}>${q ? barsHTML() : ''}</div>
+      <div id="lvCoachBox">${L.phase === 'reveal' ? '' : coachHTML(counts(), L.round)}</div>
       ${L.teams ? `<div class="lv-teams" id="lvTeams">${teamBoardHTML()}</div>` : ''}
       <div class="lv-btns">
         ${L.phase === 'open' ? '<button class="btn pr-sm" data-lv="close">ปิดรับคำตอบ</button>' : L.phase === 'closed' ? '<button class="btn pr-sm" data-lv="open">เปิดรับคำตอบอีกครั้ง</button>' : ''}
         ${L.show ? '<button class="btn pr-sm" data-lv="hide">ซ่อนผล</button>' : '<button class="btn pr-sm" data-lv="show">ดูผลทั้งห้อง</button>'}
-        ${L.phase !== 'reveal' && L.round === 1 && n ? '<button class="btn pr-sm" data-lv="revote">ให้คุยกับเพื่อน แล้วตอบใหม่</button>' : ''}
+        ${L.phase !== 'reveal' && L.round === 1 && n ? `<button class="btn pr-sm" data-lv="revote">${L.K && L.K.coach ? 'ตอบอีกครั้ง หลังคุยกับเพื่อน' : 'ให้คุยกับเพื่อน แล้วตอบใหม่'}</button>` : ''}
         ${L.phase !== 'reveal' && n < L.joined.size ? `<button class="btn ghost pr-sm" data-lv="missing">${L.missing ? 'ซ่อนชื่อ' : 'ใครยังไม่ตอบ'}</button>` : ''}
         <button class="btn ghost pr-sm" data-lv="end">ปิดห้องสด</button>
       </div>
@@ -192,15 +214,15 @@
       <div class="lv-bars">${q.choices.map((ch, i) => `<div class="lv-bar lv-hand ${reveal && i === q.answer ? 'right' : ''}"><span>${LETTERS[i] || i + 1}</span><div class="track"><i style="width:${pct(H.counts[i], n)}%"></i></div>
         <span class="n"><button class="btn pr-sm" data-lv="h-" data-i="${i}" aria-label="ลด">−</button><b>${H.counts[i]}</b><button class="btn pr-sm" data-lv="h+" data-i="${i}" aria-label="เพิ่ม">+</button>${H.prev ? `<small class="muted">รอบแรก ${pct(H.prev[i], pn)}%</small>` : ''}</span></div>`).join('')}
         ${reveal && n ? `<p class="small">ตอบถูก <b>${H.counts[q.answer] || 0}</b> จาก ${n} คน (${pct(H.counts[q.answer] || 0, n)}%)${H.prev && pn ? ` · รอบแรกถูก ${pct(H.prev[q.answer] || 0, pn)}%` : ''}</p>`
-          : n && H.round === 1 ? '<p class="small muted">ถ้าคำตอบแตกเป็นหลายข้อ ให้จับคู่คุยกันว่าทำไมเลือกข้อนั้น แล้วชูใหม่อีกรอบ</p>' : ''}</div>
+          : L.K.coach ? coachHTML(H.counts, H.round) : n && H.round === 1 ? '<p class="small muted">ถ้าคำตอบแตกเป็นหลายข้อ ให้จับคู่คุยกันว่าทำไมเลือกข้อนั้น แล้วชูใหม่อีกรอบ</p>' : ''}</div>
       <div class="lv-btns">${!reveal && H.round === 1 && n ? '<button class="btn pr-sm" data-lv="h-revote">ให้คุยกับเพื่อน แล้วชูใหม่</button>' : ''}
         <button class="btn ghost pr-sm" data-lv="h-reset">ล้างการนับข้อนี้</button><button class="btn ghost pr-sm" data-lv="h-end">เลิกนับมือ</button></div>
     </section>`;
   }
   function renderInto() {
-    const main = document.querySelector('main.klass'); if (!main) return;
+    const main = document.querySelector('[data-lv-mount]') || document.querySelector('main.klass'); if (!main) return;
     const old = $('lvPanel'); if (old) old.remove();
-    main.insertAdjacentHTML('beforeend', H.on && L.K ? handsHTML() : panelHTML());
+    main.insertAdjacentHTML('beforeend', H.on && L.K && curQ() ? handsHTML() : panelHTML());
     if (L.on) drawQR();
   }
   function paintPanel() { if ($('lvPanel')) renderInto(); }
@@ -212,6 +234,7 @@
       const a = $('lvAns'), j = $('lvJoin'), b = $('lvBars'), ms = $('lvMissing');
       if (a) a.textContent = L.ans.size; if (j) j.textContent = L.joined.size;
       if (b && L.show && curQ()) b.innerHTML = barsHTML();
+      const cb = $('lvCoachBox'); if (cb) cb.innerHTML = L.phase === 'reveal' ? '' : coachHTML(counts(), L.round);
       const tb = $('lvTeams'); if (tb && L.teams) tb.innerHTML = teamBoardHTML();
       if (ms) ms.innerHTML = missingNames();
       if (L.round === 1 && L.ans.size && !document.querySelector('[data-lv="revote"]') && L.phase !== 'reveal') paintPanel();
@@ -354,7 +377,7 @@
   });
   window.addEventListener('hashchange', () => {
     if (!/^#\/live/.test(location.hash)) leave();
-    if (!/^#\/(admin\/class|teach-demo)/.test(location.hash)) { H.on = false; if (L.on) endLive(); } // ออกจากโหมดสอนหน้าห้อง = ปิดห้องสด
+    if (!/^#\/(admin\/class|teach-demo|admin\/deck|deck-demo)/.test(location.hash)) { H.on = false; if (L.on) endLive(); } // ออกจากโหมดสอนหน้าห้องหรือหน้าสอน = ปิดห้องสด
   });
   PAGES.live = (arg) => pageLive(arg);
 })();

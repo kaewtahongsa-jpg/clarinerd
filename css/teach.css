@@ -1,0 +1,258 @@
+/* =========================================================
+   teach.css — หน้าสอน (js/teach.js · 27 ธ.ค. 2569)
+   เวทีสีเข้ม การ์ดสีครีมสองใบ: ซ้ายคือสิ่งที่กำลังสอน ขวาคือให้ทุกคนตอบกับโน้ตครู
+   คลาสขึ้นต้น tc- ทั้งหมด (xp- เป็นของข้อสอบฉบับพิมพ์) สีไม่ขึ้นกับโหมดสว่างหรือมืดของเว็บ เพราะเป็นจอสำหรับฉาย
+   ========================================================= */
+main.tc { --tc-stage: #141413; --tc-card: #fbf7ee; --tc-ink: #1d1b16; --tc-muted: #6f6a5e; --tc-line: #e4dccb; --tc-green: #1f8a4c; --tc-greenbg: #e3f3e8; --tc-wine: #7b2d3b; --tc-amber: #b7791f; --tc-soft: #efe8d8;
+  max-width: none; margin: 0; padding: 0; min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; background: var(--tc-stage); color: #f1ecdf; }
+main.tc:fullscreen { background: var(--tc-stage); overflow-y: auto; }
+.tc-loading { margin: 30vh auto 0; text-align: center; color: #a9a394; }
+
+/* ---------- แถบบน ---------- */
+.tc-top { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; padding: 10px 22px; color: #d9d4c7; font-size: .94rem; }
+.tc-top .tc-x { color: #d9d4c7; text-decoration: none; white-space: nowrap; }
+.tc-top .tc-x:hover { color: #fff; }
+.tc-unit { color: #fff; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 34vw; }
+.tc-where { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 30vw; }
+.tc-sp { flex: 1; }
+.tc-clock { font-variant-numeric: tabular-nums; color: #f1ecdf; white-space: nowrap; }
+.tc-clock.near { color: #f0c36b; } .tc-clock.over { color: #ff9a8f; }
+.tc-tool { border: 1px solid #4a473f; border-radius: 999px; padding: 6px 14px; background: none; color: #f1ecdf; font: inherit; font-size: .88rem; white-space: nowrap; cursor: pointer; }
+.tc-tool:hover { border-color: #f1ecdf; }
+.tc-tool.on { background: #f1ecdf; color: #1d1b16; border-color: #f1ecdf; font-weight: 600; }
+
+/* ---------- การ์ดสองใบ ---------- */
+.tc-wrap { display: grid; grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr); gap: 16px; padding: 0 22px; min-height: 0; align-items: stretch; }
+.tc-card, .tc-side, .tc-board { --ink: #16161a; --ink-2: #2b2b33; --muted: #666672; --paper: #fbf7ee; --paper-2: #efe8d8; --card: #fff; --line: #e4dccb; --line-2: #cfc7b4; --good: #1f8a4c; --good-bg: #dff3e4; --low: #c0392b; --low-bg: #fbe3e5; --mid: #b7791f;
+  --gold: var(--tc-wine); --gold-soft: #f6e9ea; --brand: var(--tc-wine); --accent: var(--tc-wine);
+  background: var(--tc-card); color: var(--tc-ink); border-radius: 16px; }
+.tc-card { padding: 22px 28px 20px; display: flex; flex-direction: column; min-width: 0; min-height: min(72vh, 660px); max-height: calc(100vh - 118px); max-height: calc(100dvh - 118px); overflow-y: auto; font-size: clamp(1.02rem, 1.42vw, 1.32rem); line-height: 1.6; }
+.tc-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.tc-card.k-card .tc-main, .tc-card.k-ask .tc-main, .tc-card.k-cover .tc-main, .tc-card.k-end .tc-main { justify-content: center; }
+.tc-side { padding: 20px 22px; min-width: 0; max-height: calc(100vh - 118px); max-height: calc(100dvh - 118px); overflow-y: auto; font-size: .96rem; line-height: 1.55; }
+.tc-card h1 { font-size: clamp(1.45rem, 2.35vw, 2.05rem); line-height: 1.27; margin: 0 0 6px; font-weight: 700; color: var(--tc-ink); letter-spacing: -.005em; }
+.tc-card h1.tc-title { font-size: clamp(1.7rem, 3vw, 2.5rem); }
+.tc-card b, .tc-card strong, .tc-side b { color: var(--tc-ink); }
+.tc-card a:not(.btn), .tc-side a:not(.btn) { color: var(--tc-ink); }
+.tc-sub { color: var(--tc-muted); margin: 0 0 10px; font-size: .86em; line-height: 1.5; }
+.tc-kicker { margin: 0 0 10px; font-size: .78em; font-weight: 700; letter-spacing: .06em; color: var(--tc-wine); }
+.tc-label { margin: 0 0 8px; font-size: .74em; font-weight: 700; letter-spacing: .05em; color: var(--tc-wine); }
+.tc-count { margin: 12px 0 0; font-size: .7em; color: var(--tc-muted); font-variant-numeric: tabular-nums; }
+.tc-mode { display: flex; gap: 8px; margin: 0 0 14px; flex-wrap: wrap; }
+.tc-mode button { font: inherit; font-size: .82rem; padding: 6px 14px; border-radius: 999px; border: 0; background: var(--tc-soft); color: var(--tc-muted); font-weight: 500; cursor: pointer; }
+.tc-mode button.on { background: var(--tc-wine); color: #fff; }
+.tc-mode button:disabled { opacity: .45; cursor: default; }
+
+/* ปุ่มบนการ์ดสีครีม */
+.tc-card .btn, .tc-side .btn, .tc-board .btn { border: 1px solid var(--line-2); background: #fff; color: var(--tc-ink); border-radius: 12px; padding: 11px 18px; font-weight: 600; font-size: 1rem; min-height: 44px; }
+.tc-card .btn:hover, .tc-side .btn:hover, .tc-board .btn:hover { border-color: var(--tc-ink); color: var(--tc-ink); background: #fff; }
+.tc-card .btn.primary, .tc-side .btn.primary, .tc-board .btn.primary { background: var(--tc-ink); border-color: var(--tc-ink); color: #fff; }
+.tc-card .btn.primary:hover, .tc-side .btn.primary:hover { background: #000; color: #fff; }
+.tc-card .btn.big { padding: 13px 24px; font-size: 1.06rem; }
+.tc-card .btn.ghost { background: none; border-color: transparent; color: var(--tc-muted); }
+.tc-card .btn.sm, .tc-side .btn.sm, .tc-board .btn.sm { padding: 8px 14px; font-size: .9rem; min-height: 38px; }
+.tc-side .btn.pr-sm, .tc-side .btn { padding: 9px 14px; font-size: .9rem; min-height: 40px; }
+.tc-acts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; align-items: center; }
+.tc-acts.col { flex-direction: column; align-items: stretch; }
+.tc-nav { position: sticky; bottom: -20px; margin: 16px -28px -20px; padding: 12px 28px 16px; background: linear-gradient(to bottom, #fbf7ee00, var(--tc-card) 30%); }
+.tc-back { padding-left: 15px !important; padding-right: 15px !important; }
+.tc-inline { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.tc-pill { align-self: flex-start; display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--line-2); background: #fff; color: var(--tc-ink); border-radius: 999px; padding: 7px 15px; font: inherit; font-size: .86rem; font-weight: 500; cursor: pointer; min-height: 38px; }
+
+/* ---------- สไลด์สั้น ---------- */
+.tc-body { padding: 0; font-size: 1.12em; line-height: 1.62; color: var(--ink-2); overflow-wrap: anywhere; min-width: 0; -webkit-user-select: text; user-select: text; }
+.tc-body.dense { font-size: .92em; line-height: 1.5; }
+.tc-body > :first-child { margin-top: 0; } .tc-body > :last-child { margin-bottom: 0; }
+.tc-body p { margin: 0 0 .6em; }
+.tc-body table { font-size: .82em; display: block; overflow-x: auto; max-width: 100%; border-collapse: collapse; }
+.tc-body th { color: var(--tc-muted); font-size: .86em; }
+.tc-body th, .tc-body td { padding: .34em .7em; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.tc-card .staff { border: 1px solid var(--line); background: #fff; border-radius: 12px; }
+.tc-body figure { margin: .5em 0; }
+.tc-body figcaption, .tc-card .ex-fig figcaption { color: var(--tc-muted); font-size: .8em; }
+.tc-body .callout { font-size: .9em; margin: .5em 0; }
+.tc-body .callout.big { background: var(--gold-soft); }
+.tc-body ul, .tc-body ol { margin: .2em 0; padding-left: 1.25em; }
+.tc-body li { margin: .25em 0; }
+.tc-body .tp-piano { max-width: 460px !important; }
+.tc-body .chain span.on { color: #fff; }
+
+/* สไลด์ที่เนื้อหาสูงเกินการ์ด: ย่อลงทีละระดับให้พอดีจอ (js/teach.js fit) */
+.tc-card.tc-fit1 { font-size: clamp(.96rem, 1.28vw, 1.2rem); line-height: 1.5; padding-top: 16px; }
+.tc-card.tc-fit2 { font-size: clamp(.9rem, 1.14vw, 1.08rem); line-height: 1.45; padding-top: 14px; }
+.tc-card.tc-fit3 { font-size: clamp(.84rem, 1.02vw, .98rem); line-height: 1.4; padding-top: 12px; }
+.tc-card[class*="tc-fit"] .tc-mode { margin-bottom: 8px; }
+.tc-card[class*="tc-fit"] .tc-body { line-height: 1.5; }
+.tc-card[class*="tc-fit"] .tc-body figure { margin: .3em 0; }
+.tc-card[class*="tc-fit"] .tc-hold { margin-top: 8px; }
+.tc-card[class*="tc-fit"] .tc-answer { margin-top: 10px; padding: 10px 14px; }
+.tc-card.tc-fit1 .staff svg { max-height: 165px; width: auto !important; height: auto !important; }
+.tc-card.tc-fit2 .staff svg { max-height: 138px; width: auto !important; height: auto !important; }
+.tc-card.tc-fit3 .staff svg { max-height: 114px; width: auto !important; height: auto !important; }
+.tc-card.tc-fit2 .tc-exfig .staff, .tc-card.tc-fit3 .tc-exfig .staff, .tc-card.tc-fit2 .tc-qstaff, .tc-card.tc-fit3 .tc-qstaff { min-height: 0; }
+.tc-card.tc-fit3 .tc-keys { display: none; }
+.tc-card.tc-fit1 .tc-keys, .tc-card.tc-fit2 .tc-keys { margin-top: 8px; width: 78%; }
+.tc-card.tc-fit1 .tp-try { zoom: .88; } .tc-card.tc-fit2 .tp-try { zoom: .76; } .tc-card.tc-fit3 .tp-try { zoom: .64; }
+.tc-card.tc-fit1 .tc-askq { font-size: clamp(1.25rem, 2.1vw, 1.7rem); } .tc-card.tc-fit2 .tc-askq { font-size: clamp(1.15rem, 1.8vw, 1.45rem); } .tc-card.tc-fit3 .tc-askq { font-size: clamp(1.05rem, 1.55vw, 1.25rem); }
+.tc-card[class*="tc-fit"] .tc-askfig { margin-top: 8px; max-width: 440px; }
+.tc-card[class*="tc-fit"] h1 { font-size: clamp(1.25rem, 1.9vw, 1.6rem); }
+.tc-card[class*="tc-fit"] .tc-choices { margin-top: 8px; gap: 6px; } .tc-card[class*="tc-fit"] .tc-choices.big .tc-ch { padding: 8px 12px; }
+.tc-card[class*="tc-fit"] .tp-listen { margin-top: 4px; } .tc-card[class*="tc-fit"] .tp-play { min-height: 32px; padding: 4px 12px; }
+/* ภาพโน้ตหลายบรรทัด (ต้นฉบับกับตัวเลือก A B C): วางสองคอลัมน์ให้ไม่สูงเกินจอ */
+.tc-card .staff-multi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 14px; align-items: start; }
+.tc-card .staff-multi .sm-item { min-width: 0; }
+.tc-body figure.ex-fig:has(.lesson-staff ~ .lesson-staff) { display: grid; grid-template-rows: auto auto; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px 12px; }
+.tc-body figure.ex-fig:has(.lesson-staff ~ .lesson-staff) figcaption { grid-column: 1 / -1; grid-row: 3; }
+
+/* ---------- ตัวอย่างทีละขั้น ---------- */
+.tc-ex { display: grid; grid-template-columns: minmax(220px, 330px) minmax(0, 1fr); gap: 18px; align-items: start; margin-top: 8px; }
+.tc-ex.nofig { grid-template-columns: minmax(0, 1fr); }
+.tc-exfig { min-width: 0; }
+.tc-exfig .staff, .tc-qstaff { min-height: 120px; }
+.tc-exfig .tp-listen { display: inline-block; margin: 8px 8px 0 0; vertical-align: top; }
+.tc-exfig .tc-pill { margin-top: 8px; vertical-align: top; }
+.tc-exfig .tp-play { min-height: 38px; }
+.tc-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.tc-steps li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; font-size: 1em; line-height: 1.42; overflow-wrap: anywhere; }
+.tc-steps li i { font-style: normal; width: 28px; height: 28px; border-radius: 50%; background: var(--tc-wine); color: #fff; display: grid; place-items: center; font-size: .78rem; font-weight: 600; margin-top: .12em; }
+.tc-steps li.rule { color: var(--tc-muted); font-size: .88em; } .tc-steps li.rule i { background: var(--tc-amber); }
+.tc-steps li.ans { font-weight: 600; } .tc-steps li.ans i { background: var(--tc-green); }
+.tc-steps li.next { color: #b0a895; } .tc-steps li.next i { background: #d8d0be; }
+.tc-keys { margin-top: 14px; }
+.tc-keys .tp-piano { max-width: 100% !important; margin: 0; }
+.tc-keys .tp-w.tc-on rect { fill: #cfeeda; stroke: var(--tc-green); stroke-width: 2.6; }
+.tc-keys .tp-b.tc-on rect { fill: #2f7a50; stroke: var(--tc-green); stroke-width: 2.6; }
+.tc-keys .tc-on .tp-lab { fill: var(--tc-green); font-size: 15px; } .tc-keys .tp-b.tc-on .tp-lab { fill: #fff; font-size: 10px; }
+
+/* ---------- คำถาม ---------- */
+.tc-askq { font-size: clamp(1.35rem, 2.5vw, 2rem); font-weight: 700; line-height: 1.38; color: var(--tc-ink); }
+.tc-askfig { margin-top: 14px; max-width: 520px; }
+.tc-hold { margin: 18px 0 0; color: var(--tc-muted); font-size: .84em; }
+.tc-answer { margin-top: 16px; padding: 14px 18px; border-radius: 12px; background: var(--tc-greenbg); border-left: 5px solid var(--tc-green); font-size: .92em; line-height: 1.55; }
+.tc-answer p { margin: 0 0 .4em; color: var(--tc-ink); } .tc-answer p:last-child { margin-bottom: 0; }
+.tc-answer .tc-alabel { font-size: .8em; font-weight: 700; letter-spacing: .05em; color: var(--tc-green); }
+.tc-answer .ex { margin-top: 8px; } .tc-answer .explain { font-size: .96em; }
+.tc-answer .staff { max-width: 420px; }
+.tc-qstaff { margin: 12px 0 0; max-width: 560px; }
+.tc-main > .tp-listen { align-self: flex-start; margin-top: 8px; }
+.tc-main > .tc-pill { margin-top: 8px; }
+.tc-audio { display: flex; gap: 10px; align-items: center; margin-top: 12px; } .tc-mute { color: var(--tc-muted); font-size: .84em; }
+.tc-choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.tc-choices.big { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tc-ch { display: flex; gap: 10px; align-items: baseline; padding: 8px 14px; border-radius: 12px; background: #fff; border: 1px solid var(--line-2); font-size: .9em; line-height: 1.4; min-width: 0; overflow-wrap: anywhere; }
+.tc-choices.big .tc-ch { padding: 12px 16px; font-size: 1em; }
+.tc-ch span { flex: none; font-weight: 700; color: var(--tc-wine); } .tc-ch b { font-weight: 500; }
+.tc-ch.right { background: var(--tc-greenbg); border-color: var(--tc-green); } .tc-ch.right b { font-weight: 700; } .tc-ch.right span { color: var(--tc-green); }
+.tc-ch.dim { opacity: .55; }
+.tc-sum { display: grid; gap: 8px; margin: 12px 0; max-width: 560px; }
+.tc-sumrow { display: grid; grid-template-columns: 52px minmax(0, 1fr) 96px; gap: 10px; align-items: center; font-size: .9em; }
+.tc-track { height: 18px; border-radius: 6px; background: var(--tc-soft); overflow: hidden; } .tc-track i { display: block; height: 100%; background: var(--tc-green); }
+.tc-sumrow em { font-style: normal; text-align: right; color: var(--tc-muted); font-variant-numeric: tabular-nums; }
+
+/* ---------- ปก และจบคาบ ---------- */
+.tc-goals { margin: 0 0 6px; padding-left: 1.3em; font-size: .96em; } .tc-goals li { margin: 4px 0; }
+.tc-plan { margin-top: 16px; padding: 14px 16px; border-radius: 12px; background: #fff; border: 1px solid var(--line); }
+.tc-mins { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.tc-mins button { font: inherit; font-size: 1rem; font-weight: 600; min-width: 56px; min-height: 44px; border-radius: 12px; border: 1px solid var(--line-2); background: #fff; color: var(--tc-ink); cursor: pointer; }
+.tc-mins button.on { background: var(--tc-wine); border-color: var(--tc-wine); color: #fff; }
+.tc-mins label { font-size: .86rem; color: var(--tc-muted); display: inline-flex; gap: 6px; align-items: center; }
+.tc-mins input { width: 82px; min-height: 44px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line-2); background: #fff; color: var(--tc-ink); font: inherit; }
+.tc-planline { margin: 12px 0 0; font-size: .88em; line-height: 1.55; color: var(--ink-2); }
+.tc-resume { margin: 8px 0 0; font-size: .84em; color: var(--tc-amber); font-weight: 600; }
+.tc-prep { margin: 16px 0 0; font-size: .8em; color: var(--tc-muted); line-height: 1.5; }
+.tc-endgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 14px; }
+.tc-endgrid section { padding: 14px 16px; border-radius: 12px; background: #fff; border: 1px solid var(--line); min-width: 0; }
+.tc-weakh { margin: 6px 0; font-size: .84em; font-weight: 600; color: var(--tc-amber); }
+.tc-weak { margin: 0; padding-left: 1.2em; font-size: .82em; line-height: 1.5; } .tc-weak li { margin: 6px 0; } .tc-weak em { font-style: normal; color: var(--low); font-weight: 600; } .tc-weak span { color: var(--tc-muted); }
+
+/* ---------- การ์ดขวา: ให้ทุกคนตอบ โน้ตครู ---------- */
+.tc-side h2 { font-size: 1.18rem; margin: 0 0 2px; color: var(--tc-ink); }
+.tc-side .tc-sub { font-size: .86rem; }
+.tc-live .lv-panel { margin: 0; max-width: none; padding: 0; border: 0; background: none; border-radius: 0; }
+.tc-live .lv-head { gap: 10px 12px; align-items: flex-start; }
+.tc-live .lv-head > .btn { flex: 1 1 100%; }
+.tc-live .lv-head > span.small { flex: 1 1 100%; }
+.tc-live .lv-code { color: var(--tc-ink); font-size: 1.7rem; }
+.tc-live .lv-qr { width: 84px; height: 84px; border: 1px solid var(--line); }
+.tc-live .lv-stats { margin-left: 0; text-align: left; flex: 1 1 100%; }
+.tc-live .lv-bars { margin-top: 10px; }
+/* แท่งผลต้องซ่อนจริงจนกว่าครูจะกด "ดูผลทั้งห้อง" (.lv-bars ตั้ง display ไว้ จึงทับค่าเริ่มต้นของ hidden ทั้งในหน้าสอนและโหมดฉายโจทย์เดิม) */
+.lv-bars[hidden] { display: none; }
+.tc-live .lv-bar { grid-template-columns: 26px minmax(0, 1fr) 46px; margin: 6px 0; }
+.tc-live .lv-bar .track { height: 18px; border-radius: 6px; background: var(--tc-soft); } .tc-live .lv-bar .track i { background: #c9bfa8; border-radius: 0; }
+.tc-live .lv-bar.right .track i { background: var(--tc-green); }
+.tc-live .lv-bar.lv-hand { grid-template-columns: 26px minmax(0, 1fr) auto; }
+.tc-live .lv-hand .n { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; max-width: 150px; }
+.tc-live .lv-hand .n small { flex: 1 1 100%; text-align: right; }
+.tc-live .lv-hand .btn { padding: 4px 0; width: 36px; min-height: 36px; }
+.tc-live .lv-teamset { font-size: .84rem; }
+.tc-live details { margin-top: 8px; }
+.lv-coach { margin: 10px 0 0; background: #fff6dd; border: 1px solid #ecd9a0; border-radius: 12px; padding: 10px 13px; font-size: .92rem; line-height: 1.45; color: #4b3a12; font-weight: 500; }
+.tc-idle { margin: 10px 0 0; font-size: .84rem; color: var(--tc-muted); }
+.tc-note { margin-top: 14px; border-top: 1px dashed var(--line-2); padding-top: 12px; font-size: .92rem; color: #4b473d; line-height: 1.5; }
+.tc-note > b { color: var(--tc-wine); }
+.tc-full { margin-top: 8px; } .tc-full summary { cursor: pointer; font-weight: 600; color: var(--tc-ink); font-size: .88rem; }
+.tc-full .lesson-body { padding: 6px 0 0; font-size: .9rem; line-height: 1.6; color: var(--ink-2); }
+.tc-code { margin: 8px 0 0; font-size: .8rem; color: var(--tc-muted); }
+
+/* ---------- แถบล่าง ---------- */
+.tc-foot { display: flex; align-items: center; gap: 10px; padding: 12px 22px calc(12px + env(safe-area-inset-bottom, 0px)); color: #a9a394; font-size: .86rem; }
+.tc-footl, .tc-footr { white-space: nowrap; }
+.tc-dots { display: flex; gap: 6px; flex: 1; min-width: 60px; }
+.tc-dots button { flex: 1; min-width: 4px; height: 22px; padding: 8px 0; border: 0; border-radius: 3px; background: #3a3833; background-clip: content-box; cursor: pointer; }
+.tc-dots button.done { background-color: #8f8a7c; } .tc-dots button.now { background-color: #f1ecdf; }
+.tc-dots button.stop { outline: 2px solid var(--tc-amber); outline-offset: -6px; border-radius: 6px; }
+.tc-dots button:disabled { opacity: .4; cursor: default; }
+
+/* ---------- กระดานโน้ต ---------- */
+.tc-board { position: fixed; left: 16px; right: 16px; bottom: 12px; z-index: 60; padding: 14px 18px 16px; box-shadow: 0 -18px 60px -10px #000c, 0 0 0 1px #0003; max-height: calc(100vh - 70px); max-height: calc(100dvh - 70px); overflow-y: auto; }
+.tc-bhead { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; font-size: 1rem; }
+.tc-bhead > b { font-size: 1.1rem; }
+.tc-seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 12px; overflow: hidden; background: #fff; }
+.tc-seg button { font: inherit; font-size: .88rem; padding: 8px 12px; min-height: 38px; border: 0; background: none; color: var(--tc-ink); cursor: pointer; }
+.tc-seg button + button { border-left: 1px solid var(--line-2); }
+.tc-seg button.on { background: var(--tc-wine); color: #fff; font-weight: 600; }
+.tc-bstaff { margin: 12px 0 0; min-height: 190px; border: 1px solid var(--line); background: #fff; border-radius: 12px; cursor: crosshair; display: flex; justify-content: center; align-items: center; overflow: hidden; touch-action: manipulation; }
+.tc-bstaff svg { width: min(100%, 900px) !important; height: auto !important; max-width: none; display: block; }
+.tc-bhint { margin: 6px 0 8px; font-size: .84rem; color: var(--tc-muted); }
+.tc-bkeys .tp-piano { max-width: 900px !important; }
+
+/* ---------- จอแคบ ---------- */
+@media (max-width: 900px) {
+  .tc-wrap { grid-template-columns: minmax(0, 1fr); padding: 0 10px; gap: 10px; }
+  .tc-card { padding: 16px 16px 14px; min-height: 52vh; max-height: none; overflow: visible; font-size: 1rem; }
+  .tc-side { max-height: none; padding: 16px; }
+  .tc-nav { margin: 14px -16px -14px; padding: 10px 16px 12px; bottom: 0; }
+  .tc-top { padding: 8px 10px; gap: 6px 8px; font-size: .84rem; }
+  .tc-unit { max-width: 62vw; } .tc-where { max-width: 92vw; flex: 1 1 100%; order: 5; }
+  .tc-sp { display: none; }
+  .tc-tool { padding: 6px 11px; font-size: .8rem; } .tc-fullbtn { display: none; }
+  .tc-clock { margin-left: auto; font-size: .82rem; }
+  .tc-ex { grid-template-columns: minmax(0, 1fr); }
+  .tc-choices.big { grid-template-columns: minmax(0, 1fr); }
+  .tc-endgrid { grid-template-columns: minmax(0, 1fr); }
+  .tc-foot { padding: 10px; font-size: .78rem; flex-wrap: wrap; } .tc-footl { display: none; } .tc-footr { flex: 1 1 100%; white-space: normal; }
+  .tc-board { left: 0; right: 0; bottom: 0; border-radius: 16px 16px 0 0; padding: 12px; max-height: 92vh; }
+  .tc-bstaff { min-height: 150px; }
+  .tc-acts .btn.big { flex: 1 1 auto; }
+}
+
+/* ---------- พิมพ์ ---------- */
+.tc-print { position: absolute; left: -12000px; top: 0; width: 1000px; }
+@page tcp { size: A4 portrait; margin: 14mm 14mm 16mm; }
+@media print {
+  body:has(.tc-print) > *:not(.tc-print) { display: none !important; }
+  .tc-print { position: static; width: auto; display: block; page: tcp; background: #fff; color: #111; font-size: 11.5pt; line-height: 1.55;
+    --ink: #111; --ink-2: #222; --muted: #555; --paper-2: #f2f2f2; --card: #fff; --line: #ccc; --line-2: #aaa; --gold: #7b2d3b; --gold-soft: #f6e9ea; --good-bg: #eef7f0; --low-bg: #fbeeee; }
+  .tc-print h1 { font-size: 20pt; margin: 0 0 6pt; color: #111; } .tc-print h2 { font-size: 14pt; margin: 14pt 0 6pt; padding-bottom: 3pt; border-bottom: 1.5pt solid #7b2d3b; color: #111; break-after: avoid; }
+  .tc-print h2 small { float: right; font-size: 9pt; font-weight: 400; color: #555; margin-top: 4pt; }
+  .tc-print .tc-kicker, .tc-print .tc-label { color: #7b2d3b; font-size: 9pt; font-weight: 700; margin: 6pt 0 2pt; letter-spacing: 0; }
+  .tc-pcard { margin: 0 0 6pt; break-inside: avoid; } .tc-pcard .lesson-body { padding: 0; font-size: 11pt; color: #222; }
+  .tc-pcard table { font-size: 9.5pt; border-collapse: collapse; } .tc-pcard th, .tc-pcard td { border: .6pt solid #bbb; padding: 2pt 5pt; }
+  .tc-print .staff { border: .6pt solid #ccc; background: #fff; max-width: 120mm; }
+  .tc-pfull { font-size: 9.5pt; color: #444; }
+  .tc-pask { margin: 6pt 0; padding: 5pt 8pt; border: .8pt solid #999; border-radius: 4pt; break-inside: avoid; } .tc-pask p { margin: 0 0 3pt; } .tc-pans { font-size: 10pt; color: #222; } .tc-pans p { display: inline; }
+  .tc-pnote { margin: 6pt 0; font-size: 10pt; color: #333; } .tc-pnote b { color: #7b2d3b; }
+  .tc-ppool { font-size: 9pt; color: #555; margin: 4pt 0 0; }
+  .tc-pfoot { margin: 14pt 0 0; padding-top: 5pt; border-top: .6pt solid #999; font-size: 8.5pt; color: #444; text-align: center; }
+}

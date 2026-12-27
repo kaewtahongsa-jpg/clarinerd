@@ -6,6 +6,7 @@
      2) โต๊ะครู (#/admin/home) หน้าแรกหลังเข้าสู่ระบบ
      3) หน้า "สอน" (#/admin/teach) เลือกบท แล้วเปิดชุดสอน
      4) ชุดสอนรายบท (#/admin/deck/<คอร์ส>/<บท>): บทเรียนเป็นสไลด์ + โน้ตครูจากแผนการสอน + ถามทั้งห้อง + ใบงาน
+        ตั้งแต่ 27 ธ.ค. 2569 หน้านี้ถูกแทนด้วย "หน้าสอน" ใน js/teach.js (โค้ดชุดสอนแบบสไลด์ข้างล่างยังอยู่ ใช้เมื่อเอา teach.js ออก)
         ตัวอย่างสาธารณะ #/deck-demo/<คอร์ส> (บทแรก จำกัดจำนวนสไลด์)
      5) หน้าสำหรับครู (#/teachers): ชูชุดสอน และเทียบบัญชีครูกับบัญชีนักเรียน
      ไฟล์ Word ข้อสอบจำลองฉบับพิมพ์ และสรุปผลทั้งห้อง อยู่ใน js/teachfiles.js (เมนูและหน้าขายในไฟล์นี้แสดงเมื่อโหลดไฟล์นั้น)
@@ -86,13 +87,13 @@
         <div class="page-head"><p class="eyebrow">โต๊ะครู</p><h1>คาบนี้สอนอะไร</h1></div>
         ${l ? `<section class="ux-cont tk-cont" style="--c:${l.c.color}"><p class="eyebrow">สอนล่าสุด</p><h2>${esc(l.u.title)}</h2><p class="where">${esc(l.c.short || l.c.title)}</p>
             <div class="row"><a class="btn primary big" href="#/admin/deck/${l.c.id}/${l.u.id}">เปิดชุดสอนบทนี้ต่อ</a>${nextU ? `<a class="btn" href="#/admin/deck/${l.c.id}/${nextU.id}">บทถัดไป</a>` : ''}<a class="btn ghost" href="#/admin/teach">เลือกบทอื่น</a></div></section>`
-          : `<section class="ux-cont tk-cont"><p class="eyebrow">เริ่มตรงนี้</p><h2>เลือกบท แล้วเปิดชุดสอน</h2><p class="where">ชุดสอนมี ${nLessons} บท แต่ละบทเป็นสไลด์สำหรับฉาย มีคำถามให้ถามทั้งห้อง โน้ตของครู และใบงานพร้อมเฉลย</p>
+          : `<section class="ux-cont tk-cont"><p class="eyebrow">เริ่มตรงนี้</p><h2>เลือกบท แล้วเปิดชุดสอน</h2><p class="where">ชุดสอนมี ${nLessons} บท สอนทีละขั้น ทุกขั้นมีตัวอย่างทำให้ดู คำถามถามทั้งห้อง โจทย์ที่ทุกคนตอบจากมือถือหรือยกมือ กระดานโน้ต และโน้ตของครู</p>
             <div class="row"><a class="btn primary big" href="#/admin/teach">เลือกบทที่จะสอน</a></div></section>`}
         ${open ? `<a class="news-line" href="#/admin/questions"><span class="tag">รอครูตอบ</span><span>นักเรียนส่งคำถามมา ${open} ข้อ</span></a>` : ''}
         <div class="sec-h"><h2>งานของครู เรียงตามลำดับ</h2></div>
         <div class="tk-tiles">
           ${tile(1, 'เตรียมสอน', 'แผนการสอนรายบทและแผนรายเทอม บอกเวลา ขั้นตอน คำถาม และจุดที่เด็กมักเข้าใจผิด', [['#/plans', 'แผนการสอน']])}
-          ${tile(2, 'สอน', 'เปิดบทเรียนเป็นสไลด์ ถามทั้งห้อง แล้วค่อยเฉลย นักเรียนตอบจากมือถือหรือยกมือได้', [['#/admin/teach', 'ชุดสอนรายบท']])}
+          ${tile(2, 'สอน', 'สอนทีละขั้น ทำตัวอย่างให้ดู ถามทั้งห้อง แล้วให้ทุกคนตอบจากมือถือหรือยกมือ มีกระดานโน้ต และบอกว่าคาบนี้ควรสอนถึงขั้นไหน', [['#/admin/teach', 'ชุดสอนรายบท']])}
           ${tile(3, 'สั่งงาน', PAGES['admin/exams'] ? 'การบ้านที่ระบบตรวจให้ ใบงานและข้อสอบจำลองพิมพ์พร้อมเฉลย โหลดเป็น Word ไปแก้ได้ และใบซ้อมที่ส่งเป็นลิงก์' : 'การบ้านที่ระบบตรวจให้ ใบงานพิมพ์พร้อมเฉลย และใบซ้อมที่ส่งเป็นลิงก์', [['#/admin/homework', 'การบ้าน'], PAGES['admin/sheets'] && ['#/admin/sheets', 'ใบงาน'], PAGES['admin/exams'] && ['#/admin/exams', 'ข้อสอบ'], PAGES['admin/practice'] && ['#/admin/practice', 'ใบซ้อม']])}
           ${tile(4, 'ดูผล', PAGES['admin/classlog'] ? 'สรุปผลทั้งห้องหลังฉายโจทย์ คะแนนรายคน หัวข้อที่กลุ่มยังอ่อน และคำถามจากนักเรียน' : 'คะแนนรายคน หัวข้อที่กลุ่มยังอ่อน และคำถามจากนักเรียน', [['#/admin/results', 'ผลคะแนน'], PAGES['admin/classlog'] && ['#/admin/classlog', 'สรุปคาบ'], PAGES['admin/groups'] && ['#/admin/groups', 'กลุ่ม'], ['#/admin/questions', 'คำถาม', open]])}
         </div>
@@ -109,7 +110,7 @@
     const c = cs.find((x) => x.id === get('cn_tk_course')) || (l && l.c) || cs.find((x) => x.id === 'abrsm') || cs[0];
     const rows = c.units.map((u, i) => {
       const p = X.planOf(c.id, u.id), first = u.sets[0], les = hasLesson(u), cur = l && l.c === c && l.u === u;
-      const meta = [les ? 'ชุดสอนแบบสไลด์' : '', p ? `แผนการสอน ${p.t} นาที` : '', u.sets.length ? `${u.sets.length} ชุดโจทย์` : '', first && first.exam && canPrint(first) && PAGES['admin/exams'] ? 'ข้อสอบพิมพ์ได้ทั้งฉบับพร้อมเฉลย' : ''].filter(Boolean).join(' · ');
+      const meta = [les ? 'ชุดสอนทีละขั้น' : '', p ? `แผนการสอน ${p.t} นาที` : '', u.sets.length ? `${u.sets.length} ชุดโจทย์` : '', first && first.exam && canPrint(first) && PAGES['admin/exams'] ? 'ข้อสอบพิมพ์ได้ทั้งฉบับพร้อมเฉลย' : ''].filter(Boolean).join(' · ');
       return `${u.part && (i === 0 || c.units[i - 1].part !== u.part) ? `<h2 class="unit-part" style="--c:${c.color}">${esc(u.part)}</h2>` : ''}
         <section class="card tk-unit" style="--c:${c.color}">
           <div class="tk-uhead"><span class="num" style="background:${c.color}">${i + 1}</span><div><b>${esc(u.title)}${cur ? '<span class="now-chip">สอนล่าสุด</span>' : ''}</b><span class="small muted">${meta}</span></div>
@@ -121,7 +122,7 @@
     }).join('');
     X.$app.innerHTML = `${X.adminNav('teach')}
       <main>
-        <div class="page-head"><p class="eyebrow">สอน</p><h1>เลือกบทที่จะสอน</h1><p class="muted">กด “เปิดชุดสอน” แล้วฉายขึ้นจอได้เลย ในชุดสอนมีสไลด์ คำถามถามทั้งห้อง โน้ตของครู และใบงาน</p></div>
+        <div class="page-head"><p class="eyebrow">สอน</p><h1>เลือกบทที่จะสอน</h1><p class="muted">กด “เปิดชุดสอน” แล้วฉายขึ้นจอได้เลย ทุกขั้นมีตัวอย่างทำให้ดู คำถามถามทั้งห้อง โจทย์ให้ทุกคนตอบ กระดานโน้ต และโน้ตของครู</p></div>
         <div class="tk-chips" role="tablist">${cs.map((x) => `<button class="${x === c ? 'on' : ''}" data-tk="course" data-id="${x.id}" style="--c:${x.color}">${esc(x.short || x.title)}</button>`).join('')}</div>
         <p class="small muted tk-cinfo">${esc(c.title)} · ${c.units.length} บท${X.planOf(c.id, (c.units[0] || {}).id) ? ` · <a href="#/term/${c.id}">แผนรายเทอม</a>` : ''}</p>
         ${rows}
@@ -248,7 +249,7 @@
     const box = document.createElement('div'); box.className = 'deck-print'; box.style.setProperty('--c', D.c.color);
     const keep = D.shown;
     box.innerHTML = D.slides.filter((s) => s.kind !== 'check' && s.kind !== 'end').map((s) => { D.shown = true; return `<div class="deck-slide k-${s.kind}">${slideHTML(D, s)}</div>`; }).join('')
-      + `<p class="deck-printfoot">${esc(D.c.title)} · ${esc(D.u.title)} · Clarinerd</p>`;
+      + `<p class="deck-printfoot">${esc(D.c.title)} · ${esc(D.u.title)} · Clarinerd · ครูดรีม · ใช้สอนนักเรียนของตัวเองได้ ห้ามเผยแพร่ซ้ำหรือขาย</p>`;
     D.shown = keep;
     document.body.appendChild(box); drawStaffs(box);
     const done = () => { box.remove(); window.removeEventListener('afterprint', done); };
@@ -277,15 +278,17 @@
         <section class="lp-hero tk-hero">
           <div>
             <p class="eyebrow">สำหรับครูสอนดนตรี</p>
-            <h1>เปิดบทเรียนเป็นสไลด์<br>แล้ว<em>สอนได้ทั้งคาบ</em></h1>
-            <p class="lead">ทฤษฎีดนตรีตั้งแต่พื้นฐานถึง ABRSM Grade 5, TPAT22 และสอบตรง ${nLessons} บท ทุกบทมีสไลด์สำหรับฉาย คำถามถามทั้งห้อง โน้ตของครู ใบงานพร้อมเฉลย และการบ้านที่ระบบตรวจให้</p>
+            <h1>เปิดชุดสอนขึ้นจอ<br>แล้ว<em>สอนได้ทั้งคาบ</em></h1>
+            <p class="lead">ทฤษฎีดนตรีตั้งแต่พื้นฐานถึง ABRSM Grade 5, TPAT22 และสอบตรง ${nLessons} บท ทุกบทสอนทีละขั้น มีตัวอย่างทำให้ดู คำถามถามทั้งห้อง โจทย์ให้ทุกคนตอบ กระดานโน้ต โน้ตของครู ใบงานพร้อมเฉลย และการบ้านที่ระบบตรวจให้</p>
             <div class="lp-cta"><a class="btn primary big" href="#/deck-demo/${demos.some((c) => c.id === 'abrsm') ? 'abrsm' : (demos[0] || {}).id}">ลองเปิดชุดสอนตัวอย่าง</a><a class="btn big" href="#tkJoin" data-tk="to-join">สมัครบัญชีครูฟรี</a></div>
             <p class="small muted lp-note">ลองได้เลย ไม่ต้องสมัคร ไม่ต้องมีรหัส</p>
           </div>
           <div class="tk-pack card"><p class="eyebrow">ในชุดสอนหนึ่งบท</p>
-            <ol><li><b>สไลด์สำหรับฉาย</b><span>จอละหนึ่งเรื่อง ภาพโน้ตใหญ่ อ่านได้จากหลังห้อง</span></li>
-              <li><b>คำถามถามทั้งห้อง</b><span>เฉลยซ่อนไว้จนครูกด นักเรียนตอบจากมือถือหรือยกมือ</span></li>
-              <li><b>โน้ตของครู</b><span>ลำดับคาบเป็นนาที คำถามที่ควรถาม และจุดที่เด็กมักเข้าใจผิด</span></li>
+            <ol><li><b>สไลด์สั้นสำหรับฉาย</b><span>จอละหนึ่งเรื่อง ภาพโน้ตใหญ่ กดฟังเสียงได้</span></li>
+              <li><b>ตัวอย่างทำให้ดูทีละขั้น</b><span>กดเปิดวิธีคิดทีละบรรทัด ขอตัวอย่างใหม่ได้ไม่จำกัด</span></li>
+              <li><b>ให้ทุกคนตอบ</b><span>นักเรียนตอบจากมือถือหรือยกมือ เห็นผลทั้งห้อง คุยกันแล้วตอบอีกครั้งได้</span></li>
+              <li><b>กระดานโน้ตและคีย์เปียโน</b><span>แตะวางโน้ตให้ดูสด ๆ ทุกตัวมีเสียง</span></li>
+              <li><b>โน้ตของครูและเวลาของคาบ</b><span>ควรถามอะไร เด็กมักผิดตรงไหน และคาบนี้ควรสอนถึงขั้นไหน</span></li>
               <li><b>ใบงานพร้อมเฉลย</b><span>${TF ? 'พิมพ์ได้ทันที หรือโหลดเป็น Word ไปแก้เป็นของครูเอง สุ่มชุดใหม่ได้ไม่ซ้ำ' : 'พิมพ์หรือบันทึก PDF ได้ สุ่มชุดใหม่ได้ไม่ซ้ำ'}</span></li>
               <li><b>การบ้านและใบซ้อม</b><span>สั่งทั้งกลุ่ม ระบบตรวจและนับให้ว่าใครผ่าน</span></li></ol></div>
         </section>
@@ -299,7 +302,7 @@
         <section class="lp-sec"><h2>บัญชีครูต่างจากบัญชีนักเรียนตรงไหน</h2><p class="sub">นักเรียนใช้เรียนเอง ครูใช้สอนทั้งห้อง</p>
           <div class="tbl-wrap"><table class="tbl tk-vs"><thead><tr><th></th><th>บัญชีนักเรียน</th><th>บัญชีครู</th></tr></thead><tbody>
             <tr><td>บทเรียนและแบบฝึกหัดทุกคอร์ส</td>${yes}${yes}</tr>
-            <tr><td>ชุดสอนแบบสไลด์สำหรับฉาย พิมพ์เป็น PDF ได้</td>${no}${yes}</tr>
+            <tr><td>ชุดสอนทีละขั้นสำหรับฉาย มีตัวอย่าง กระดานโน้ต และพิมพ์เป็น PDF ได้</td>${no}${yes}</tr>
             <tr><td>โน้ตของครูและแผนการสอนทุกบท</td>${no}${yes}</tr>
             <tr><td>ฉายโจทย์ทีละข้อ ให้ทั้งห้องตอบก่อนเฉลย</td>${no}${yes}</tr>
             <tr><td>ใบงานและแบบทดสอบพิมพ์ได้ พร้อมหน้าเฉลย</td>${no}${yes}</tr>

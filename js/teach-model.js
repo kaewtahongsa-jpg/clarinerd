@@ -1,0 +1,390 @@
+/* =========================================================
+   teach-model.js — ข้อมูลของ "หน้าสอน" (27 ธ.ค. 2569)
+   ที่มา: รายงาน docs/reports/ครูต้องการอะไรเวลาสอน.md หัวข้อ 4
+   ไฟล์นี้ไม่แตะหน้าจอ รับบทเรียนของนักเรียน (HTML) แผนการสอน และชุดโจทย์ของบท แล้วคืนโครงของหน้าสอน
+     build(c, u, plan, opt) → { steps: [{ no, title, cards, asks, figs, pool, note, mins }], total, sessions(mins, from) }
+       cards = สไลด์สั้น หนึ่งสไลด์หนึ่งเรื่อง ข้อความไม่เกินราวสามบรรทัดคู่กับภาพ ย่อหน้ายาวเก็บไว้ใน card.note (โน้ตครู)
+       asks  = คำถาม "ลองคิด" ของขั้นนั้น พร้อมภาพโน้ตที่ต้องอยู่บนจอ (ask.fig)
+       pool  = โจทย์ของขั้นนั้น: gens (ตัวสร้างโจทย์) และ bank (ข้อจากคลังที่ตรงกับเรื่องของขั้น)
+       note  = โน้ตครูของขั้น ดึงจากแผนการสอน: ask (ควรถามอะไร) miss (เด็กมักผิดตรงไหน)
+   ใช้ได้ทั้งในเบราว์เซอร์และใน node (สคริปต์ตรวจทั้ง 102 บท) จึงไม่ใช้ DOM
+   ========================================================= */
+(() => {
+  const TEXT_MAX = 170;      // ข้อความบนสไลด์: ราวสามบรรทัดที่ขนาดตัวหนังสือสำหรับฉาย
+  const LIST_MAX = 4, LIST_CHARS = 300, ROWS_MAX = 6, TABLE_CHARS = 330, DENSE_AT = 300;
+  const strip = (h) => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
+
+  /* ---------- แยกก้อนระดับบนสุดของบทเรียน ---------- */
+  const VOID = /^(br|img|hr|input|source|path|circle|rect|line|ellipse|polygon|polyline|use|col|wbr|meta|link)$/i;
+  function splitTop(html) {
+    const out = [], re = /<(\/)?([a-zA-Z][a-zA-Z0-9]*)((?:"[^"]*"|'[^']*'|[^'">])*)>/g;
+    let depth = 0, start = -1, tag = '', attrs = '', m, last = 0;
+    while ((m = re.exec(html))) {
+      const close = !!m[1], t = m[2].toLowerCase(), self = /\/\s*$/.test(m[3]) || VOID.test(t);
+      if (!close) {
+        if (depth === 0) { const loose = html.slice(last, m.index); if (loose.trim()) out.push(node('p', '', `<p>${loose.trim()}</p>`)); start = m.index; tag = t; attrs = m[3]; }
+        if (!self) depth++; else if (depth === 0) { out.push(node(tag, attrs, html.slice(start, re.lastIndex))); last = re.lastIndex; }
+      } else if (depth > 0) { depth--; if (depth === 0) { out.push(node(tag, attrs, html.slice(start, re.lastIndex))); last = re.lastIndex; } }
+    }
+    return out;
+  }
+  function node(tag, attrs, html) {
+    const cls = ((attrs || '').match(/class\s*=\s*"([^"]*)"/) || [])[1] || '';
+    return { tag, cls: cls.split(/\s+/).filter(Boolean), html, text: strip(html) };
+  }
+  const has = (n, c) => n.cls.includes(c);
+  const inner = (h) => h.replace(/^<[^>]+>/, '').replace(/<\/[a-zA-Z0-9]+>\s*$/, '');
+
+  /* ---------- ตัดข้อความให้เหลือส่วนนำ โดยไม่ตัดกลางคำเชื่อมหรือกลางวงเล็บ ---------- */
+  const BAD_END = /(?:^|[\s(“"'])(?:เช่น|คือ|และ|หรือ|แต่|ซึ่ง|ที่|ของ|โดย|เพราะ|จึง|ส่วน|ถ้า|เมื่อ|ว่า|กับ|ใน|เป็น|ให้|ได้แก่|แล้ว|ก็|จาก|ถึง|ด้วย|เพื่อ|ทั้ง|แม้|ยัง|จะ|ไม่|มี|อยู่|บน|ต่อ|เรียกว่า|เท่ากับ|หมายถึง|ได้|ต้อง|ควร|อย่าง|แบบ|ตาม|ระหว่าง|คู่|เสียง|ตัว|ข้อ|บท|ขั้น|ชุด|และ\/หรือ|a|an|the|of|and|or|to|in|is|as)$|[=→·:,;(\[“"'\/\-–+]$/i;
+  const balanced = (s) => { const c = (re) => (s.match(re) || []).length; return c(/\(/g) === c(/\)/g) && c(/“/g) === c(/”/g) && c(/\[/g) === c(/\]/g) && c(/"/g) % 2 === 0; };
+  /** คืนตำแหน่งตัด (จำนวนตัวอักษรของข้อความล้วน) หรือ -1 เมื่อไม่ควรตัด */
+  function cutAt(text, max) {
+    if (text.length <= max) return -1;
+    const ok = (i) => { const head = text.slice(0, i).trim(); return head.length >= 40 && balanced(head) && !BAD_END.test(head); };
+    const spaces = []; for (let i = 0; i < text.length; i++) if (text[i] === ' ') spaces.push(i);
+    const before = spaces.filter((i) => i <= max && i >= max * 0.45 && ok(i));
+    if (before.length) return before[before.length - 1];
+    const after = spaces.filter((i) => i > max && i <= max * 1.35 && ok(i));
+    if (after.length) return after[0];
+    return -1;
+  }
+  /** ตัด HTML ที่ตำแหน่งตัวอักษรของข้อความล้วน แล้วปิดแท็กที่ค้าง */
+  function cutHTML(html, pos) {
+    const re = /(<[^>]+>)|(&[a-zA-Z#0-9]+;)|([^<&]+|&)/g; let m, n = 0, out = '', lastSpace = true; const open = [];
+    while ((m = re.exec(html))) {
+      if (m[1]) {
+        const t = (m[1].match(/^<\/?([a-zA-Z0-9]+)/) || [])[1]; if (!t) continue;
+        if (/^<\//.test(m[1])) { const k = open.lastIndexOf(t.toLowerCase()); if (k >= 0) open.splice(k, 1); }
+        else if (!VOID.test(t) && !/\/>$/.test(m[1])) open.push(t.toLowerCase());
+        out += m[1]; continue;
+      }
+      let piece = m[2] ? m[2] : m[3], plain = m[2] ? ' ' : piece.replace(/\s+/g, ' ');
+      if (m[2]) { // เอนทิตีนับเป็น 1 ตัวอักษร (&nbsp; นับเป็นช่องว่าง)
+        const isSp = /^&nbsp;$/.test(m[2]); if (isSp && lastSpace) { out += m[2]; continue; }
+        if (n + 1 > pos) break; n += 1; lastSpace = isSp; out += m[2]; continue;
+      }
+      let buf = '';
+      for (const ch of plain) {
+        const sp = ch === ' ';
+        if (sp && lastSpace) { buf += ch; continue; } // ช่องว่างซ้อนไม่นับ (ให้ตรงกับ strip)
+        if (n >= pos) { out += buf; return close(out, open); }
+        n++; lastSpace = sp; buf += ch;
+      }
+      out += buf;
+    }
+    return close(out, open);
+  }
+  const close = (out, open) => out.replace(/\s+$/, '') + open.slice().reverse().map((t) => `</${t}>`).join('');
+  /** ส่วนนำของย่อหน้า: { html, len, cut } */
+  function lead(html, max) {
+    const body = inner(html), text = strip(body), at = cutAt(text, max || TEXT_MAX);
+    if (at < 0) return { html: `<p>${body}</p>`, len: text.length, cut: false };
+    const h = cutHTML(body, at);
+    return { html: `<p>${h}</p>`, len: strip(h).length, cut: true };
+  }
+
+  /* ---------- ก้อนที่เป็นภาพ ตาราง รายการ กล่องข้อความ ---------- */
+  const figsOf = (html) => { const out = []; const re = /data-n='([^']*)'/g; let m; while ((m = re.exec(html))) { try { out.push(JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&'))); } catch (e) { /* ข้อมูลโน้ตอ่านไม่ได้ ข้าม */ } } return out; };
+  function splitTable(n) {
+    const rows = n.html.match(/<tr[\s\S]*?<\/tr>/g) || [];
+    const open = (n.html.match(/^<table[^>]*>/) || ['<table>'])[0];
+    const headN = rows.length && /<th[\s>]/.test(rows[0]) ? 1 : 0, head = rows.slice(0, headN), body = rows.slice(headN);
+    if (body.length <= ROWS_MAX + 1 && n.text.length <= TABLE_CHARS) return [{ html: n.html, len: n.text.length }];
+    // แบ่งเป็นช่วง: ไม่เกิน ROWS_MAX แถว และตัวหนังสือไม่เกิน TABLE_CHARS ต่อสไลด์ (หัวตารางซ้ำทุกสไลด์)
+    const groups = []; let cur = [], len = 0;
+    body.forEach((r) => { const l = strip(r).length; if (cur.length && (cur.length >= ROWS_MAX || len + l > TABLE_CHARS)) { groups.push(cur); cur = []; len = 0; } cur.push(r); len += l; });
+    if (cur.length) groups.push(cur);
+    if (groups.length > 1 && groups[groups.length - 1].length === 1 && groups[groups.length - 2].length < ROWS_MAX && strip(groups[groups.length - 2].join('') + groups[groups.length - 1].join('')).length <= TABLE_CHARS * 1.15) groups.splice(groups.length - 2, 2, groups[groups.length - 2].concat(groups[groups.length - 1]));
+    return groups.map((g, i) => { const h = `${open}${head.join('')}${g.join('')}</table>`; return { html: h, len: strip(h).length, part: groups.length > 1 ? `${i + 1}/${groups.length}` : '' }; });
+  }
+  function splitList(n) {
+    const items = n.html.match(/<li[\s\S]*?<\/li>/g) || [];
+    if (items.length <= LIST_MAX && n.text.length <= LIST_CHARS) return [{ html: n.html, len: n.text.length }];
+    const out = []; let cur = [], len = 0, from = 1;
+    const flush = () => { if (!cur.length) return; const h = n.tag === 'ol' ? `<ol start="${from}">${cur.join('')}</ol>` : `<ul>${cur.join('')}</ul>`; out.push({ html: h, len }); from += cur.length; cur = []; len = 0; };
+    items.forEach((li) => { const l = strip(li).length; if (cur.length && (cur.length >= LIST_MAX || len + l > LIST_CHARS)) flush(); cur.push(li); len += l; });
+    flush();
+    return out;
+  }
+  function figurePiece(n) {
+    const cap = n.html.match(/<figcaption>([\s\S]*?)<\/figcaption>/);
+    if (!cap) return { html: n.html, len: n.text.length };
+    const text = strip(cap[1]), at = cutAt(text, TEXT_MAX);
+    if (at < 0) return { html: n.html, len: text.length };
+    return { html: n.html.replace(cap[0], `<figcaption>${cutHTML(cap[1], at)}</figcaption>`), len: at, note: `<p>${cap[1]}</p>` };
+  }
+  const HEAD = (n) => (n.tag === 'h3' && !has(n, 'step-h')) || n.tag === 'h4' || n.tag === 'h5' || (n.tag === 'p' && has(n, 'chain-h'));
+  const TEXT = (n) => (n.tag === 'p' && !has(n, 'play-row') && !has(n, 'small')) || (n.tag === 'div' && has(n, 'book-intro'));
+  const NOTE = (n) => n.tag === 'p' && has(n, 'small');
+  const SMALL = (n) => n.tag === 'p' && has(n, 'play-row');
+  function pieces(n) {
+    if (n.tag === 'table') return splitTable(n);
+    if (n.tag === 'ul' || n.tag === 'ol') return splitList(n);
+    if (n.tag === 'figure') return [figurePiece(n)];
+    return [{ html: n.html, len: n.text.length }];
+  }
+  /** น้ำหนักของก้อนภาพ ใช้ตัดสินว่าอยู่ร่วมสไลด์กับข้อความนำได้ไหม */
+  function heavy(n, pc) {
+    if (n.tag === 'table') return (pc.html.match(/<tr/g) || []).length > 5 || pc.len > 260;
+    if (n.tag === 'ul' || n.tag === 'ol') return pc.len > 200;
+    if (n.tag === 'figure') return (pc.html.match(/lesson-staff|<img|<svg/g) || []).length > 1 || pc.len > 120;
+    if (has(n, 'tp-try')) return true;
+    return pc.len > 200;
+  }
+
+  /** nodes ของขั้นหนึ่ง → cards */
+  function cardsOf(nodes) {
+    const cards = []; let cur = null, head = '';
+    const push = () => { if (cur) { cur.figs = figsOf(cur.html); cur.dense = cur.len > DENSE_AT; cards.push(cur); } cur = null; };
+    nodes.forEach((n) => {
+      if (HEAD(n)) { push(); head = n.text; return; }
+      if (NOTE(n)) { if (cur) cur.note += n.html; else if (cards.length) cards[cards.length - 1].note += n.html; return; }
+      if (SMALL(n)) { if (cur) cur.html += n.html; else { cur = { head, html: n.html, len: n.text.length, text: 0, vis: 1, note: '' }; } return; }
+      if (TEXT(n)) {
+        const L = lead(n.html);
+        if (cur && !cur.vis && cur.text + L.len <= TEXT_MAX) { cur.html += L.html; cur.text += L.len; cur.len += L.len; if (L.cut) cur.note += `<p>${inner(n.html)}</p>`; return; }
+        push(); cur = { head, html: L.html, len: L.len, text: L.len, vis: 0, note: L.cut ? `<p>${inner(n.html)}</p>` : '' };
+        return;
+      }
+      pieces(n).forEach((pc, j) => {
+        if (j === 0 && cur && !cur.vis && cur.text <= TEXT_MAX && !heavy(n, pc) && cur.text + pc.len <= 330) { cur.html += pc.html; cur.len += pc.len; cur.vis = 1; if (pc.note) cur.note += pc.note; return; }
+        push(); cur = { head, html: pc.html, len: pc.len, text: 0, vis: 1, note: pc.note || '', part: pc.part || '' };
+      });
+    });
+    push();
+    return cards;
+  }
+
+  /* ---------- คำถาม "ลองคิด" และภาพโน้ตที่ต้องอยู่บนจอ ---------- */
+  const NOTE_WORDS = /โน้ต|ขั้นคู่|คู่\s?\d|(?<!ซิ)คอร์ด|ทรัยแอด|บันไดเสียง|กุญแจ|ห้องเพลง|ในห้อง|ห้องที่|เส้นกั้นห้อง|บรรทัด|ครึ่งเสียง|เต็มเสียง|ชาร์ป|แฟลต|เนเชอรัล|ตัวหยุด|ตัวดำ|ตัวขาว|ตัวกลม|เขบ็ต|อัตราจังหวะ|ช่วงทบ|ออกเทฟ|[A-G][♯♭#b]?\s?(?:major|minor|เมเจอร์|ไมเนอร์)|\b[A-G][♯♭]|interval|chord|triad|scale|clef|key signature|time signature|semitone|\b[2-9]\/[2-9]\b|\b12\/8\b|\b6\/8\b|\b9\/8\b/i;
+  const REFERS = /ภาพข้างบน|ภาพด้านบน|ตัวอย่างข้างบน|ตัวอย่างด้านบน|ตัวอย่างนี้|ตัวอย่างข้างต้น|ในภาพ|จากภาพ|ดูภาพ|รูปข้างบน|โน้ตข้างบน|ข้างบนนี้/;
+  const LET = 'CDEFGAB', ACC = { '♯': '#', '#': '#', '♭': 'b', b: 'b' };
+  /** คำถามแบบ "C ขึ้นไป A" → ภาพโน้ตสองตัว (ตัวหลังอยู่เหนือตัวแรก) */
+  function pairFig(text) {
+    if (!/ขั้นคู่|คู่อะไร|คู่เท่าไร|คู่ที่เท่าไร|เป็นคู่|ครึ่งเสียง|เต็มเสียง|ห่างกัน|interval|semitone|tone\b/i.test(text)) return null;
+    const m = text.match(/(?:^|[\s(“"])([A-G])([♯♭#b]?)\s*(ขึ้นไปถึง|ขึ้นไปหา|ขึ้นไป|ขึ้น|ลงไปถึง|ลงไปหา|ลงไป|ลง|ไปถึง|ไป|ถึง|กับ|และ|–|→|-)\s*([A-G])([♯♭#b]?)(?![A-Za-z♯♭#])/);
+    if (!m) return null;
+    const down = /^ลง/.test(m[3]), a = m[1] + (ACC[m[2]] || ''), b = m[4] + (ACC[m[5]] || '');
+    const ia = LET.indexOf(m[1]), ib = LET.indexOf(m[4]);
+    const lo = down ? b : a, hi = down ? a : b, il = down ? ib : ia, ih = down ? ia : ib;
+    const loK = lo + '4', hiK = hi + (ih > il ? '4' : '5');
+    return { clef: 'treble', notes: down ? [{ keys: [hiK] }, { keys: [loK] }] : [{ keys: [loK] }, { keys: [hiK] }] };
+  }
+  /* ภาพโน้ตที่สร้างจากตัวคำถามเอง: ชื่อบันไดเสียง กลุ่มโน้ต โน้ตตัวเดียว ค่าโน้ต */
+  const KS = { C: 0, G: 1, D: 2, A: 3, E: 4, B: 5, 'F#': 6, 'C#': 7, F: -1, Bb: -2, Eb: -3, Ab: -4, Db: -5, Gb: -6, Cb: -7,
+    Am: 0, Em: 1, Bm: 2, 'F#m': 3, 'C#m': 4, 'G#m': 5, 'D#m': 6, 'A#m': 7, Dm: -1, Gm: -2, Cm: -3, Fm: -4, Bbm: -5, Ebm: -6, Abm: -7 };
+  const SH = 'FCGDAEB', FL = 'BEADGCF';
+  const NT = '([A-G])([♯♭♮#b]?)';
+  /** "G major" "E♭ major" "F♯ minor" "G♯ harmonic minor" → บันไดเสียงพร้อมเครื่องหมายประจำกุญแจ */
+  function keyFig(text) {
+    if (/ชาร์ป|แฟลต|key signature|เครื่องหมายประจำ|เครื่องหมายอะไร|เครื่องหมายจร|กุญแจอัลโต|กุญแจเทเนอร์|กุญแจฟา|ทดเสียง|ทดขึ้น|ทดลง|transpos|เสียงจริง|อ่านคีย์|เขียนในคีย์|อ่านโน้ตในคีย์/i.test(text)) return null;
+    if (!/ขั้นที่|ทรัยแอด|คอร์ด|chord|triad|โทนิก|tonic|dominant|mediant|leading|คู่สัมพันธ์|relative|บันไดเสียง|scale|โน้ตอะไร|cadence|เคเดนซ์|arpeggio|ขั้นคู่|\\d(?:st|nd|rd|th)\\b|Mixolydian|Dorian|Lydian|Phrygian|Locrian|โหมด|ต้องมี|ทำนอง/i.test(text)) return null;
+    const m = text.match(new RegExp('(?:^|[\\s(“"])' + NT + '\\s*([Hh]armonic\\s+|[Mm]elodic\\s+|[Nn]atural\\s+)?([Mm]ajor|[Mm]inor|เมเจอร์|ไมเนอร์)(?![a-z])'));
+    if (!m) return null;
+    const minor = /minor|ไมเนอร์/i.test(m[4]), name = m[1] + (ACC[m[2]] || '') + (minor ? 'm' : ''), k = KS[name];
+    if (k === undefined) return null;
+    const alt = {}; (k > 0 ? SH.slice(0, k) : FL.slice(0, -k)).split('').forEach((L) => { alt[L] = k > 0 ? '#' : 'b'; });
+    const i0 = LET.indexOf(m[1]), notes = [];
+    for (let j = 0; j < 8; j++) { const L = LET[(i0 + j) % 7], oct = 4 + Math.floor((i0 + j) / 7); notes.push({ keys: [L + (alt[L] || '') + oct], dur: 'q', hideAcc: true }); }
+    if (minor && /harmonic/i.test(m[3] || '')) { const x = notes[6], L = x.keys[0][0], a = alt[L]; const up = a === 'b' ? 'n' : a === '#' ? '##' : '#'; x.keys = [L + (up === 'n' ? '' : up) + x.keys[0].slice(-1)]; x.accs = [up]; delete x.hideAcc; }
+    return { clef: 'treble', key: name, notes };
+  }
+  /** "D F A" "C – E – G" "(G B D)" "G A B C D" → กลุ่มโน้ต (ซ้อนเป็นคอร์ดเมื่อคำถามพูดถึงคอร์ด) */
+  function seqFig(text) {
+    if (!/โน้ต|ทรัยแอด|คอร์ด|chord|triad|บันไดเสียง|scale|ไล่|ทำนอง|ซ้อน/i.test(text) || /รูปแบบ|สังคีตลักษณ์|form\b|ตัวเลือก|key signature|เครื่องหมายประจำ|ทดเสียง|transpos/i.test(text)) return null;
+    const m = text.match(new RegExp('(?:^|[\\s(“":])((?:[A-G][♯♭♮#b]?)(?:\\s*[–\\-,]\\s*|\\s+)(?:[A-G][♯♭♮#b]?)(?:(?:\\s*[–\\-,]\\s*|\\s+)[A-G][♯♭♮#b]?){1,6})(?=$|[\\s)”".,?])'));
+    if (!m) return null;
+    let names = m[1].split(/\s*[–\-,]\s*|\s+/).filter(Boolean); if (names.length < 3 || names.length > 8) return null;
+    const bass = text.match(/([A-G][♯♭]?)\s*เป็นเบส/); // คอร์ดพลิกกลับ: โน้ตที่บอกว่าเป็นเบสอยู่ล่างสุด
+    if (bass && names.includes(bass[1])) { const k = names.indexOf(bass[1]); names = names.slice(k).concat(names.slice(0, k)); }
+    const chord = /ทรัยแอด|คอร์ด|chord|triad|ซ้อน/i.test(text) && !/ทำนอง|ไล่|melody|เขียนออกมา/i.test(text) && names.length <= 4;
+    // คอร์ด: ซ้อนขึ้นไปจากตัวแรก · ทำนอง: ตัวถัดไปอยู่ใกล้ตัวก่อนหน้าที่สุด (C – D – C กลับมาที่ C เดิม)
+    let last = -1, oct = 4, prevD = null; const keys = names.map((nm) => {
+      const i = LET.indexOf(nm[0]), a = ACC[nm[1]] || '';
+      if (chord) { if (last >= 0 && i <= last) oct++; last = i; }
+      else if (prevD !== null) { const base = Math.floor(prevD / 7); let best = base, bd = 99; [base - 1, base, base + 1].forEach((o) => { const d = Math.abs(o * 7 + i - prevD); if (d < bd) { bd = d; best = o; } }); oct = best; }
+      prevD = oct * 7 + i;
+      return { k: nm[0] + a + oct, nat: nm[1] === '♮' };
+    });
+    if (keys.some((x) => +x.k.slice(-1) > 5 || +x.k.slice(-1) < 3)) return null;
+    if (chord) return { clef: 'treble', notes: [{ keys: keys.map((x) => x.k), dur: 'w' }] };
+    return { clef: 'treble', notes: keys.map((x) => (x.nat ? { keys: [x.k], dur: 'q', accs: ['n'] } : { keys: [x.k], dur: 'q' })) };
+  }
+  /** "จาก E ขึ้นไป 1 semitone" "โน้ตที่เขียน G" "เขียน F♭ แทน E" → โน้ตตัวเดียวหรือสองตัว */
+  function oneFig(text) {
+    let m = text.match(new RegExp('เขียน\\s*' + NT + '\\s*แทน\\s*' + NT + '(?![A-Za-z])'));
+    if (m) return { clef: 'treble', notes: [{ keys: [m[1] + (ACC[m[2]] || '') + '4'] }, { keys: [m[3] + (ACC[m[4]] || '') + '4'] }] };
+    m = text.match(new RegExp('(?:จาก|โน้ตที่เขียน|โน้ต)\\s*' + NT + '(?![A-Za-z♯♭#])\\s*(?:ขึ้น|ลง|ได้ยิน|ต่ำลง|สูงขึ้น)'));
+    if (m) return { clef: 'treble', notes: [{ keys: [m[1] + (ACC[m[2]] || '') + '4'] }] };
+    return null;
+  }
+  const VAL = [['demisemiquaver', '32'], ['semibreve', 'w'], ['breve', '1/2'], ['ตัวกลม', 'w'], ['minim', 'h'], ['ตัวขาว', 'h'], ['crotchet', 'q'], ['ตัวดำ', 'q'], ['semiquaver', '16'], ['เขบ็ต 2 ชั้น', '16'], ['เขบ็ตสองชั้น', '16'], ['quaver', '8'], ['เขบ็ต 1 ชั้น', '8'], ['เขบ็ตหนึ่งชั้น', '8']];
+  /** "dotted minim กับ crotchet" "3/8: quaver · quaver · …" "quaver 6 ตัว" → ค่าโน้ตเรียงกัน (ไม่สร้างเมื่อมีโน้ตสามพยางค์ เส้นโยง หรือคำถามเรื่องตัวหยุด เพราะภาพจะไม่ตรง) */
+  function rhythmFig(text) {
+    if (/triplet|duplet|สามพยางค์|โยง|\btie|ตัวหยุด|เงียบ|compound|สองเท่า|ครึ่งหนึ่ง/i.test(text)) return null;
+    const re = new RegExp('(dotted\\s+)?(' + VAL.map((v) => v[0]).join('|') + ')(\\s+rest)?(\\s*ประจุดสองจุด|\\s*ประจุด)?(?:\\s*(\\d{1,2})\\s*ตัว)?', 'gi'), notes = []; let m;
+    while ((m = re.exec(text)) && notes.length < 12) {
+      const v = VAL.find((x) => x[0].toLowerCase() === m[2].toLowerCase()), n = Math.min(12 - notes.length, Math.max(1, +m[5] || 1));
+      const dots = /สองจุด/.test(m[4] || '') ? 2 : m[1] || m[4] ? 1 : 0;
+      for (let i = 0; i < n; i++) notes.push(m[3] ? { rest: true, dur: v[1], dots } : { keys: ['B4'], dur: v[1], dots });
+    }
+    const ts = text.match(/(?:^|[\s(])(\d{1,2}\/(?:2|4|8|16))(?=$|[\s:,)])/);
+    if (notes.length < 2 && !(notes.length === 1 && ts)) return null;
+    const out = { clef: 'treble', notes }; if (ts) out.time = ts[1];
+    return out;
+  }
+  /** "key signature มีชาร์ป 3 ตัว เป็นคีย์อะไร" "คีย์เมเจอร์ใดมีแฟลต 1 ตัว" → เครื่องหมายประจำกุญแจตามจำนวนที่คำถามบอก */
+  function sigFig(text) {
+    if (!/คีย์|key|บันไดเสียง/i.test(text) || /[A-G][♯♭]?\s*(?:major|minor)/i.test(text)) return null;
+    const m = text.match(/(ชาร์ป|แฟลต)\s*(\d)\s*ตัว/) || text.match(/(\d)\s*(ชาร์ป|แฟลต)/); if (!m) return null;
+    const sharp = (m[1] === 'ชาร์ป' || m[2] === 'ชาร์ป'), n = +(/\d/.test(m[1]) ? m[1] : m[2]); if (!(n >= 1 && n <= 7)) return null;
+    const name = Object.keys(KS).find((k) => !/m$/.test(k) && KS[k] === (sharp ? n : -n)); if (!name) return null;
+    return { clef: 'treble', key: name, notes: [] };
+  }
+  const autoFig = (text) => pairFig(text) || seqFig(text) || oneFig(text) || rhythmFig(text) || sigFig(text) || keyFig(text);
+  function askOf(n, figs, own) {
+    const sm = n.html.match(/<summary>([\s\S]*?)<\/summary>/); if (!sm) return null;
+    const q = sm[1].replace(/^\s*<b>[\s\S]*?<\/b>\s*/, '').trim();
+    const a = n.html.slice(n.html.indexOf('</summary>') + 10).replace(/<\/details>\s*$/, '').trim();
+    const text = strip(q), inQ = figsOf(q), inA = figsOf(a);
+    const refers = REFERS.test(text), about = NOTE_WORDS.test(text);
+    let fig = inQ[0] || own || null, from = fig ? (inQ[0] ? 'q' : 'own') : '';
+    if (!fig && !refers) { let p = null; try { p = autoFig(text); } catch (e) { p = null; } if (p) { fig = p; from = 'auto'; } }
+    if (!fig && (refers || about) && figs.length) { fig = figs[figs.length - 1]; from = 'step'; }
+    return { q, a, text, fig, from, about, refers, aFig: inA.length > 0 };
+  }
+
+  /* ---------- ความใกล้กันของข้อความ (ใช้จับโจทย์กับขั้น และโน้ตครูกับขั้น) ---------- */
+  const STOP = new Set(['the', 'of', 'and', 'or', 'to', 'in', 'is', 'as', 'a', 'an', 'for', 'on', 'with', 'this', 'that', 'what', 'which', 'are', 'be', 'it', 'by', 'at', 'from']);
+  function tokens(text) {
+    const out = new Set(), s = String(text || '').toLowerCase();
+    (s.match(/[a-z][a-z0-9♯♭#]+/g) || []).forEach((w) => { if (!STOP.has(w) && w.length > 1) out.add(w); });
+    (s.match(/[฀-๿]+/g) || []).forEach((run) => { for (let i = 0; i + 3 <= run.length; i++) out.add(run.slice(i, i + 3)); });
+    (s.match(/\d+\/\d+/g) || []).forEach((w) => out.add(w));
+    return out;
+  }
+  function counts(text) {
+    const out = new Map(), s = String(text || '').toLowerCase(), add = (t) => out.set(t, (out.get(t) || 0) + 1);
+    (s.match(/[a-z][a-z0-9♯♭#]+/g) || []).forEach((w) => { if (!STOP.has(w) && w.length > 1) add(w); });
+    (s.match(/[\u0E00-\u0E7F]+/g) || []).forEach((run) => { for (let i = 0; i + 3 <= run.length; i++) add(run.slice(i, i + 3)); });
+    (s.match(/\d+\/\d+/g) || []).forEach(add);
+    return out;
+  }
+  /** texts ของแต่ละขั้น → ฟังก์ชันให้คะแนน (ข้อความ, ลำดับขั้น) 0 ถึง 1 · ขั้นที่ยาวไม่ได้เปรียบ (ปรับตามความยาวแบบ BM25) */
+  function scorer(texts) {
+    const docs = texts.map(counts), N = docs.length, df = new Map();
+    docs.forEach((d) => d.forEach((_, t) => df.set(t, (df.get(t) || 0) + 1)));
+    const len = docs.map((d) => { let n = 0; d.forEach((v) => { n += v; }); return n; }), avg = len.reduce((a, b) => a + b, 0) / (N || 1) || 1;
+    const idf = (t) => Math.max(0.05, Math.log((N + 1) / ((df.get(t) || 0) + 0.5)));
+    return (text, i) => { const atom = counts(text); let hit = 0, all = 0; atom.forEach((_, t) => { const w = idf(t), tf = docs[i].get(t) || 0; all += w; if (tf) hit += (w * tf * 2.2) / (tf + 1.2 * (0.25 + 0.75 * (len[i] / avg))); }); return all ? Math.min(1, hit / all) : 0; };
+  }
+  const MIN_FIT = 0.16, MIN_NOTE = 0.1;
+
+  /* ---------- โครงของบท ---------- */
+  const isReview = (st) => !!st.exam || /^ทบทวนรวม|ข้อสอบเสมือน|ข้อสอบย่อย|ข้อสอบเต็ม|Mock|แบบข้อสอบจริง\)?$/.test(st.title || '');
+  function build(c, u, plan, opt) {
+    opt = opt || {};
+    const top = splitTop(u.lesson || ''), steps = [];
+    const stepped = top.some((n) => n.tag === 'h3' && has(n, 'step-h'));
+    const isStep = (n) => n.tag === 'h3' && (stepped ? has(n, 'step-h') : !has(n, 'part-h'));
+    // บทที่เขียนเป็นขั้น: ส่วนก่อนขั้นแรกคือภาพรวมของบท · บทที่ไม่มีหัวข้อขั้น (พื้นฐานดนตรี เด็กเล็ก): หัวข้อย่อยแต่ละหัวคือหนึ่งขั้น ส่วนแรกใช้ชื่อบท
+    let cur = stepped ? { no: '', title: 'ภาพรวมของบท', nodes: [], intro: true } : { no: '', title: strip(u.title).replace(/^บทที่\s*\d+\s*/, ''), nodes: [] };
+    top.forEach((n) => {
+      if (isStep(n)) {
+        if (cur.nodes.some((x) => !(x.tag === 'div' && has(x, 'callout') && !cur.intro && cur.nodes.length === 1))) steps.push(cur); else if (cur.nodes.length) steps.push(Object.assign(cur, { intro: true, title: 'ก่อนเริ่ม' }));
+        const no = (n.html.match(/<span>([^<]*)<\/span>/) || [])[1] || '';
+        cur = { no: no.trim(), title: strip(n.html.replace(/<span>[^<]*<\/span>/, '')), nodes: [] };
+      } else cur.nodes.push(n);
+    });
+    if (cur.nodes.length) steps.push(cur);
+    { let k = 0; steps.forEach((s) => { if (!s.intro) { k++; if (!s.no) s.no = String(k); } }); }
+    const ASK = (opt.askFig || {});
+    steps.forEach((s, i) => {
+      const body = s.nodes.filter((n) => !(n.tag === 'details' && has(n, 'try')));
+      s.cards = cardsOf(body);
+      s.figs = s.cards.flatMap((cd) => cd.figs);
+      const seen = []; s.asks = [];
+      s.nodes.forEach((n) => {
+        if (n.tag === 'details' && has(n, 'try')) { const a = askOf(n, seen, ASK[`${c.id}/${u.id}/${i}/${s.asks.length}`]); if (a) s.asks.push(a); }
+        else figsOf(n.html).forEach((f) => seen.push(f));
+      });
+      s.text = s.title + ' ' + s.nodes.map((n) => n.text).join(' ');
+      s.ttok = tokens(s.title);
+      s.pool = { gens: [], bank: [], sets: [] };
+      s.note = { ask: [], miss: [] };
+      s.code = (opt.codes || {})[`${c.id}/${u.id}/${i}`] || ''; // รหัสตัวชี้วัด (ยังไม่มีข้อมูล เตรียมช่องไว้)
+      delete s.nodes;
+    });
+    const score = scorer(steps.map((s) => s.text));
+    const tsim = (a, b) => { if (!a.size || !b.size) return 0; let n = 0; a.forEach((t) => { if (b.has(t)) n++; }); return n / Math.min(a.size, b.size); };
+    /** ขั้นที่ตรงกับข้อความที่สุด: tok = ข้อความของสิ่งที่จะวาง · ttok = ชื่อชุด (เทียบกับชื่อขั้นโดยตรง) */
+    // ชื่อชุดมักมีหลายเรื่อง (เช่น "ค่าโน้ต ห้องเพลง และอัตราจังหวะ") จึงเทียบทีละวลีกับชื่อขั้น แล้วให้เนื้อของโจทย์เป็นตัวตัดสินหลัก
+    const phrases = (title) => String(title || '').split(/\s+|[·:,()\/–—]+/).map((x) => tokens(x.replace(/^และ|^กับ|^หรือ/, ''))).filter((t) => t.size >= 2);
+    const psim = (ph, s) => { let m = 0; ph.forEach((p) => { let n = 0; p.forEach((t) => { if (s.ttok.has(t)) n++; }); m = Math.max(m, n / p.size); }); return m; };
+    const rank = (tok, ph) => steps.map((s, i) => ({ i, s: s.intro ? 0 : (ph ? score(tok, i) + 0.3 * psim(ph, s) : score(tok, i)) })).sort((a, b) => b.s - a.s);
+    const best = (tok) => { const r = rank(tok, null); return r.length ? { i: r[0].i, s: r[0].s } : { i: -1, s: 0 }; };
+
+    /* โจทย์ของบท → ขั้นที่ตรงที่สุด (ตัวสร้างโจทย์ทีละตัว · ข้อจากคลังจับเป็นกลุ่มตามหัวข้อย่อยของชุด) */
+    const real = steps.filter((s) => !s.intro);
+    const sets = (u.sets || []).filter((st) => !isReview(st)), all = (u.sets || []);
+    const GEN = opt.gen || {}, BANKS = opt.banks || {}, fix = (opt.pool || {})[`${c.id}/${u.id}`] || {};
+    const genSeen = new Set(), bankSeen = new Set(), loose = { gens: [], bank: [] }, trace = [];
+    const put = (i, kind, items, setId) => { const p = steps[i].pool; items.forEach((it) => { const list = kind === 'gen' ? p.gens : p.bank; if (!list.includes(it)) list.push(it); }); if (setId && !p.sets.includes(setId)) p.sets.push(setId); };
+    const place = (kind, items, key, tok, st) => {
+      const forced = fix[key];
+      if (forced !== undefined) { [].concat(forced).forEach((i) => { if (steps[i]) put(i, kind, items, st.id); }); trace.push({ kind, key, to: [].concat(forced), s: 1, forced: true }); return; }
+      if (real.length === 1) { put(steps.indexOf(real[0]), kind, items, st.id); trace.push({ kind, key, to: [steps.indexOf(real[0])], s: 1 }); return; }
+      const r = rank(tok, phrases(st.title)), b = r[0];
+      if (!b || b.s < MIN_FIT) { (kind === 'gen' ? loose.gens : loose.bank).push(...items); trace.push({ kind, key, to: [], s: b ? b.s : 0 }); return; }
+      const to = [b.i]; if (r[1] && r[1].s >= b.s * 0.92 && r[1].s >= MIN_FIT) to.push(r[1].i);
+      to.forEach((i) => put(i, kind, items, st.id)); trace.push({ kind, key, to, s: b.s, next: r[1] ? r[1].s : 0 });
+    };
+    sets.forEach((st) => (st.source || []).forEach((src) => {
+      if (src.gen) src.gen.forEach((g) => {
+        if (genSeen.has(g) || !GEN[g]) return; genSeen.add(g);
+        let sample = ''; for (let k = 0; k < 3; k++) { try { const q = GEN[g](); sample += ' ' + q.q + ' ' + (q.c ? q.c[0] : ''); } catch (e) { /* ตัวสร้างโจทย์บางตัวต้องใช้ของในหน้าเว็บ */ } }
+        place('gen', [g], g, sample, st);
+      });
+      if (src.bank) {
+        const groups = {};
+        (BANKS[src.bank] || []).filter((q) => (!src.tags || src.tags.includes(q.tag)) && (!src.subs || src.subs.includes(q.sub))).forEach((q) => { const key = q.id || q.q; if (bankSeen.has(key)) return; bankSeen.add(key); (groups[q.sub || q.tag || '_'] = groups[q.sub || q.tag || '_'] || []).push(q); });
+        Object.keys(groups).forEach((sub) => {
+          const key = `${src.bank}:${sub}`, qs = groups[sub];
+          if (fix[key] !== undefined || real.length < 2) return place('bank', qs, key, '', st);
+          // ทั้งกลุ่มไปขั้นที่ตรงที่สุด ยกเว้นข้อที่เนื้อของตัวเองตรงกับขั้นอื่นชัดเจน
+          const g = rank(qs.map((q) => q.q + ' ' + (q.c ? q.c[0] : '')).join(' '), phrases(st.title))[0];
+          const stay = [], move = {};
+          qs.forEach((q) => { const r = rank(q.q + ' ' + (q.c ? q.c[0] : '') + ' ' + (q.e || ''), null), own = r[0], here = g ? score(q.q + ' ' + (q.c ? q.c[0] : '') + ' ' + (q.e || ''), g.i) : 0; if (g && own && own.i !== g.i && own.s >= 0.3 && own.s >= here * 1.6) (move[own.i] = move[own.i] || []).push(q); else stay.push(q); });
+          if (stay.length) place('bank', stay, key, stay.map((q) => q.q + ' ' + (q.c ? q.c[0] : '')).join(' '), st);
+          Object.keys(move).forEach((i) => { put(+i, 'bank', move[i], st.id); trace.push({ kind: 'bank', key: key + '*', to: [+i], s: 0, n: move[i].length }); });
+        });
+      }
+    }));
+    // ขั้นที่ยังไม่มีโจทย์: ใช้โจทย์ที่ไม่เข้าขั้นไหนร่วมกัน (หน้าจอบอกว่าเป็นโจทย์ของทั้งบท)
+    steps.forEach((s) => { s.pool.shared = false; if (!s.intro && !s.pool.gens.length && !s.pool.bank.length && (loose.gens.length || loose.bank.length)) { s.pool.gens = loose.gens.slice(); s.pool.bank = loose.bank.slice(); s.pool.shared = true; } });
+
+    /* โน้ตครูของขั้น: จากแผนการสอน */
+    const looseAsk = [], looseMiss = [];
+    if (plan) {
+      (plan.ask || []).forEach((t) => { const b = best(t); if (b.i >= 0 && b.s >= MIN_NOTE) steps[b.i].note.ask.push(t); else looseAsk.push(t); });
+      (plan.miss || []).forEach(([a, f]) => { const b = best(a + ' ' + f); if (b.i >= 0 && b.s >= MIN_NOTE) steps[b.i].note.miss.push([a, f]); else looseMiss.push([a, f]); });
+    }
+
+    /* เวลาของแต่ละขั้น */
+    const T = plan ? plan.t : steps.length * 12, ps = plan ? plan.steps || [] : [];
+    const kindMin = (re) => ps.filter(([, k]) => re.test(k)).reduce((n, [m]) => n + (+m || 0), 0);
+    const review = kindMin(/ทบทวน|เปิด|อุ่น|นำเข้า/), wrap = kindMin(/สรุป|สั่งงาน|ปิด/);
+    const mid = Math.max(steps.length * 4, T - review - wrap);
+    const w = steps.map((s) => (s.intro ? 1 : 2) + s.cards.length * 1.2 + s.asks.length * 1.5 + (s.pool.gens.length || s.pool.bank.length ? 4 : 0));
+    const W = w.reduce((a, b) => a + b, 0) || 1;
+    steps.forEach((s, i) => { s.mins = Math.max(2, Math.round((mid * w[i]) / W)); });
+    /** คาบยาว mins นาที เริ่มที่ขั้น from → สอนถึงขั้นไหน (ลำดับใน steps) */
+    const stopAt = (mins, from) => { const budget = Math.max(5, mins - Math.min(10, Math.round(mins * 0.12)) - 5); let used = 0, i = Math.max(0, from || 0), to = i; for (; i < steps.length; i++) { if (i > (from || 0) && used + steps[i].mins > budget) break; used += steps[i].mins; to = i; } return to; };
+    return { steps, total: T, review, wrap, stopAt, looseAsk, looseMiss, sets: all, reviewSets: all.filter(isReview), trace };
+  }
+
+  const api = { build, splitTop, cardsOf, lead, cutAt, cutHTML, tokens, strip, figsOf, pairFig, autoFig, isReview, TEXT_MAX, NOTE_WORDS };
+  if (typeof window !== 'undefined') window.CN_TEACH_MODEL = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})();
