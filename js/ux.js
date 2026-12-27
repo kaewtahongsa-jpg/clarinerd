@@ -95,7 +95,7 @@
   const feedbackHTML = (q, r, tapped) => `<div class="feedback ${r === q.answer ? 'ok' : 'no'}"><b>${r === q.answer ? '✓ ถูกต้อง!' : '✗ ยังไม่ถูก คำตอบคือ “' + esc(q.choices[q.answer]) + '”'}</b>${C().explainHTML(q, true, tapped)}</div>`;
   const drawExImgs = (root, q) => { if (q.ex && q.ex.img) root.querySelectorAll('.ex-img').forEach((el) => { const im = q.ex.img[+el.dataset.img]; if (im) Music.renderStaff(el, im.n); }); };
   const lineMsg = (title) => `สวัสดีค่ะ อยากสมัครสมาชิก Clarinerd คอร์ส “${title}” ค่ะ`;
-  /* ค่าสมาชิก: ราคาและจำนวนวันอ่านจาก data/site.js (ดรีมตัดสินใจ 27 ธ.ค. 2569 เดือนละ 39 บาท ไม่มีโดเนทแล้ว) */
+  /* ค่าสมาชิก: ราคาและจำนวนวันอ่านจาก data/site.js (ดรีมกำหนด 27 ธ.ค. 2569 เดือนละ 239 บาท ไม่มีโดเนทแล้ว) */
   const feeBaht = () => (window.SITE && window.SITE.price) || 39, feeDays = () => (window.SITE && window.SITE.days) || 30;
 
   /* =========================================================

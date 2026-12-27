@@ -241,7 +241,7 @@
   /* โดเนทปิดแล้ว (ดรีมสั่ง 27 ธ.ค. 2569) donateLink ใน js/config.js ว่าง = ไม่แสดงปุ่มโดเนททั้งเว็บ */
   const DONATE = () => { const u = String((window.CLARINERD_CONFIG || {}).donateLink || '').trim(); return /^https:\/\//.test(u) ? u : ''; };
   const DONATE_NAME = () => String((window.CLARINERD_CONFIG || {}).donateName || 'Easy Donate');
-  /* ค่าสมาชิก (ดรีมตัดสินใจ 27 ธ.ค. 2569): เดือนละ 39 บาท ต่อคน เข้าได้ทุกคอร์ส ราคากับจำนวนวันแก้ที่ data/site.js ที่เดียว
+  /* ค่าสมาชิก (ดรีมกำหนด 27 ธ.ค. 2569): เดือนละ 239 บาท ต่อคน เข้าได้ทุกคอร์ส ราคากับจำนวนวันแก้ที่ data/site.js ที่เดียว
      รหัสนักเรียน: ค่าเริ่มต้น CODE_DAYS วัน (30) ตั้งได้ไม่เกิน CODE_MAX วัน · รหัสเดิมที่ออกไปแล้วไม่ถูกแก้
      บัญชีครู: ยังใช้ฟรีครั้งละไม่เกิน TEACHER_DAYS วัน (ดรีมสั่ง 11 ธ.ค. 2569 "ครูก็ 14 วัน" ยังไม่ได้สั่งเปลี่ยน) */
   const CODE_DAYS = (window.SITE && window.SITE.days) || 30, CODE_MAX = 366, TEACHER_DAYS = 14;
@@ -1627,7 +1627,7 @@
 
   /* ---------- ห้องเตรียมสอน: แผนการสอนรายบท + แผนรายเทอม ---------- */
   const PLANS = window.LESSON_PLANS || {};
-  const PRICE = (window.SITE && window.SITE.price) || 39; // บาทต่อเดือน ต่อคน แก้ที่ data/site.js
+  const PRICE = (window.SITE && window.SITE.price) || 239; // บาทต่อเดือน ต่อคน แก้ที่ data/site.js
   const planOf = (c, u) => (PLANS[c] || {})[u];
   const isAdmin = () => { const s = Store.session(); return !!(s && s.type === 'admin'); };
   /** แผนที่เปิดอ่านฟรี = บทแรกของแต่ละคอร์ส (ไม่นับคาบทดสอบ) */
