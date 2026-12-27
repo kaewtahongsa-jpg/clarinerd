@@ -169,7 +169,10 @@
         <ul class="gd-list">${(r.devices || []).map((d) => `<li><b>${esc(d.label || kindTH(d.kind))}</b><span>ใช้ล่าสุด ${esc(ago(d.last))}</span></li>`).join('')}</ul>`;
       if (r.moves_left > 0) {
         btn = '<button class="btn primary" id="gdTake">ย้ายมาใช้เครื่องนี้</button>';
-        note = `เครื่องนี้คือ ${esc(me.label)} ถ้าย้าย ${phone ? 'มือถือเครื่องเดิม' : 'เครื่องที่ไม่ได้ใช้นานที่สุด'}จะใช้รหัสนี้ไม่ได้อีก ย้ายเองได้อีก ${r.moves_left} ครั้งใน 30 วันนี้`;
+        // ฐานข้อมูลเอาเครื่องชนิดเดียวกับเครื่องนี้ออกก่อน (มือถือแทนมือถือ คอมแทนคอม) ถ้าไม่มีจึงเอาเครื่องที่ไม่ได้ใช้นานที่สุดออก
+        const sameKind = (r.devices || []).some((d) => d.kind === r.kind);
+        const who = phone || (sameKind && r.kind === 'phone') ? 'มือถือเครื่องเดิม' : sameKind ? 'คอมหรือแท็บเล็ตเครื่องเดิม' : 'เครื่องที่ไม่ได้ใช้นานที่สุด';
+        note = `เครื่องนี้คือ ${esc(me.label)} ถ้าย้าย ${who}จะใช้รหัสนี้ไม่ได้อีก ย้ายเองได้อีก ${r.moves_left} ครั้งใน 30 วันนี้`;
       } else {
         body += `<p>รหัสนี้ย้ายเครื่องครบ ${r.moves} ครั้งใน 30 วันแล้ว ถ้าเปลี่ยนเครื่องจริง ทัก <a href="${LINE}" target="_blank" rel="noopener">LINE k.kaewta19</a> ให้ครูดรีมล้างเครื่องให้</p>`;
       }
