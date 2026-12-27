@@ -158,6 +158,9 @@
       if (['course', 'info', 'lesson', 'learn'].includes(page)) await loadCourse(arg);
       if (page === 'result') { const a = C.attempts.find((x) => x.id === arg); if (a) await loadCourse(a.courseId); }
     }
+    // หน้าของนักเรียนที่เพิ่มทีหลัง (แผนเรียน ข้อสอบจำลอง เมนู ฝึกศัพท์ เกม ห้องซ้อม): โหลดข้อมูลนักเรียนเมื่อเปิดหน้านั้นตรง ๆ หรือโหลดหน้าใหม่
+    // ก่อน 27 ธ.ค. 2569 หน้ากลุ่มนี้ไม่ได้โหลด พอนักเรียนโหลดหน้าแผนเรียนใหม่ (มือถือทำเองเมื่อสลับแอปแล้วกลับมา) จึงหลุดออกจากระบบ
+    else if (s && s.type === 'student' && !C.rec && ['myplan', 'exams', 'menu', 'vocab', 'game', 'practice', 'ps'].includes(page)) await loadStudent(false);
     if (s && s.type === 'admin' && (page === 'admin' || page === '')) {
       await loadAdmin();
       if (!C.isAdmin) setSession(null);
