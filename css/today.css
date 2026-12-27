@@ -1,0 +1,153 @@
+/* =========================================================
+   today.css — แผนวันนี้ ปฏิทินของแผน ตัวช่วยตั้งแผน (js/today.js · 26 ธ.ค. 2569)
+   ใช้ตัวแปรสีของ css/style.css เท่านั้น (--card --ink --line …) จึงใช้ได้ทั้งโหมดสว่างและโหมดมืดโดยไม่ต้องแก้ css/light.css
+   ========================================================= */
+
+/* ---------- การ์ดแผนวันนี้ ---------- */
+.td { --c: var(--gold); padding: 20px 20px 18px; border: 1px solid color-mix(in oklab, var(--c) 34%, var(--line)); background: linear-gradient(160deg, color-mix(in oklab, var(--c) 10%, var(--card)), var(--card) 46%); }
+.td-h { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+.td-h .eyebrow { margin: 0 0 4px; }
+.td-h h2 { margin: 0; font-size: 1.5rem; line-height: 1.25; }
+.td-min { flex: none; font-size: .82rem; color: var(--ink-2); white-space: nowrap; padding-bottom: 4px; }
+.td-min b { font-size: 1.05rem; color: var(--ink); }
+.td-segs { display: flex; gap: 5px; margin: 14px 0 6px; }
+.td-segs i { flex: 1; height: 8px; border-radius: 99px; background: var(--line-2); }
+.td-segs i.done { background: var(--good); }
+.td-segs i.cur { background: color-mix(in oklab, var(--good) 36%, var(--line-2)); }
+.td-sub { margin: 0 0 12px; }
+.td-note { margin: 10px 0 12px; }
+.td-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.td-i { width: 100%; display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; text-align: left; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
+.td-i:hover { border-color: var(--line-2); background: var(--paper-2); }
+.td-i.cur { border-color: color-mix(in oklab, var(--good) 60%, var(--line)); box-shadow: 0 0 0 3px color-mix(in oklab, var(--good) 14%, transparent); }
+.td-t { min-width: 0; }
+.td-t b { display: block; font-size: .98rem; line-height: 1.4; font-weight: 600; }
+.td-t .small { display: block; line-height: 1.5; }
+.td-i.ok .td-t b { color: var(--ink-2); font-weight: 500; }
+.td-k { --k: var(--c); min-width: 60px; text-align: center; font-size: .74rem; font-weight: 700; padding: 5px 8px; border-radius: 9px; background: color-mix(in oklab, var(--k) 16%, var(--card)); color: color-mix(in oklab, var(--k) 62%, var(--ink)); }
+.k-lesson .td-k { --k: #3b6fe0; }
+.k-exam .td-k { --k: #d2364b; }
+.k-weak .td-k { --k: #c98200; }
+.k-vocab .td-k { --k: #8a56d6; }
+.k-game .td-k { --k: #12a3a3; }
+.td-go { color: var(--muted); font-size: 1.4rem; line-height: 1; padding: 0 4px; }
+.td-ck { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--good); color: var(--card); font-size: .8rem; font-weight: 700; }
+.td-act { margin-top: 14px; }
+.td-act .btn.big { width: 100%; }
+.td-done { margin-top: 14px; padding: 14px 16px; border-radius: 14px; background: var(--good-bg); }
+.td-done > b { display: block; font-size: 1.05rem; }
+.td-done p { margin: 2px 0 12px; color: var(--ink-2); }
+.td-done .row { margin: 0; }
+.plan-editlink { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 18px 0 0; }
+.plan-editlink .small { flex: 1; min-width: 220px; line-height: 1.55; }
+
+/* ---------- การ์ดบนสุดของหน้าห้องเรียน ---------- */
+.td-hero .eyebrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.td-hero .td-segs { margin: 12px 0 8px; }
+.td-left { font-size: .72rem; letter-spacing: 0; text-transform: none; padding: 1px 9px; border-radius: 99px; background: var(--card); color: var(--ink-2); border: 1px solid var(--line); font-weight: 600; white-space: nowrap; }
+.td-hero-more { margin: 12px 0 0; }
+
+/* ---------- แถบบนหน้าเรียน + ปุ่มงานถัดไปที่ลอยล่างจอ + ปุ่มในหน้าผลคะแนน ---------- */
+.td-strip { --c: var(--gold); display: flex; align-items: center; gap: 6px; margin: 0 0 12px; padding: 6px 6px 6px 12px; border-radius: 12px; background: var(--card); border: 1px solid color-mix(in oklab, var(--good) 30%, var(--line)); font-size: .82rem; }
+.td-strip-in { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }
+.td-strip b { flex: none; color: var(--gold); }
+.td-strip .td-segs { flex: none; width: 76px; margin: 0; gap: 3px; }
+.td-strip .td-segs i { height: 6px; }
+.td-strip-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
+.td-strip .link { flex: none; padding: 4px 8px; color: var(--muted); }
+.td-float { position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); bottom: 12px; width: min(560px, calc(100vw - 24px)); box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 16px; border-radius: 16px; background: var(--ink); color: var(--paper); box-shadow: 0 10px 30px rgba(0, 0, 0, .28); }
+.td-float-t { flex: 1; min-width: 0; }
+.td-float-t b { display: block; font-size: .92rem; line-height: 1.4; }
+.td-float-t i { display: block; font-style: normal; font-size: .8rem; opacity: .82; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.td-float .btn { flex: none; white-space: nowrap; }
+body.td-float-on #app { padding-bottom: 170px !important; }
+.td-inline { --c: var(--gold); margin: 16px 0 6px; padding: 12px 14px 14px; border-radius: 14px; background: color-mix(in oklab, var(--good) 8%, var(--card)); border: 1px solid color-mix(in oklab, var(--good) 30%, var(--line)); }
+.td-inline-h { margin: 0; font-size: .82rem; font-weight: 700; color: var(--ink-2); }
+.td-inline .td-segs { margin: 8px 0 12px; max-width: 260px; }
+.td-inline .row { margin: 0; }
+@media (min-width: 1000px) { body.has-side .td-float { left: calc(50% + 116px); } }
+@media print { .td-strip, .td-float { display: none !important; } }
+
+/* ---------- ปฏิทินของแผน ---------- */
+.td-cal { --c: var(--gold); padding: 18px; }
+.td-cal-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+.td-cal-h h2 { margin: 0; font-size: 1.12rem; }
+.td-cal-nav { display: flex; align-items: center; gap: 6px; }
+.td-cal-nav b { min-width: 124px; text-align: center; font-size: .92rem; }
+.td-cal-nav button { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink); font-size: 1.15rem; line-height: 1; cursor: pointer; }
+.td-cal-nav button:disabled { opacity: .35; cursor: default; }
+.td-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.td-cal-grid .dw { text-align: center; font-size: .72rem; color: var(--muted); padding: 2px 0 4px; }
+.td-cal-grid .d { min-height: 52px; padding: 6px 1px 4px; border-radius: 10px; text-align: center; background: var(--paper); border: 1px solid transparent; box-sizing: border-box; }
+.td-cal-grid .d b { display: block; font-size: .9rem; font-weight: 600; line-height: 1.3; }
+.td-cal-grid .d i { display: block; font-style: normal; font-size: .62rem; line-height: 1.35; color: var(--muted); white-space: nowrap; overflow: hidden; }
+.td-cal-grid .d.out { background: none; }
+.td-cal-grid .d.off { background: none; color: var(--muted); }
+.td-cal-grid .d.off b { font-weight: 400; }
+.td-cal-grid .d.rest { background: none; border: 1px dashed var(--line-2); color: var(--muted); }
+.td-cal-grid .d.did { background: var(--good-bg); }
+.td-cal-grid .d.did i { color: var(--good); font-weight: 700; }
+.td-cal-grid .d.exam { background: color-mix(in oklab, var(--low) 14%, var(--card)); border-color: var(--low); }
+.td-cal-grid .d.exam i { color: var(--low); font-weight: 700; }
+.td-cal-grid .d.today { border: 2px solid var(--ink); }
+.td-leg { display: flex; gap: 6px 14px; flex-wrap: wrap; margin: 12px 0 0; }
+.td-leg span { display: inline-flex; align-items: center; gap: 6px; }
+.td-leg i { width: 14px; height: 14px; border-radius: 5px; display: inline-block; box-sizing: border-box; }
+.td-leg .l-did { background: var(--good-bg); border: 1px solid color-mix(in oklab, var(--good) 40%, transparent); }
+.td-leg .l-rest { border: 1px dashed var(--line-2); }
+.td-leg .l-exam { background: color-mix(in oklab, var(--low) 14%, var(--card)); border: 1px solid var(--low); }
+
+/* ---------- ตัวช่วยตั้งแผน ---------- */
+.wz { --c: var(--gold); padding: 22px 20px; }
+.wz > .eyebrow { margin: 0 0 12px; }
+.wz-steps { list-style: none; display: flex; gap: 6px; margin: 0 0 22px; padding: 0; }
+.wz-steps li { flex: 1; min-width: 0; }
+.wz-steps button { width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 6px; border-radius: 99px; border: 1px solid var(--line-2); background: var(--card); color: var(--muted); font: inherit; font-size: .8rem; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.wz-steps button:disabled { cursor: default; }
+.wz-steps span { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: .7rem; background: var(--paper-2); color: var(--ink-2); }
+.wz-steps .cur button { border-color: var(--gold); color: var(--ink); background: var(--gold-soft); }
+.wz-steps .cur span { background: var(--gold); color: var(--card); }
+.wz-steps .done button { border-color: color-mix(in oklab, var(--good) 40%, var(--line)); color: var(--good); background: var(--good-bg); }
+.wz-steps .done span { background: var(--good); color: var(--card); }
+.wz-body h2 { margin: 0 0 4px; font-size: 1.35rem; line-height: 1.3; }
+.wz-body > .muted { margin: 0 0 16px; }
+.wz-f { display: block; font-weight: 600; margin-bottom: 10px; }
+.wz-f input { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; }
+.wz-l { margin: 18px 0 8px; font-weight: 600; }
+.wz-l:first-of-type { margin-top: 0; }
+.wz-chips, .wz-days { display: flex; gap: 8px; flex-wrap: wrap; }
+.wz-chip { min-width: 68px; padding: 10px 16px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.wz-days { flex-wrap: nowrap; gap: 6px; }
+.wz-days .wz-chip { min-width: 0; flex: 1; padding: 10px 0; text-align: center; }
+.wz-chip.on { border-color: var(--gold); background: var(--gold-soft); color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+.wz-days .wz-chip:not(.on) { color: var(--muted); border-style: dashed; }
+.wz-note { margin: 16px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--paper); font-size: .9rem; line-height: 1.65; color: var(--ink-2); }
+.wz-note:empty { display: none; }
+.wz-t { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; margin-bottom: 8px; cursor: pointer; }
+.wz-t input { width: 20px; height: 20px; margin: 3px 0 0; accent-color: var(--gold); }
+.wz-t b { display: block; }
+.wz-t i { display: block; font-style: normal; font-size: .86rem; color: var(--ink-2); line-height: 1.5; }
+.wz-nav { margin-top: 18px; justify-content: space-between; }
+.wz-more { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+
+/* หัวข้อ "แผนรายสัปดาห์" บนจอแคบ: ไม่ให้คำอธิบายบีบหัวข้อจนขึ้นสองบรรทัด */
+.plan .sec-h { flex-wrap: wrap; }
+.plan .sec-h h2 { white-space: nowrap; }
+
+@media (max-width: 720px) {
+  .td { padding: 18px 16px 16px; }
+  .td-h h2 { font-size: 1.32rem; }
+  .td-i { padding: 11px 12px; gap: 10px; }
+  .td-k { min-width: 52px; }
+  .wz { padding: 20px 16px; }
+  .wz-nav .btn { flex: 1; text-align: center; }
+  .wz-more .btn { flex: 1; }
+  .td-cal { padding: 16px 12px; }
+  .td-cal-grid .d { min-height: 48px; }
+}
+@media (max-width: 480px) {
+  .wz-steps li:not(.cur) { flex: none; }
+  .wz-steps li:not(.cur) button { font-size: 0; gap: 0; padding: 7px 10px; }
+  .wz-steps li:not(.cur) span { font-size: .7rem; }
+  .td-strip b { display: none; }
+}

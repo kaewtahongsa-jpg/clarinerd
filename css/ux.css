@@ -733,3 +733,32 @@ main.menu-page { max-width: 640px; }
 }
 @media (max-width: 820px) { .lp-demo { grid-template-columns: 1fr; gap: 22px; margin-top: 48px; } }
 @media (max-width: 720px) { .top.ux .desk-only { display: none; } .lp-hero2 { padding-top: 6px; } .lp-hero2 .lp-cta .btn { flex: 1 1 100%; } }
+
+/* ---------- รายงานผลสอบ: ฝึกอะไรก่อนดี (js/exams.js · 26 ธ.ค. 2569) ---------- */
+.xq-lead { margin: -4px 0 12px; }
+.xq-g { margin: 0 0 14px; }
+.xq-gh { display: flex; align-items: baseline; gap: 10px; margin: 0 0 6px; font-size: .8rem; }
+.xq-gh b { font-size: .78rem; padding: 2px 10px; border-radius: 999px; }
+.xq-gh span { color: var(--muted); }
+.xq-g.urgent .xq-gh b { background: var(--low-bg); color: var(--low); }
+.xq-g.more .xq-gh b { background: var(--mid-bg); color: var(--mid); }
+.xq-g.strong .xq-gh b { background: var(--good-bg); color: var(--good); }
+.xq-row { border: 1px solid var(--line); border-radius: 12px; margin-bottom: 6px; background: var(--card); }
+.xq-row summary { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding: 11px 14px; cursor: pointer; list-style: none; }
+.xq-row summary::-webkit-details-marker { display: none; }
+.xq-row summary b { font-weight: 600; line-height: 1.4; }
+.xq-row summary b::after { content: '▾'; margin-left: 8px; color: var(--muted); font-weight: 400; }
+.xq-row[open] summary b::after { content: '▴'; }
+.xq-n { font-variant-numeric: tabular-nums; font-weight: 700; }
+.xq-lost { font-size: .76rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.xq-g.urgent .xq-lost { background: var(--low-bg); color: var(--low); }
+.xq-g.more .xq-lost { background: var(--mid-bg); color: var(--mid); }
+.xq-miss { margin: 0; padding: 2px 14px 6px 34px; }
+.xq-miss li { padding: 8px 0; border-top: 1px solid var(--line); font-size: .92rem; line-height: 1.55; }
+.xq-miss p { margin: 0; }
+.xq-ans { display: flex; gap: 6px 12px; flex-wrap: wrap; margin-top: 4px !important; font-size: .84rem; }
+.xq-ans .no { color: var(--low); }
+.xq-ans .ok { color: var(--good); font-weight: 600; }
+.xq-row > .small { margin: 0; padding: 0 14px 12px; }
+.xq-strong { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.xq-strong span { font-size: .82rem; font-weight: 600; padding: 4px 12px; border-radius: 999px; background: var(--good-bg); color: var(--good); }

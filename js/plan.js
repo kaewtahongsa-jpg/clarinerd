@@ -8,6 +8,7 @@
    หน้า: #/myplan/<คอร์ส> · การ์ดในหน้าคอร์ส (HOOKS.coursePlan) · แถวในหน้าห้องเรียน (HOOKS.studentHome)
    ข้อมูลแผนเก็บในเบราว์เซอร์เครื่องนี้ (localStorage cn_plan_<รหัส>) ไม่ได้ส่งขึ้นฐานข้อมูล ครูจึงยังไม่เห็นแผนของนักเรียน
    เอาไฟล์นี้ออกจาก index.html เมื่อไร การ์ดและหน้าแผนหายไปเอง ส่วนอื่นของเว็บไม่กระทบ
+   26 ธ.ค. 2569: js/today.js ต่อจากไฟล์นี้ผ่าน window.CN_PLAN และ HOOKS.planSetup / planToday / planCalendar / todayHeroId (ไม่มีไฟล์นั้น หน้าแผนเป็นแบบเดิม)
    ========================================================= */
 (() => {
   const PAGES = (window.CN_PAGES = window.CN_PAGES || {});
@@ -25,6 +26,9 @@
   const dmy = (s) => { const d = at(s); return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear() + 543}`; };
   const span = (a, b) => (at(a).getMonth() === at(b).getMonth() ? `${at(a).getDate()}–${dm(b)}` : `${dm(a)} – ${dm(b)}`);
   const okDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s || '') && !isNaN(at(s));
+  /* วันฝึกของแผน (26 ธ.ค. 2569 ตัวช่วยตั้งแผนใน js/today.js): p.days = วันในสัปดาห์ที่ฝึก 0–6 (0 = อาทิตย์) · ไม่มีค่า = ฝึกทุกวัน */
+  const isP = (p, s) => !p || !Array.isArray(p.days) || !p.days.length || p.days.includes(at(s).getDay());
+  const pcount = (p, a, b) => { let n = 0; for (let d = a, k = 0; d <= b && k < 800; d = plus(d, 1), k++) if (isP(p, d)) n++; return n; };
 
   const KEY = (code) => 'cn_plan_' + code;
   const load = (code) => { try { return JSON.parse(localStorage.getItem(KEY(code)) || '{}') || {}; } catch (e) { return {}; } };
@@ -74,11 +78,11 @@
     const undone = (it) => (it.s ? !isDone(it.s) : it.x.hasL && !read.has(k(c, it.x.u)));
     const seq = weeks.flatMap((w) => w.items.map((it) => ({ x: it.x, s: it.s, wk: w.n })));
     const curW = weeks[Math.min(W, Math.max(1, cur)) - 1], due = seq.filter((it) => it.wk <= curW.n && undone(it));
-    const quota = Math.min(5, Math.max(1, Math.ceil(due.length / Math.max(1, gap(td, curW.to) + 1))));
+    const quota = Math.min(5, Math.max(1, Math.ceil(due.length / Math.max(1, pcount(p, td, curW.to)))));
     const doneToday = new Set(mine.filter((a) => a.date && iso(new Date(a.date)) === td).map((a) => a.setId)).size;
     const need = Math.max(0, quota - doneToday), ahead = !due.length, pool = ahead ? seq.filter(undone) : due;
-    const day = { list: pool.slice(0, ahead || !need ? 1 : need), quota, doneToday, need, ahead, no: Math.max(1, gap(p.start, td) + 1), of: Math.max(1, gap(p.start, p.exam)) };
-    return { weeks, extra, day, W, cur, total: all.length, done, expect, late, left, weeksLeft, isDone, best, read, last: exams.length ? exams[exams.length - 1] : null, prev: exams.length > 1 ? exams[exams.length - 2] : null,
+    const day = { list: pool.slice(0, ahead || !need ? 1 : need), quota, doneToday, need, ahead, no: Math.max(1, gap(p.start, td) + 1), of: Math.max(1, gap(p.start, p.exam)), rest: !isP(p, td) };
+    return { weeks, extra, day, seq, undone, W, cur, total: all.length, done, expect, late, left, weeksLeft, isDone, best, read, last: exams.length ? exams[exams.length - 1] : null, prev: exams.length > 1 ? exams[exams.length - 2] : null,
       state: left < 0 ? 'over' : cur === 0 ? 'wait' : done >= all.length ? 'done' : late ? 'late' : 'ok' };
   }
   const weekLabel = (w) => {
@@ -121,13 +125,13 @@
   const prevHome = HOOKS.studentHome;
   HOOKS.studentHome = (rec) => {
     const X = C(), all = load(rec.code);
-    const rows = (window.COURSES || []).filter((c) => !c.comingSoon && rec.courses.includes(c.id) && planOf(rec.code, c.id)).map((c) => {
+    const rows = (window.COURSES || []).filter((c) => !c.comingSoon && rec.courses.includes(c.id) && planOf(rec.code, c.id) && !(HOOKS.todayHeroId && HOOKS.todayHeroId() === c.id)).map((c) => {
       const b = build(c, all[c.id], rec.code), w = b.weeks[Math.min(b.W, Math.max(1, b.cur)) - 1];
-      const today = b.state === 'over' || b.state === 'done' ? '' : b.day.need && !b.day.ahead ? ` · วันนี้เหลือ ${b.day.need} งาน` : ' · งานวันนี้ครบแล้ว';
+      const today = HOOKS.planRowNote ? HOOKS.planRowNote(c, b, all[c.id], rec) : b.state === 'over' || b.state === 'done' ? '' : b.day.need && !b.day.ahead ? ` · วันนี้เหลือ ${b.day.need} งาน` : ' · งานวันนี้ครบแล้ว';
       return `<a class="plan-row" style="--c:${c.color}" href="#/myplan/${c.id}">${countHTML(b)}<div><b>${esc(c.short || c.title)}</b><span class="small muted">${b.cur >= 1 && b.cur <= b.W ? `สัปดาห์ที่ ${b.cur} จาก ${b.W} · ${esc(weekLabel(w))}` : `สอบ ${dmy(all[c.id].exam)}`}${today}</span></div>${stateChip(b)}</a>`;
     });
     const mine = (window.COURSES || []).some((c) => !c.comingSoon && rec.courses.includes(c.id));
-    const ask = !rows.length && mine ? '<section class="plan-card new"><div><b>ตั้งแผนเรียนตามวันสอบ</b><span class="small muted">ใส่วันสอบ ระบบแบ่งบทเป็นรายสัปดาห์ บอกงานของแต่ละวัน และนับถอยหลังให้</span></div><a class="btn" href="#/myplan">ตั้งแผนเรียน</a></section>' : '';
+    const ask = !rows.length && mine && !(HOOKS.todayHeroId && HOOKS.todayHeroId()) ? '<section class="plan-card new"><div><b>ตั้งแผนเรียนตามวันสอบ</b><span class="small muted">ใส่วันสอบ ระบบแบ่งบทเป็นรายสัปดาห์ บอกงานของแต่ละวัน และนับถอยหลังให้</span></div><a class="btn" href="#/myplan">ตั้งแผนเรียน</a></section>' : '';
     return (rows.length ? `<div class="plan-rows">${rows.join('')}</div>` : ask) + (prevHome ? prevHome(rec) : '');
   };
 
@@ -158,7 +162,7 @@
       ${!mine.length ? `<section class="card empty">รหัสนี้ยังไม่ได้เปิดคอร์สไหนเลย <a href="${X.LINE}" target="_blank" rel="noopener">ทัก LINE ครูเพื่อเปิดคอร์ส →</a></section>` : ''}
     </main>${X.watermark(rec)}`;
   }
-  PAGES.myplan = (id) => {
+  PAGES.myplan = (id, rest) => {
     const X = C(), rec = X.requireStudent(); if (!rec) return;
     if (!id) return overview(rec);
     const c = X.courseById(id);
@@ -166,6 +170,8 @@
     const p = planOf(rec.code, id), sets = X.allSets(c);
     const head = `${X.studentNav(rec)}<main class="plan"><a class="back" href="#/course/${c.id}">← กลับไปที่คอร์ส</a>
       <div class="page-head" style="--c:${c.color}"><p class="eyebrow">แผนเรียนของฉัน</p><h1 class="accent-title">${esc(c.title)}</h1></div>`;
+    // ตัวช่วยตั้งแผนทีละขั้น (js/today.js): ใช้ทั้งตอนตั้งแผนครั้งแรกและตอนปรับแผน (#/myplan/<คอร์ส>/edit)
+    if (HOOKS.planSetup && (!p || (rest && rest[0] === 'edit'))) return HOOKS.planSetup(rec, c, p, head);
     if (!p) {
       X.$app.innerHTML = `${head}
         <section class="card"><h2>สอบวันไหน</h2><p class="muted">คอร์สนี้มี ${c.units.length} บท ${sets.length} ชุดฝึก ใส่วันสอบ แล้วระบบจะแบ่งบทเป็นรายสัปดาห์ให้ทำทันก่อนสอบ สัปดาห์สุดท้ายเก็บไว้ทำข้อสอบจำลองและทบทวนจุดอ่อน</p>
@@ -178,7 +184,7 @@
     const tip = b.state === 'over' ? 'เลยวันสอบที่ตั้งไว้แล้ว ถ้ายังจะฝึกต่อ ตั้งวันสอบใหม่ได้ที่ด้านล่าง'
       : b.state === 'done' ? 'ทำครบทุกชุดแล้ว เวลาที่เหลือใช้ทำข้อสอบจำลองซ้ำและฝึกจุดอ่อน'
       : b.state === 'wait' ? `แผนเริ่มวันที่ ${dmy(p.start)} จะเริ่มก่อนก็ได้`
-      : b.state === 'late' ? `ยังขาดอีก ${b.late} ชุดจึงจะทันแผน ถ้าตามไม่ทัน กดเริ่มนับสัปดาห์ใหม่ที่ด้านล่าง ระบบจะแบ่งบทที่เหลือให้ใหม่`
+      : b.state === 'late' ? (HOOKS.planSetup ? `ยังขาดอีก ${b.late} ชุดจึงจะทันแผน ถ้าตามไม่ทัน กด “ปรับแผน” ที่ด้านล่าง แล้วเพิ่มนาทีต่อวัน หรือเริ่มนับสัปดาห์ใหม่จากวันนี้ ระบบจะแบ่งบทที่เหลือให้ใหม่` : `ยังขาดอีก ${b.late} ชุดจึงจะทันแผน ถ้าตามไม่ทัน กดเริ่มนับสัปดาห์ใหม่ที่ด้านล่าง ระบบจะแบ่งบทที่เหลือให้ใหม่`)
       : per > 14 ? `เหลือ ${leftSets} ชุด ใน ${b.left} วัน ทำไม่ครบก็ไม่เป็นไร ให้ทำข้อสอบจำลองก่อน แล้วกดฝึกจุดอ่อนในเรื่องที่ยังพลาด`
       : `เหลือ ${leftSets} ชุด ใน ${b.weeksLeft} สัปดาห์ ทำสัปดาห์ละประมาณ ${per} ชุดก็ทัน`;
     const goalLine = b.last === null ? `ยังไม่ได้ทำชุดสอบจับเวลาของคอร์สนี้ ทำแล้วจะเห็นว่าห่างจากเป้า ${goal}% เท่าไร`
@@ -201,13 +207,14 @@
           <div><p class="plan-when"><span>สอบ ${dmy(p.exam)} · ${b.cur >= 1 && b.cur <= b.W ? `สัปดาห์ที่ ${b.cur} จาก ${b.W}` : `แผน ${b.W} สัปดาห์`}</span> ${stateChip(b)}</p>
             <div class="cp-prog"><div class="progress"><i style="width:${X.pct(b.done, b.total)}%"></i></div><span>ทำแล้ว ${b.done} จาก ${b.total} ชุด</span></div>
             <p class="small muted">${tip}</p></div></section>
-        ${todayHTML(c, b)}
+        ${HOOKS.planToday ? HOOKS.planToday(c, b, p, rec) : todayHTML(c, b)}
         <p class="plan-goal">${goalLine}</p>
+        ${HOOKS.planCalendar ? HOOKS.planCalendar(c, b, p, rec) : ''}
         <div class="sec-h"><h2>แผนรายสัปดาห์</h2><span class="small muted">บทไหนทำชุดฝึกครบแล้วจะขึ้นเครื่องหมายถูก</span></div>
         <div class="plan-weeks">${weeks}</div>
         ${b.extra.length ? `<p class="small muted plan-extra">บทเสริมไม่อยู่ในแผนและไม่นับในจำนวนชุดข้างบน ทำเมื่อมีเวลา: ${b.extra.map((x) => esc(x.u.title)).join(' · ')}</p>` : ''}
-        <details class="card plan-edit"><summary>แก้วันสอบ เป้าหมาย หรือลบแผน</summary>${formHTML(c, p)}
-          <p class="small muted">แผนนี้เก็บในเครื่องนี้ ถ้าเปลี่ยนเครื่องให้ใส่วันสอบอีกครั้ง ส่วนคะแนนและชุดที่ทำแล้วตามไปทุกเครื่อง</p></details>
+        ${HOOKS.planSetup ? `<p class="plan-editlink"><a class="btn" href="#/myplan/${c.id}/edit">ปรับแผน: วันสอบ เป้าหมาย วันฝึก</a><span class="small muted">แผนนี้เก็บในเครื่องนี้ ถ้าเปลี่ยนเครื่องให้ตั้งแผนอีกครั้ง ส่วนคะแนนและชุดที่ทำแล้วตามไปทุกเครื่อง</span></p>` : `<details class="card plan-edit"><summary>แก้วันสอบ เป้าหมาย หรือลบแผน</summary>${formHTML(c, p)}
+          <p class="small muted">แผนนี้เก็บในเครื่องนี้ ถ้าเปลี่ยนเครื่องให้ใส่วันสอบอีกครั้ง ส่วนคะแนนและชุดที่ทำแล้วตามไปทุกเครื่อง</p></details>`}
       </main>${X.watermark(rec)}`;
     bind(rec, c);
   };
@@ -229,4 +236,6 @@
       if (a === 'del' && confirm('ลบแผนเรียนของคอร์สนี้? คะแนนและชุดที่ทำแล้วยังอยู่ครบ')) put(null);
     };
   }
+  // ให้ js/today.js (แผนวันนี้แบบทำทีละงาน ปฏิทิน ตัวช่วยตั้งแผน) ใช้ตัวคำนวณชุดเดียวกัน
+  window.CN_PLAN = { load, save, planOf, build, today, iso, at, gap, plus, dm, dmy, okDate, isP, pcount, MON, stateChip, countHTML, weekLabel };
 })();

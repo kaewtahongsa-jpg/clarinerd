@@ -35,9 +35,22 @@
     const band = isABRSM(a.courseId) ? abrsmBand(a.score, a.total) : null;
     // คะแนนรายตอน (ตามลำดับที่ปรากฏในข้อสอบ)
     const secs = []; a.items.forEach((x) => { if (x.part == null) return; const k = String(x.part); let s = secs.find((y) => y.k === k); if (!s) secs.push(s = { k, ok: 0, n: 0 }); s.n++; if (x.ok) s.ok++; });
-    // เรื่องที่ควรฝึกก่อน: หัวข้อที่มีอย่างน้อย 2 ข้อและได้ต่ำกว่า 80% เรียงจากอ่อนที่สุด
-    const tags = {}; a.items.forEach((x) => { const t = (tags[x.tag] = tags[x.tag] || { ok: 0, n: 0 }); t.n++; if (x.ok) t.ok++; });
-    const weak = Object.entries(tags).filter(([, v]) => v.n >= 2 && v.ok / v.n < 0.8).sort((x, y) => x[1].ok / x[1].n - y[1].ok / y[1].n).slice(0, 3);
+    /* ฝึกอะไรก่อนดี (26 ธ.ค. 2569 ตามรายงานผลสอบของ goarno.io: จัดลำดับจากจุดที่เพิ่มคะแนนได้เร็วที่สุด และกดเปิดดูข้อที่พลาดของเรื่องนั้นได้)
+       หัวข้อที่มีอย่างน้อย 2 ข้อ: ได้ไม่ถึงครึ่ง = ฝึกก่อน · ได้ 50–79% = ฝึกเพิ่ม · ได้ 80% ขึ้นไป = ทำได้ดีแล้ว · ในกลุ่มเดียวกันเรียงจากหัวข้อที่เสียคะแนนมากที่สุด */
+    const tags = {}; a.items.forEach((x) => { const t = (tags[x.tag] = tags[x.tag] || { ok: 0, n: 0, miss: [] }); t.n++; if (x.ok) t.ok++; else t.miss.push(x); });
+    const multi = Object.entries(tags).filter(([, v]) => v.n >= 2), lost = (x, y) => (y[1].n - y[1].ok) - (x[1].n - x[1].ok) || x[1].ok / x[1].n - y[1].ok / y[1].n;
+    const urgent = multi.filter(([, v]) => v.ok / v.n < 0.5).sort(lost), more = multi.filter(([, v]) => v.ok / v.n >= 0.5 && v.ok / v.n < 0.8).sort(lost);
+    const strong = multi.filter(([, v]) => v.ok / v.n >= 0.8).sort((x, y) => y[1].n - x[1].n), single = Object.keys(tags).length - multi.length;
+    const cut = (t) => { t = String(t || ''); return t.length > 150 ? t.slice(0, 148) + '…' : t; };
+    const row = ([t, v]) => `<details class="xq-row"><summary><b>${esc(t)}</b><span class="xq-n">${v.ok}/${v.n}</span><span class="xq-lost">เสีย ${v.n - v.ok} คะแนน</span></summary>
+        <ol class="xq-miss">${v.miss.slice(0, 5).map((m) => `<li><p>${esc(cut(m.q))}</p><p class="xq-ans"><span class="no">${m.chosen === null || m.chosen === undefined ? 'ไม่ได้ตอบ' : 'ตอบ ' + esc(m.chosen)}</span><span class="ok">คำตอบคือ ${esc(m.correct)}</span></p></li>`).join('')}</ol>
+        ${v.miss.length > 5 ? `<p class="small muted">และอีก ${v.miss.length - 5} ข้อ ดูได้ที่ “ทบทวนคำตอบ” ด้านล่าง</p>` : ''}</details>`;
+    const group = (cls, title, note, list) => (list.length ? `<div class="xq-g ${cls}"><p class="xq-gh"><b>${title}</b><span>${note}</span></p>${list.map(row).join('')}</div>` : '');
+    const prio = urgent.length || more.length ? `<h3>ฝึกอะไรก่อนดี</h3><p class="small muted xq-lead">เรียงจากเรื่องที่เสียคะแนนมากที่สุด กดที่ชื่อเรื่องเพื่อดูข้อที่พลาด</p>
+        ${group('urgent', 'ฝึกก่อน', 'ได้ไม่ถึงครึ่งของเรื่องนี้', urgent.slice(0, 6))}${group('more', 'ฝึกเพิ่มอีกนิด', 'ได้เกินครึ่งแต่ยังไม่ถึง 80%', more.slice(0, 6))}
+        ${strong.length ? `<div class="xq-g strong"><p class="xq-gh"><b>ทำได้ดีแล้ว</b><span>ได้ 80% ขึ้นไป</span></p><p class="xq-strong">${strong.slice(0, 8).map(([t, v]) => `<span>${esc(t)} ${v.ok}/${v.n}</span>`).join('')}</p></div>` : ''}
+        <p class="small muted">กดปุ่มฝึกจุดอ่อนด้านบน ระบบจะรวมโจทย์เฉพาะเรื่องที่ยังพลาดให้ แล้วค่อยกลับมาสอบชุดนี้อีกครั้ง${single > 0 ? ` · อีก ${single} เรื่องมีเรื่องละข้อเดียว ดูได้ที่ “คะแนนแยกตามหัวข้อ” ด้านล่าง` : ''}</p>`
+      : '<p class="small muted xr-ok">ไม่มีหัวข้อไหนต่ำกว่า 80% ในการสอบครั้งนี้</p>';
     const tile = (n, t, d) => `<div class="xr-tile"><b>${n}</b><span>${t}</span>${d ? `<i>${d}</i>` : ''}</div>`;
     return `<section class="card xrep">
       <h2>รายงานผลสอบ</h2>
@@ -49,8 +62,7 @@
         ${tile(blank, 'ข้อที่ไม่ได้ตอบ', blank ? 'ข้อที่เว้นไว้นับเป็นผิด รอบหน้าลองเดาให้ครบ' : 'ตอบครบทุกข้อ')}
       </div>
       ${secs.length > 1 ? `<h3>คะแนนรายตอน</h3><div class="breakdown">${secs.map((s) => { const q = pct(s.ok, s.n); return `<div class="brow"><span>${esc(secName(s.k))}</span><div class="bar"><i class="${X.scoreClass(q)}" style="width:${Math.max(q, 3)}%"></i></div><b>${s.ok}/${s.n}</b></div>`; }).join('')}</div>` : ''}
-      ${weak.length ? `<h3>เรื่องที่ควรฝึกก่อน</h3><p class="chips xr-weak">${weak.map(([t, v]) => `<span>${esc(t)} ${v.ok}/${v.n}</span>`).join('')}</p>
-        <p class="small muted">กดปุ่มฝึกจุดอ่อนด้านบน ระบบจะรวมโจทย์เฉพาะเรื่องที่ยังพลาดให้ แล้วค่อยกลับมาสอบชุดนี้อีกครั้ง</p>` : '<p class="small muted xr-ok">ไม่มีหัวข้อไหนต่ำกว่า 80% ในการสอบครั้งนี้</p>'}
+      ${prio}
       <p class="small xr-more"><a href="#/exams">ดูข้อสอบจำลองทั้งหมด →</a>${PAGES.myplan ? ` · <a href="#/myplan/${a.courseId}">แผนเรียนของคอร์สนี้ →</a>` : ''}</p>
     </section>`;
   };

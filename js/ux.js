@@ -364,7 +364,8 @@
     const nexts = order.map((c) => courseNext(c, best, read));
     const nx = nexts.find((n) => n.kind !== 'done') || nexts[0] || null;
     const fresh = !list.length && !read.size;
-    const pickFirst = fresh && open.length > 1; // ยังไม่เคยเรียนและมีหลายคอร์ส: ให้เลือกเองว่าจะเริ่มคอร์สไหน
+    const hero = HOOKS.todayHero ? HOOKS.todayHero(rec, order) : ''; // การ์ด "แผนวันนี้" (js/today.js) ขึ้นแทนการ์ดทำต่อเมื่อมีแผนเรียน
+    const pickFirst = fresh && open.length > 1 && !hero; // ยังไม่เคยเรียนและมีหลายคอร์ส: ให้เลือกเองว่าจะเริ่มคอร์สไหน
     const soon = rec.expires && rec.expires <= S().addDays(7);
     const exp = rec.expires ? `รหัสใช้ได้ถึง ${X.fmtDate(rec.expires)}${soon ? (X.PAY() ? ` · <a href="#/buy/renew/${encodeURIComponent(rec.code)}">ต่ออายุอีก 30 วัน</a>` : ` · <a href="${X.LINE}" target="_blank" rel="noopener">ทัก LINE ครูดรีม</a>`) : ''}` : '';
     let stats = '';
@@ -381,8 +382,8 @@
     X.$app.innerHTML = `${X.studentNav(rec)}
       <main>
         <div class="ux-hello"><h1>สวัสดี ${esc(rec.name)}</h1>${exp ? `<p class="small muted">${exp}</p>` : ''}</div>
-        ${pickFirst ? '' : nx ? contHTML(nx, rec, { fresh }) : `<section class="card empty">รหัสนี้ยังไม่ได้เปิดคอร์สไหนเลย <a href="${X.LINE}" target="_blank" rel="noopener">ทัก LINE ครูเพื่อเปิดคอร์ส →</a></section>`}
-        ${fresh && nx && !pickFirst ? '<p class="small muted ux-first">ทำชุดแรกเสร็จเมื่อไร ระบบจะเริ่มนับวันฝึกต่อเนื่องและแต้มสะสมให้</p>' : ''}
+        ${hero ? hero : pickFirst ? '' : nx ? contHTML(nx, rec, { fresh }) : `<section class="card empty">รหัสนี้ยังไม่ได้เปิดคอร์สไหนเลย <a href="${X.LINE}" target="_blank" rel="noopener">ทัก LINE ครูเพื่อเปิดคอร์ส →</a></section>`}
+        ${fresh && nx && !pickFirst && !hero ? '<p class="small muted ux-first">ทำชุดแรกเสร็จเมื่อไร ระบบจะเริ่มนับวันฝึกต่อเนื่องและแต้มสะสมให้</p>' : ''}
         ${pickFirst ? `<div class="sec-h" style="margin-top:0"><h2>เริ่มจากคอร์สไหนดี</h2></div><p class="small muted" style="margin:-4px 0 12px">เลือก 1 คอร์ส แล้วระบบจะพาไปทีละขั้น เปลี่ยนคอร์สได้ทุกเมื่อ</p><div class="ux-courses">${open.map(courseRow).join('')}</div>` : ''}
         ${HOOKS.studentHome ? HOOKS.studentHome(rec) : ''}
         ${quick()}
