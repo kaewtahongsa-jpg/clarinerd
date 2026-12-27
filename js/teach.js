@@ -398,7 +398,7 @@
         <button class="tc-tool${T.notes ? ' on' : ''}" data-tc="notes">โน้ตครู</button>
         ${T.demo ? '' : '<button class="tc-tool" data-tc="print">พิมพ์</button>'}
         ${s ? '<button class="tc-tool" data-tc="end">จบคาบ</button>' : ''}
-        <button class="tc-tool tc-fullbtn" data-tc="full">เต็มจอ</button></header>
+        ${canFull() ? '<button class="tc-tool tc-fullbtn" data-tc="full">เต็มจอ</button>' : ''}</header>
       <div class="tc-wrap">
         <section class="tc-card tc-stage k-${p.s === -1 ? 'cover' : !s ? 'end' : fr.kind}">
           ${phs ? `<div class="tc-mode">${phs}</div>` : ''}
@@ -500,6 +500,17 @@
     try { Music.play(B.notes.map((x) => ({ notes: x.keys.map((k) => Music.midi(k)), dur: x.keys.length > 1 ? 1.3 : 0.7 }))); } catch (e) { /* ไม่มีเสียง */ }
   }
 
+  /* ---------- เต็มจอ (Safari รุ่นก่อน 16.4 ใช้ชื่อ webkit · iPhone ทำไม่ได้ จึงไม่แสดงปุ่ม) ---------- */
+  const fullEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+  const canFull = () => { const d = document.documentElement; return !!(d.requestFullscreen || d.webkitRequestFullscreen); };
+  function toggleFull() {
+    const m = document.querySelector('main.tc');
+    try {
+      if (fullEl()) { const r = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen && document.webkitExitFullscreen(); if (r && r.catch) r.catch(() => {}); }
+      else if (m) { const r = m.requestFullscreen ? m.requestFullscreen() : m.webkitRequestFullscreen && m.webkitRequestFullscreen(); if (r && r.catch) r.catch(() => {}); }
+    } catch (e) { /* เบราว์เซอร์ไม่ยอมให้เต็มจอ ใช้หน้าต่างปกติต่อได้ */ }
+  }
+
   /* ---------- พิมพ์ ---------- */
   function printAll() {
     if (!T || T.demo) return;
@@ -509,15 +520,15 @@
     box.innerHTML = `<div class="tc-ppage"><p class="tc-kicker">${esc(T.c.title)}</p><h1>${esc(T.u.title)}</h1>
         ${p ? `<p><b>เมื่อจบบทนี้ นักเรียนจะ</b></p><ol>${p.goals.map((g) => `<li>${esc(g)}</li>`).join('')}</ol><p><b>แผนของทั้งบท</b> ${p.t} นาที · <b>การบ้านที่แนะนำ</b> ${esc(p.hw)} · <b>เกณฑ์ผ่าน</b> ${esc(p.pass)}</p>` : ''}</div>`
       + T.steps.map((s, i) => `<div class="tc-ppage"><h2>${s.intro ? esc(s.title) : `ขั้นที่ ${stepNo(i)} ${esc(s.title)}`}<small>ราว ${s.mins} นาที</small></h2>
-          ${s.cards.map((cd) => `<div class="tc-pcard">${cd.head ? `<p class="tc-label">${esc(cd.head)}</p>` : ''}<div class="lesson-body">${cd.note && !/<table|<figure|<ul|<ol|class="callout/.test(cd.html) ? cd.note : cd.html + (cd.note ? `<div class="tc-pfull">${cd.note}</div>` : '')}</div></div>`).join('')}
+          ${s.cards.map((cd, k) => `<div class="tc-pcard">${cd.head && (k === 0 || s.cards[k - 1].head !== cd.head) ? `<p class="tc-label">${esc(cd.head)}</p>` : ''}<div class="lesson-body">${cd.full || cd.html}</div></div>`).join('')}
           ${s.asks.map((a) => `<div class="tc-pask"><p><b>ถามทั้งห้อง</b> ${a.q}</p><div class="tc-pans"><b>เฉลย</b> ${a.a}</div></div>`).join('')}
           ${s.note.ask.length || s.note.miss.length ? `<div class="tc-pnote"><b>โน้ตครู</b> ${s.note.miss.map(([a, b]) => `${missText(a)} ${esc(b)}`).concat(s.note.ask.map((t) => 'ถามต่อ: ' + esc(t))).join(' · ')}</div>` : ''}
           ${hasPool(s) ? `<p class="tc-ppool">โจทย์ของขั้นนี้: เปิดชุดสอนบนเว็บแล้วกด “อีกตัวอย่าง” หรือ “ให้ทุกคนตอบ” ได้ไม่จำกัด</p>` : ''}</div>`).join('')
       + `<p class="tc-pfoot">${esc(T.c.title)} · ${esc(T.u.title)} · ${CREDIT}</p>`;
-    document.body.appendChild(box);
-    box.querySelectorAll('.lesson-staff[data-n]').forEach((el) => { try { Music.renderStaff(el, JSON.parse(el.dataset.n)); } catch (e) { el.remove(); } });
+    document.body.appendChild(box); document.body.classList.add('tc-printing');
+    box.querySelectorAll('.lesson-staff[data-n]').forEach((el) => { try { Music.renderStaff(el, JSON.parse(el.dataset.n)); } catch (e) { (el.closest('figure') || el).remove(); } });
     box.querySelectorAll('.tp-listen, .tp-try, .play-row').forEach((x) => x.remove());
-    const done = () => { box.remove(); window.removeEventListener('afterprint', done); };
+    const done = () => { box.remove(); document.body.classList.remove('tc-printing'); window.removeEventListener('afterprint', done); };
     window.addEventListener('afterprint', done);
     window.print();
   }
@@ -560,7 +571,7 @@
     if (a === 'phase') return goStep(T.pos.s, t.dataset.ph);
     if (a === 'notes') { T.notes = !T.notes; put('cn_tc_notes', T.notes); return draw(); }
     if (a === 'board') { if (T.board) { T.boardKeep = T.board; T.board = null; } else T.board = T.boardKeep || newBoard(); return draw(); }
-    if (a === 'full') { const m = document.querySelector('main.tc'); if (document.fullscreenElement) document.exitFullscreen(); else if (m && m.requestFullscreen) m.requestFullscreen().catch(() => {}); return; }
+    if (a === 'full') return toggleFull();
     if (a === 'print') return printAll();
     if (a === 'end') { leaveFrame(fr); save(); T.pos = { s: T.steps.length, f: 0 }; return enter(); }
     if (a === 'back') return prev();

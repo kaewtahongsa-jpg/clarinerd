@@ -6,6 +6,7 @@
 main.tc { --tc-stage: #141413; --tc-card: #fbf7ee; --tc-ink: #1d1b16; --tc-muted: #6f6a5e; --tc-line: #e4dccb; --tc-green: #1f8a4c; --tc-greenbg: #e3f3e8; --tc-wine: #7b2d3b; --tc-amber: #b7791f; --tc-soft: #efe8d8;
   max-width: none; margin: 0; padding: 0; min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; background: var(--tc-stage); color: #f1ecdf; }
 main.tc:fullscreen { background: var(--tc-stage); overflow-y: auto; }
+main.tc:-webkit-full-screen { background: var(--tc-stage); overflow-y: auto; }
 .tc-loading { margin: 30vh auto 0; text-align: center; color: #a9a394; }
 
 /* ---------- แถบบน ---------- */
@@ -74,6 +75,7 @@ main.tc:fullscreen { background: var(--tc-stage); overflow-y: auto; }
 .tc-body .callout.big { background: var(--gold-soft); }
 .tc-body ul, .tc-body ol { margin: .2em 0; padding-left: 1.25em; }
 .tc-body li { margin: .25em 0; }
+.tc-body .tc-introlist { margin-top: .1em; } .tc-body .tc-introlist li { margin: .42em 0; }
 .tc-body .tp-piano { max-width: 460px !important; }
 .tc-body .chain span.on { color: #fff; }
 
@@ -238,19 +240,34 @@ main.tc:fullscreen { background: var(--tc-stage); overflow-y: auto; }
 }
 
 /* ---------- พิมพ์ ---------- */
+/* ตรวจผลพิมพ์จริงด้วย teach-checks/print-pdf-cdp.js (27 ธ.ค. 2569): ภาพโน้ตย่อลงจากขนาดบนจอ ภาพหลายบรรทัดวางซ้ายขวาเหมือนบนจอ
+   การ์ดแบ่งข้ามหน้าได้ (ไม่งั้นเกิดช่องว่างครึ่งหน้า) แต่ภาพ ตาราง กล่องข้อความ ไม่ถูกผ่ากลาง · บรรทัดเครดิตอยู่ท้ายทุกหน้าในเบราว์เซอร์ที่รองรับกล่องขอบหน้า และท้ายเอกสารเสมอ */
 .tc-print { position: absolute; left: -12000px; top: 0; width: 1000px; }
-@page tcp { size: A4 portrait; margin: 14mm 14mm 16mm; }
+@page tcp { size: A4 portrait; margin: 14mm 14mm 18mm;
+  @bottom-left { content: "Clarinerd · ครูดรีม · ใช้สอนนักเรียนของตัวเองได้ ห้ามเผยแพร่ซ้ำหรือขาย"; font-family: 'Anuphan', 'Sukhumvit Set', 'Helvetica Neue', Arial, sans-serif; font-size: 8pt; color: #555; }
+  @bottom-right { content: counter(page) " / " counter(pages); font-family: 'Anuphan', 'Sukhumvit Set', 'Helvetica Neue', Arial, sans-serif; font-size: 8pt; color: #555; } }
 @media print {
+  body.tc-printing > *:not(.tc-print) { display: none !important; }
   body:has(.tc-print) > *:not(.tc-print) { display: none !important; }
   .tc-print { position: static; width: auto; display: block; page: tcp; background: #fff; color: #111; font-size: 11.5pt; line-height: 1.55;
     --ink: #111; --ink-2: #222; --muted: #555; --paper-2: #f2f2f2; --card: #fff; --line: #ccc; --line-2: #aaa; --gold: #7b2d3b; --gold-soft: #f6e9ea; --good-bg: #eef7f0; --low-bg: #fbeeee; }
   .tc-print h1 { font-size: 20pt; margin: 0 0 6pt; color: #111; } .tc-print h2 { font-size: 14pt; margin: 14pt 0 6pt; padding-bottom: 3pt; border-bottom: 1.5pt solid #7b2d3b; color: #111; break-after: avoid; }
   .tc-print h2 small { float: right; font-size: 9pt; font-weight: 400; color: #555; margin-top: 4pt; }
-  .tc-print .tc-kicker, .tc-print .tc-label { color: #7b2d3b; font-size: 9pt; font-weight: 700; margin: 6pt 0 2pt; letter-spacing: 0; }
-  .tc-pcard { margin: 0 0 6pt; break-inside: avoid; } .tc-pcard .lesson-body { padding: 0; font-size: 11pt; color: #222; }
+  .tc-print .tc-kicker, .tc-print .tc-label { color: #7b2d3b; font-size: 9pt; font-weight: 700; margin: 6pt 0 2pt; letter-spacing: 0; break-after: avoid; }
+  .tc-pcard { margin: 0 0 6pt; } .tc-pcard .lesson-body { padding: 0; font-size: 11pt; color: #222; }
+  .tc-pcard p { orphans: 2; widows: 2; }
+  .tc-pcard figure, .tc-pcard table, .tc-pcard .callout, .tc-pcard .chain, .tc-pcard li, .tc-pcard details { break-inside: avoid; }
   .tc-pcard table { font-size: 9.5pt; border-collapse: collapse; } .tc-pcard th, .tc-pcard td { border: .6pt solid #bbb; padding: 2pt 5pt; }
-  .tc-print .staff { border: .6pt solid #ccc; background: #fff; max-width: 120mm; }
-  .tc-pfull { font-size: 9.5pt; color: #444; }
+  .tc-pcard ul, .tc-pcard ol { margin: 2pt 0 4pt; padding-left: 16pt; } .tc-pcard li { margin: 1pt 0; }
+  .tc-print figure.ex-fig { margin: 5pt 0 7pt; } .tc-print figure.ex-fig figcaption { font-size: 9pt; color: #444; text-align: left; margin-top: 2pt; }
+  .tc-print .staff { display: block; width: fit-content; max-width: 100%; margin: 3pt 0; padding: 3pt 5pt; min-height: 0; overflow: visible; border: .6pt solid #ccc; border-radius: 3pt; background: #fff; }
+  .tc-print .staff svg { display: block; zoom: .62; max-width: 100%; height: auto; }
+  .tc-print .staff.staff-multi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2pt 12pt; width: auto; align-items: start; }
+  .tc-print .staff-multi .sm-item { display: flex; align-items: center; gap: 5pt; min-width: 0; }
+  .tc-print .staff-multi .sm-item .staff { flex: 1; min-width: 0; margin: 0; padding: 0; border: 0; }
+  .tc-print .staff-multi .sm-label { font-size: 9pt; min-width: 1.6em; }
+  .tc-print .staff-hint { display: none; }
+  .tc-print button.gl { all: unset; }
   .tc-pask { margin: 6pt 0; padding: 5pt 8pt; border: .8pt solid #999; border-radius: 4pt; break-inside: avoid; } .tc-pask p { margin: 0 0 3pt; } .tc-pans { font-size: 10pt; color: #222; } .tc-pans p { display: inline; }
   .tc-pnote { margin: 6pt 0; font-size: 10pt; color: #333; } .tc-pnote b { color: #7b2d3b; }
   .tc-ppool { font-size: 9pt; color: #555; margin: 4pt 0 0; }

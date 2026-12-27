@@ -24,7 +24,7 @@ const Music = (() => {
   const midi = (s) => { const p = parse(s); return 12 * (p.oct + 1) + NAT[p.letter] + p.accVal; };
   const vexKey = (s) => { const p = parse(s); return p.letter.toLowerCase() + (p.acc === 'n' ? '' : p.acc) + '/' + p.oct; };
   const pc = (s) => { const p = parse(s); return p.letter + ACC_SYM[p.acc === 'n' ? '' : p.acc]; };
-  const pretty = (name) => name.replace(/#/g, '♯').replace(/(?<=[A-G])b/g, '♭');
+  const pretty = (name) => name.replace(/#/g, '♯').replace(/([A-G])b/g, '$1♭'); // ไม่ใช้ lookbehind: Safari ก่อน 16.4 อ่านไม่ได้และไฟล์นี้จะไม่ทำงานทั้งไฟล์
 
   /* ---------- ขั้นคู่ ---------- */
   const PERFECT = [1, 4, 5, 8];

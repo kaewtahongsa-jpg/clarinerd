@@ -42,10 +42,44 @@
   /* ---------- ตัดข้อความให้เหลือส่วนนำ โดยไม่ตัดกลางคำเชื่อมหรือกลางวงเล็บ ---------- */
   const BAD_END = /(?:^|[\s(“"'])(?:เช่น|คือ|และ|หรือ|แต่|ซึ่ง|ที่|ของ|โดย|เพราะ|จึง|ส่วน|ถ้า|เมื่อ|ว่า|กับ|ใน|เป็น|ให้|ได้แก่|แล้ว|ก็|จาก|ถึง|ด้วย|เพื่อ|ทั้ง|แม้|ยัง|จะ|ไม่|มี|อยู่|บน|ต่อ|เรียกว่า|เท่ากับ|หมายถึง|ได้|ต้อง|ควร|อย่าง|แบบ|ตาม|ระหว่าง|คู่|เสียง|ตัว|ข้อ|บท|ขั้น|ชุด|และ\/หรือ|a|an|the|of|and|or|to|in|is|as)$|[=→·:,;(\[“"'\/\-–+]$/i;
   const balanced = (s) => { const c = (re) => (s.match(re) || []).length; return c(/\(/g) === c(/\)/g) && c(/“/g) === c(/”/g) && c(/\[/g) === c(/\]/g) && c(/"/g) % 2 === 0; };
-  /** คืนตำแหน่งตัด (จำนวนตัวอักษรของข้อความล้วน) หรือ -1 เมื่อไม่ควรตัด */
+  /* ภาษาไทยเขียนติดกัน คำเชื่อมจึงมักติดกับคำหน้า ("จึงเป็น" "เกิดจาก") และช่องว่างรอบคำอังกฤษหรือตัวเลขไม่ใช่จุดจบประโยค
+     END_GLUED = ท้ายส่วนนำที่ยังค้าง · TAIL_OPEN = ส่วนที่เหลือขึ้นต้นด้วยคำที่ต้องเกาะกับข้างหน้า */
+  const END_GLUED = /(?:เช่น|คือ|และ|หรือ|เป็น|เรียกว่า|ได้แก่|หมายถึง|เท่ากับ|ตรงข้ามกับ|จาก|กับ|ของ|โดย|เพื่อ|ระหว่าง|ว่า|ให้|ด้วย|ซึ่ง|เพราะ|ถ้า|เมื่อ|แต่|ส่วน|ภายใน|ถึง|ตาม|แบบ|อย่าง|ทั้ง|แม้|ยัง|จะ|ต้อง|ควร|จึงมี|ก็มี|จะมี)$/;
+  const TAIL_OPEN = /^(?:คือ|เป็น|ไหน|ก็|จึง|ยัง|จะ|ที่|ของ|ได้|ไม่ได้|นั้น|นี้|เหล่านี้|ดังกล่าว|ด้วย|กัน|เท่านั้น|เช่นกัน|เสมอ|อีก|ขึ้น|ลง|ไป|มา|อยู่|ต่อ|เลย|มี|ทุก|ธรรมดา|เต็ม|แทบ|เท่า|กว่า|มาก|น้อย|ตัว|พ\.ศ\.|ค\.ศ\.|(?:และ|หรือ|กับ)\s?[A-Za-z0-9♯♭]|[ๆฯ=+×→·,:;)\]…\-–])/;
+  /* หลังคำอังกฤษ ชื่อโน้ต หรือเครื่องหมาย ♯ ♭ ภาษาไทยมักเป็นคำขยายของคำนั้น ("F ทุกตัว" "quaver ธรรมดา") ตัดได้เฉพาะเมื่อส่วนที่เหลือขึ้นต้นประโยคใหม่ชัด ๆ */
+  const NEW_CLAUSE = /^(?:และ|หรือ|แต่|ส่วน|ซึ่ง|เช่น|ถ้า|เมื่อ|แล้ว|เพราะ|โดย|ดังนั้น|ต่างจาก|ขณะที่|นอกจากนี้|ตัวอย่าง|ข้อสอบ|สำหรับ|ปัจจุบัน)/;
+  /* ก้อนสุดท้ายของส่วนนำ (หลังช่องว่างตัวสุดท้าย ไม่นับคำอังกฤษหรือตัวเลขท้ายสุด) ขึ้นต้นด้วยคำเปิดประโยครอง = ประโยคยังไม่จบ ("ถ้าไม่มีตัวกลาง" "ในเพลงสมัยนิยม") */
+  const OPENER = /^(?:ถ้า|เมื่อ|หาก|เวลา|คำว่า|แต่ถ้า|และถ้า|หรือถ้า|เช่นใน|เช่นถ้า)|^(?:แต่|และ|หรือ|ซึ่ง|ที่|ส่วน|เพราะ|โดย|จน|เพื่อ|ทั้ง|แม้|เช่น|คือ|ใน|บน|จาก|กับ|ของ)$/;
+  const LATIN = /[A-Za-z0-9]/;
+  /** ข้อความล้วนของ HTML แบบที่ cutHTML นับ: แท็กไม่นับและไม่กลายเป็นช่องว่าง เอนทิตีนับ 1 ตัว ช่องว่างซ้อนนับครั้งเดียว
+      (ห้ามใช้ strip หาตำแหน่งตัด เพราะ strip แทนแท็กด้วยช่องว่าง ตำแหน่งจะเลื่อนจนตัดกลางคำ) */
+  const ENT = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" };
+  function plain(html) {
+    const re = /(<[^>]+>)|(&[a-zA-Z#0-9]+;)|([^<&]+|&)/g; let m, out = '', lastSpace = true;
+    while ((m = re.exec(html))) {
+      if (m[1]) continue;
+      if (m[2]) { const isSp = m[2] === '&nbsp;'; if (isSp && lastSpace) continue; out += isSp ? ' ' : (ENT[m[2]] || '?'); lastSpace = isSp; continue; }
+      const t = m[3].replace(/\s+/g, ' ');
+      for (let i = 0; i < t.length; i++) { const sp = t[i] === ' '; if (sp && lastSpace) continue; out += t[i]; lastSpace = sp; }
+    }
+    return out;
+  }
+  /** คืนตำแหน่งตัด (จำนวนตัวอักษรของ plain(html)) หรือ -1 เมื่อไม่ควรตัด */
   function cutAt(text, max) {
     if (text.length <= max) return -1;
-    const ok = (i) => { const head = text.slice(0, i).trim(); return head.length >= 40 && balanced(head) && !BAD_END.test(head); };
+    const ok = (i) => {
+      const head = text.slice(0, i).trim(), tail = text.slice(i).trim();
+      if (head.length < 40 || tail.length < 30 || !balanced(head) || BAD_END.test(head) || END_GLUED.test(head)) return false; // ส่วนที่เหลือสั้นกว่า 30 ตัวอักษร ไม่คุ้มตัด
+      if (TAIL_OPEN.test(tail)) return false;
+      if (/[\dๆ]$/.test(head)) return false; // ตัวเลขมักตามด้วยลักษณนามหรือหน่วย ("7 เสียง" "1 ข้อ") · "ค่อย ๆ" ยังไม่จบ
+      if (/(?:^|[\s(])(?:[ก-ฮ]\.)+$/.test(head)) return false; // ตัวย่อ เช่น พ.ศ. ค.ศ.
+      const first = tail.replace(/^[“"'(\[]+/, '')[0] || '';
+      if (LATIN.test(first) && !/[.!?]$/.test(head)) return false; // ช่องว่างหน้าคำอังกฤษหรือตัวเลขอยู่กลางประโยค
+      if (/[A-Za-z♯♭♮#]$/.test(head) && !NEW_CLAUSE.test(tail)) return false;
+      const thai = head.replace(/(?:\s+[A-Za-z0-9♯♭♮#().,\/–\-“”"']+)+$/, ''), chunk = thai.slice(thai.lastIndexOf(' ') + 1);
+      if (OPENER.test(chunk)) return false;
+      return true;
+    };
     const spaces = []; for (let i = 0; i < text.length; i++) if (text[i] === ' ') spaces.push(i);
     const before = spaces.filter((i) => i <= max && i >= max * 0.45 && ok(i));
     if (before.length) return before[before.length - 1];
@@ -69,8 +103,8 @@
         if (n + 1 > pos) break; n += 1; lastSpace = isSp; out += m[2]; continue;
       }
       let buf = '';
-      for (const ch of plain) {
-        const sp = ch === ' ';
+      for (let i = 0; i < plain.length; i++) { // นับทีละหน่วย UTF-16 ให้ตรงกับ plain() และ cutAt
+        const ch = plain[i], sp = ch === ' ';
         if (sp && lastSpace) { buf += ch; continue; } // ช่องว่างซ้อนไม่นับ (ให้ตรงกับ strip)
         if (n >= pos) { out += buf; return close(out, open); }
         n++; lastSpace = sp; buf += ch;
@@ -82,10 +116,10 @@
   const close = (out, open) => out.replace(/\s+$/, '') + open.slice().reverse().map((t) => `</${t}>`).join('');
   /** ส่วนนำของย่อหน้า: { html, len, cut } */
   function lead(html, max) {
-    const body = inner(html), text = strip(body), at = cutAt(text, max || TEXT_MAX);
+    const body = inner(html), text = plain(body), at = cutAt(text, max || TEXT_MAX);
     if (at < 0) return { html: `<p>${body}</p>`, len: text.length, cut: false };
     const h = cutHTML(body, at);
-    return { html: `<p>${h}</p>`, len: strip(h).length, cut: true };
+    return { html: `<p>${h}…</p>`, len: plain(h).length, cut: true };
   }
 
   /* ---------- ก้อนที่เป็นภาพ ตาราง รายการ กล่องข้อความ ---------- */
@@ -114,12 +148,19 @@
   function figurePiece(n) {
     const cap = n.html.match(/<figcaption>([\s\S]*?)<\/figcaption>/);
     if (!cap) return { html: n.html, len: n.text.length };
-    const text = strip(cap[1]), at = cutAt(text, TEXT_MAX);
+    const text = plain(cap[1]), at = cutAt(text, TEXT_MAX);
     if (at < 0) return { html: n.html, len: text.length };
-    return { html: n.html.replace(cap[0], `<figcaption>${cutHTML(cap[1], at)}</figcaption>`), len: at, note: `<p>${cap[1]}</p>` };
+    return { html: n.html.replace(cap[0], `<figcaption>${cutHTML(cap[1], at)}…</figcaption>`), len: at, note: `<p>${cap[1]}</p>`, full: n.html };
   }
   const HEAD = (n) => (n.tag === 'h3' && !has(n, 'step-h')) || n.tag === 'h4' || n.tag === 'h5' || (n.tag === 'p' && has(n, 'chain-h'));
   const TEXT = (n) => (n.tag === 'p' && !has(n, 'play-row') && !has(n, 'small')) || (n.tag === 'div' && has(n, 'book-intro'));
+  /** กล่อง "ในบทนี้จะได้เรียน" ของบทเรียน (หัวข้อ + รายการสั้น ๆ ใน <span>) → หัวสไลด์กับรายการ ไม่ตัดข้อความ */
+  function introPiece(n) {
+    if (!(n.tag === 'div' && has(n, 'book-intro'))) return null;
+    const items = (n.html.match(/<span>[\s\S]*?<\/span>/g) || []).map((x) => inner(x).trim()).filter(Boolean);
+    if (items.length < 2) return null;
+    return { head: strip(items[0]), html: `<ul class="tc-introlist">${items.slice(1).map((t) => `<li>${t}</li>`).join('')}</ul>`, len: strip(items.slice(1).join(' ')).length };
+  }
   const NOTE = (n) => n.tag === 'p' && has(n, 'small');
   const SMALL = (n) => n.tag === 'p' && has(n, 'play-row');
   function pieces(n) {
@@ -137,23 +178,25 @@
     return pc.len > 200;
   }
 
-  /** nodes ของขั้นหนึ่ง → cards */
+  /** nodes ของขั้นหนึ่ง → cards · html = ที่ขึ้นจอ (ข้อความยาวถูกตัดเหลือส่วนนำ) · full = เนื้อหาเดียวกันฉบับไม่ตัด ใช้ตอนพิมพ์ */
   function cardsOf(nodes) {
     const cards = []; let cur = null, head = '';
     const push = () => { if (cur) { cur.figs = figsOf(cur.html); cur.dense = cur.len > DENSE_AT; cards.push(cur); } cur = null; };
     nodes.forEach((n) => {
       if (HEAD(n)) { push(); head = n.text; return; }
-      if (NOTE(n)) { if (cur) cur.note += n.html; else if (cards.length) cards[cards.length - 1].note += n.html; return; }
-      if (SMALL(n)) { if (cur) cur.html += n.html; else { cur = { head, html: n.html, len: n.text.length, text: 0, vis: 1, note: '' }; } return; }
+      if (NOTE(n)) { const to = cur || cards[cards.length - 1]; if (to) { to.note += n.html; to.full += n.html; } return; }
+      if (SMALL(n)) { if (cur) { cur.html += n.html; cur.full += n.html; } else { cur = { head, html: n.html, full: n.html, len: n.text.length, text: 0, vis: 1, note: '' }; } return; }
+      const intro = introPiece(n);
+      if (intro) { push(); cur = { head: intro.head, html: intro.html, full: intro.html, len: intro.len, text: 0, vis: 1, note: '' }; push(); return; }
       if (TEXT(n)) {
-        const L = lead(n.html);
-        if (cur && !cur.vis && cur.text + L.len <= TEXT_MAX) { cur.html += L.html; cur.text += L.len; cur.len += L.len; if (L.cut) cur.note += `<p>${inner(n.html)}</p>`; return; }
-        push(); cur = { head, html: L.html, len: L.len, text: L.len, vis: 0, note: L.cut ? `<p>${inner(n.html)}</p>` : '' };
+        const L = lead(n.html), whole = `<p>${inner(n.html)}</p>`;
+        if (cur && !cur.vis && cur.text + L.len <= TEXT_MAX) { cur.html += L.html; cur.full += whole; cur.text += L.len; cur.len += L.len; if (L.cut) cur.note += whole; return; }
+        push(); cur = { head, html: L.html, full: whole, len: L.len, text: L.len, vis: 0, note: L.cut ? whole : '' };
         return;
       }
       pieces(n).forEach((pc, j) => {
-        if (j === 0 && cur && !cur.vis && cur.text <= TEXT_MAX && !heavy(n, pc) && cur.text + pc.len <= 330) { cur.html += pc.html; cur.len += pc.len; cur.vis = 1; if (pc.note) cur.note += pc.note; return; }
-        push(); cur = { head, html: pc.html, len: pc.len, text: 0, vis: 1, note: pc.note || '', part: pc.part || '' };
+        if (j === 0 && cur && !cur.vis && cur.text <= TEXT_MAX && !heavy(n, pc) && cur.text + pc.len <= 330) { cur.html += pc.html; cur.full += pc.full || pc.html; cur.len += pc.len; cur.vis = 1; if (pc.note) cur.note += pc.note; return; }
+        push(); cur = { head, html: pc.html, full: pc.full || pc.html, len: pc.len, text: 0, vis: 1, note: pc.note || '', part: pc.part || '' };
       });
     });
     push();
@@ -161,7 +204,7 @@
   }
 
   /* ---------- คำถาม "ลองคิด" และภาพโน้ตที่ต้องอยู่บนจอ ---------- */
-  const NOTE_WORDS = /โน้ต|ขั้นคู่|คู่\s?\d|(?<!ซิ)คอร์ด|ทรัยแอด|บันไดเสียง|กุญแจ|ห้องเพลง|ในห้อง|ห้องที่|เส้นกั้นห้อง|บรรทัด|ครึ่งเสียง|เต็มเสียง|ชาร์ป|แฟลต|เนเชอรัล|ตัวหยุด|ตัวดำ|ตัวขาว|ตัวกลม|เขบ็ต|อัตราจังหวะ|ช่วงทบ|ออกเทฟ|[A-G][♯♭#b]?\s?(?:major|minor|เมเจอร์|ไมเนอร์)|\b[A-G][♯♭]|interval|chord|triad|scale|clef|key signature|time signature|semitone|\b[2-9]\/[2-9]\b|\b12\/8\b|\b6\/8\b|\b9\/8\b/i;
+  const NOTE_WORDS = /โน้ต|ขั้นคู่|คู่\s?\d|(?:^|[^ิ])คอร์ด|ทรัยแอด|บันไดเสียง|กุญแจ|ห้องเพลง|ในห้อง|ห้องที่|เส้นกั้นห้อง|บรรทัด|ครึ่งเสียง|เต็มเสียง|ชาร์ป|แฟลต|เนเชอรัล|ตัวหยุด|ตัวดำ|ตัวขาว|ตัวกลม|เขบ็ต|อัตราจังหวะ|ช่วงทบ|ออกเทฟ|[A-G][♯♭#b]?\s?(?:major|minor|เมเจอร์|ไมเนอร์)|\b[A-G][♯♭]|interval|chord|triad|scale|clef|key signature|time signature|semitone|\b[2-9]\/[2-9]\b|\b12\/8\b|\b6\/8\b|\b9\/8\b/i;
   const REFERS = /ภาพข้างบน|ภาพด้านบน|ตัวอย่างข้างบน|ตัวอย่างด้านบน|ตัวอย่างนี้|ตัวอย่างข้างต้น|ในภาพ|จากภาพ|ดูภาพ|รูปข้างบน|โน้ตข้างบน|ข้างบนนี้/;
   const LET = 'CDEFGAB', ACC = { '♯': '#', '#': '#', '♭': 'b', b: 'b' };
   /** คำถามแบบ "C ขึ้นไป A" → ภาพโน้ตสองตัว (ตัวหลังอยู่เหนือตัวแรก) */
@@ -404,7 +447,7 @@
     return { steps, total: T, review, wrap, stopAt, looseAsk, looseMiss, sets: all, reviewSets: all.filter(isReview), trace };
   }
 
-  const api = { build, splitTop, cardsOf, lead, cutAt, cutHTML, tokens, strip, figsOf, pairFig, autoFig, isReview, TEXT_MAX, NOTE_WORDS };
+  const api = { build, splitTop, cardsOf, lead, cutAt, cutHTML, plain, tokens, strip, figsOf, pairFig, autoFig, isReview, TEXT_MAX, NOTE_WORDS };
   if (typeof window !== 'undefined') window.CN_TEACH_MODEL = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();
