@@ -304,8 +304,12 @@
 
   /* ---------- ความใกล้กันของข้อความ (ใช้จับโจทย์กับขั้น และโน้ตครูกับขั้น) ---------- */
   const STOP = new Set(['the', 'of', 'and', 'or', 'to', 'in', 'is', 'as', 'a', 'an', 'for', 'on', 'with', 'this', 'that', 'what', 'which', 'are', 'be', 'it', 'by', 'at', 'from']);
+  /** ชุดชื่อโน้ตที่เขียนเรียงกัน ("E G B D F" "F A C E") นับเป็นคำเดียว ไม่งั้นตัวอักษรเดี่ยวถูกทิ้งและโจทย์เรื่องเส้นกับช่องแยกจากกันไม่ได้ */
+  const seqs = (text) => (String(text || '').match(/(?:^|[^A-Za-z])((?:[A-G][♯♭#b]?[ \-–·]){2,}[A-G][♯♭#b]?)(?![A-Za-z])/g) || []).map((m) => 'seq:' + m.replace(/[^A-Gb♯♭#]/g, '').toLowerCase());
   function tokens(text) {
     const out = new Set(), s = String(text || '').toLowerCase();
+    seqs(text).forEach((w) => out.add(w));
+    (s.match(/\d+(?:st|nd|rd|th|ve)(?![a-z])/g) || []).forEach((w) => out.add(w));
     (s.match(/[a-z][a-z0-9♯♭#]+/g) || []).forEach((w) => { if (!STOP.has(w) && w.length > 1) out.add(w); });
     (s.match(/[฀-๿]+/g) || []).forEach((run) => { for (let i = 0; i + 3 <= run.length; i++) out.add(run.slice(i, i + 3)); });
     (s.match(/\d+\/\d+/g) || []).forEach((w) => out.add(w));
@@ -313,6 +317,8 @@
   }
   function counts(text) {
     const out = new Map(), s = String(text || '').toLowerCase(), add = (t) => out.set(t, (out.get(t) || 0) + 1);
+    seqs(text).forEach(add);
+    (s.match(/\d+(?:st|nd|rd|th|ve)(?![a-z])/g) || []).forEach(add);
     (s.match(/[a-z][a-z0-9♯♭#]+/g) || []).forEach((w) => { if (!STOP.has(w) && w.length > 1) add(w); });
     (s.match(/[\u0E00-\u0E7F]+/g) || []).forEach((run) => { for (let i = 0; i + 3 <= run.length; i++) add(run.slice(i, i + 3)); });
     (s.match(/\d+\/\d+/g) || []).forEach(add);
@@ -323,16 +329,126 @@
     const docs = texts.map(counts), N = docs.length, df = new Map();
     docs.forEach((d) => d.forEach((_, t) => df.set(t, (df.get(t) || 0) + 1)));
     const len = docs.map((d) => { let n = 0; d.forEach((v) => { n += v; }); return n; }), avg = len.reduce((a, b) => a + b, 0) / (N || 1) || 1;
-    const idf = (t) => Math.max(0.05, Math.log((N + 1) / ((df.get(t) || 0) + 0.5)));
+    const idf = (t) => Math.max(0.05, Math.log((N + 1) / ((df.get(t) || 0) + 0.5))) * (t.charCodeAt(3) === 58 && t.indexOf('seq:') === 0 ? 5 : 1); // ชุดชื่อโน้ตที่ตรงกันทั้งชุดเป็นหลักฐานที่หนักกว่าคำทั่วไป
     return (text, i) => { const atom = counts(text); let hit = 0, all = 0; atom.forEach((_, t) => { const w = idf(t), tf = docs[i].get(t) || 0; all += w; if (tf) hit += (w * tf * 2.2) / (tf + 1.2 * (0.25 + 0.75 * (len[i] / avg))); }); return all ? Math.min(1, hit / all) : 0; };
   }
   const MIN_FIT = 0.16, MIN_NOTE = 0.1;
 
   /* ---------- โครงของบท ---------- */
   const isReview = (st) => !!st.exam || /^ทบทวนรวม|ข้อสอบเสมือน|ข้อสอบย่อย|ข้อสอบเต็ม|Mock|แบบข้อสอบจริง\)?$/.test(st.title || '');
+  /* ---------- ชุดฝึกของบท → ขั้นที่สอนเรื่องนั้น (ไล่ตรวจด้วยมือทั้ง 102 บท 27 ธ.ค. 2569) ----------
+     เลข = ขั้นที่ (นับเฉพาะขั้นสอน ขั้นแรก = 1) · หลายขั้น = โจทย์จากคลังแต่ละข้อไปอยู่ขั้นที่เนื้อหาตรงที่สุดในรายการนั้น ส่วนตัวสร้างโจทย์อยู่ทุกขั้นในรายการ
+     { ขั้น: 'กุญแจ โน้ต โน้ต …' } = ตัวสร้างโจทย์อยู่ขั้นนั้นโดยสุ่มเฉพาะโน้ตที่สอนไปแล้ว ('' = ไม่จำกัด) ใช้กับบทที่สอนอ่านโน้ตทีละส่วน (เส้นก่อน แล้วช่อง)
+     '>': [['รูปแบบ', ขั้น], …] = ข้อจากคลังที่โจทย์หรือคำตอบเข้ารูปแบบนี้ไปขั้นนั้นเลย (ใช้กับชุดที่ตารางให้หลายขั้น เมื่อการเทียบข้อความแยกไม่ออก)
+     '!': ['คำ', …] = ข้อจากคลังที่มีคำนี้ในโจทย์เกินเนื้อหาที่บทสอน ไม่ใช้ในขั้นสอน (ยังอยู่ในชุดฝึกของนักเรียนและชุดทบทวนรวม)
+     0 = ไม่อยู่ในขั้นไหน ใช้ตอน "ฝึกรวมท้ายบท" เท่านั้น · คีย์ "ชุด" ใช้กับทุกอย่างในชุด · "ชุด:ชื่อตัวสร้างโจทย์" หรือ "ชุด:หัวข้อย่อยในคลัง" ใช้เฉพาะชิ้นนั้น
+     หลักที่ใช้วาง: โจทย์อยู่ในขั้นได้ก็ต่อเมื่อสอนครบทุกอย่างที่โจทย์นั้นใช้แล้ว ตัวสร้างโจทย์ที่สุ่มทั้งเรื่องของบทจึงอยู่ขั้นสุดท้ายของเรื่องนั้น
+     ดูโครงของทุกบทได้จาก teach-checks/curate-outline.js · ชุดที่ไม่มีในตารางนี้ (ชุดที่เพิ่มทีหลัง) ระบบจะเทียบข้อความเอง */
+  const PLACE = {
+    'kids/k-1': { 'k1-highlow': 1, 'k1-updown': 2 },
+    'kids/k-2': { 'k2-loudsoft': 1, 'k2-fastslow': 2 },
+    'kids/k-3': { 'k3-longshort': 1, 'k3-count': 2, 'k3-same': 3, 'k3-mix': 0 },
+    'kids/k-4': { 'k4-do': 1, 'k4-linespace': 1, 'k4-updown': 1 },
+    'kids/k-5': { 'k5-do': 1, 'k5-solfege': 1 },
+    'kids/k-6': { 'k6-value': 1, 'k6-clap': 2 },
+    'basics/b-staff': { 'b-staff-set': [1, 2, 3, 4, 5] },
+    'basics/b-treble': { '!': ['โน้ตสองตัวนี้'], 'b-treble-do': 4, 'b-treble-read': { 2: 'treble E4 G4 B4 D5 F5', 3: 'treble E4 F4 G4 A4 B4 C5 D5 E5 F5', 4: '' }, 'b-treble-set': [1, 2, 3, 4] },
+    'basics/b-bass': { 'b-bass-do': 4, 'b-bass-read': { 2: 'bass G2 B2 D3 F3 A3', 3: 'bass G2 A2 B2 C3 D3 E3 F3 G3 A3', 4: '' }, 'b-bass-set': [1, 2, 3, 4], 'b-both-read': 4 },
+    'basics/b-values': { 'b-values-gen:bNoteValue': 1, 'b-values-gen:bRestValue': 2, 'b-values-set': [1, 2] },
+    'basics/b-time': { 'b-time-gen': 3, 'b-time-set': [1, 2, 3], 'b-time-ear': 3 },
+    'basics/b-acc': { 'b-acc-do': 1, 'b-acc-gen': 1, 'b-acc-set': [1, 2, 3] },
+    'basics/b-scale': { 'b-interval-gen': 2, 'b-scale-set': [1, 2, 3] },
+    'basics/b-terms': { 'b-terms-set': [1, 2, 3, 4] },
+    'tpat22/tp-sound': { 'tp-s-props': [2, 3, 4, 5], 'tp-s-props:tpFreq': 4, 'tp-s-dyn': [5, 6], 'tp-s-dyn:tpDynOrder': 5 },
+    'tpat22/tp-rhythm': { 'tp-r-meter': 4, 'tp-r-meter:tpNoteSum': 2, 'tp-r-meter:value': [1, 2], 'tp-r-meter:meter': [3, 4], 'tp-r-tempo': 5, 'tp-r-thai': [6, 7] },
+    'tpat22/tp-melody': { '!': ['เนเชอรัล', 'ดับเบิลชาร์ป', 'Accidental', 'อัลโต'], read: 2, 'tp-m-pitch': [1, 2], 'tp-m-pitch:tpPitchHigh': 1, 'tp-m-scale': 3, 'tp-m-interval': 4, 'tp-m-thai:shape': 5, 'tp-m-thai:thai': 6 },
+    'tpat22/tp-harmony': { 'tp-h-chord': [2, 3], 'tp-h-chord:chordVisual': 2, 'tp-h-chord:tpKeyChord': 3, 'tp-h-cadence': [1, 4], 'tp-h-cadence:tpCadence': 4, 'tp-h-thai': 5 },
+    'tpat22/tp-texture': { 'tp-t-types': [2, 3, 4], 'tp-t-thai': [4, 5] },
+    'tpat22/tp-form': { 'tp-f-west:west': [1, 2, 3], 'tp-f-west:genre': [3, 4], 'tp-f-thai': [5, 6] },
+    'tpat22/tp-timbre': { 'tp-c-west': [1, 2, 3, 4], 'tp-c-thai': 5 },
+    'tpat22/tp-instruments': { 'tp-i-source': [1, 2, 3, 4], 'tp-i-west': 5, 'tp-i-thai': 6 },
+    'tpat22/tp-ensembles': { 'tp-e-thai': [1, 2, 3, 4], 'tp-e-west': 5 },
+    'tpat22/tp-hist-west': { 'tp-hw-era:era': [1, 2, 3, 4, 5, 6], 'tp-hw-era:genre': [3, 4, 5], 'tp-hw-composer:modern': 6, 'tp-hw-composer:composer': [3, 4, 5, 6] },
+    'tpat22/tp-hist-thai': { 'tp-ht-thai': [1, 2, 3, 4, 5, 6] },
+    'tpat22/tp-society': { 'tp-so-ceremony': [1, 2, 3], 'tp-so-life:apply': 5, 'tp-so-life:folk': 4 },
+    'tpat22/tp-listening': { 'tp-l-levels': [1, 2], 'tp-l-apply': [3, 4, 5] },
+    'tpat22/tp-practice': { 'tp-p-skills:score': 3, 'tp-p-skills:practice': [1, 2], 'tp-p-ensemble:thai': 5, 'tp-p-ensemble:ensemble': 4 },
+    'tpat22/ear': { 'ear-interval': 1, 'ear-chord': 2, 'ear-scale': 3, 'ear-meter': 4, 'ear-cadence': 3 },
+    'abrsm14/g1-rhythm1': { 'a1-rhythm': [1, 2], 'a1-timesig': [4, 5], 'a1-timesig:a1TimeSigA': 5, 'a1-barline': 6 },
+    'abrsm14/g1-pitch1': { 'a1-notes-do': 4, 'a1-notes': { 2: 'treble E4 F4 G4 A4 B4 C5 D5 E5 F5', 3: 'bass G2 A2 B2 C3 D3 E3 F3 G3 A3', 4: '' }, 'a1-clef': [1, 2, 3, 4, 5], 'a1-clef:a1ClefForNat': 6 },
+    'abrsm14/g1-rhythm2': { 'a1-values2:a1HowManyB': 1, 'a1-values2:a1RestValue': 3, 'a1-grouping': 2, 'a1-rests': [3, 4, 5] },
+    'abrsm14/g1-pitch2': { 'a1-acc-do': 3, 'a1-notes2': 6, 'a1-lower:a1Lower': 5, 'a1-lower:acc': [3, 4], 'a1-tone': [1, 2], 'a1-tone:a1ToneSemi': 2 },
+    'abrsm14/g1-rhythm3': { 'a1-dots:a1HowMany': [2, 5], 'a1-dots:ties': [1, 2], 'a1-order': 4, 'a1-rhythm-mix': 6 },
+    'abrsm14/g1-scales': { 'a1-degree': 5, 'a1-semis:a1ScaleSemi': 5, 'a1-semis:scale': [1, 2, 3], 'a1-scalecheck': 7 },
+    'abrsm14/g1-keys': { 'a1-keys:a1KeySigPic': 3, 'a1-keys:keysig': [2, 4], 'a1-needacc': 6, 'a1-keys-tf': 4 },
+    'abrsm14/g1-intervals': { 'a1-ivl': { 2: { clef: 'treble', q: 'C major' }, 3: { clef: 'treble', q: '[GDF] major' }, 4: { clef: 'bass' }, 6: '' }, 'a1-ivlbuild': 5 },
+    'abrsm14/g1-triads': { 'a1-triadkey:a1TriadKey': 4, 'a1-triadkey:triad': [1, 2], 'a1-triadtf': 5 },
+    'abrsm14/g1-terms': { 'a1-terms:a1TermSpeed': 2, 'a1-terms:a1TermDyn': 3, 'a1-terms:term': [1, 2, 3, 4], 'a1-signs:a1TermStyle': 4, 'a1-signs:a1Sign': 5, 'a1-signs:sign': 5 },
+    'abrsm14/g1-context': { 'a1-context': 3 },
+    'abrsm14/g2-pitch': { 'a2-notes': 2, 'a2-clef:a2ClefFor': 3, 'a2-clef:a2SamePitch': 4, 'a2-clef:stave': [1, 2, 3], 'a2-compare': 5 },
+    'abrsm14/g2-rhythm1': { 'a2-rhythm:a2TimeSig': 4, 'a2-rhythm:timesig': [1, 2], 'a2-rewrite': 5, 'a2-barline': 6 },
+    'abrsm14/g2-rhythm2': { 'a2-triplets:triplet': [1, 2, 3], 'a2-triplets:values': 4, 'a2-triplets:a2HowMany': 4, 'a2-dotrests': 5 },
+    'abrsm14/g2-rhythm3': { 'a2-grouping': [1, 2, 3], 'a2-rests': 4, 'a2-rhythm-mix': 5 },
+    'abrsm14/g2-keys1': { 'a2-keys:a2KeySigPic': 4, 'a2-keys:keysig': 5, 'a2-scales': 3, 'a2-degree': 6 },
+    'abrsm14/g2-keys2': { 'a2-minor': [1, 2, 3], 'a2-melodykey': 4, 'a2-complete': 5 },
+    'abrsm14/g2-intervals': { 'a2-ivl': 2, 'a2-ivlbuild': 3 },
+    'abrsm14/g2-triads': { 'a2-triadkey': 3, 'a2-triadtf': 4 },
+    'abrsm14/g2-terms': { 'a2-terms:a2TermNew': 4, 'a2-terms:term': [1, 2, 3, 4], 'a2-signs': 5 },
+    'abrsm14/g2-context': { 'a2-context': 3 },
+    'abrsm14/g3-rhythm1': { 'a3-rhythm': [1, 2], 'a3-simple:a3DescribeS': 3, 'a3-simple:upbeat': 4, 'a3-barline-s': 4, 'a3-rewrite': 5 },
+    'abrsm14/g3-rhythm2': { 'a3-compound': 3, 'a3-describe': [1, 2], 'a3-describe:a3Describe': 2, 'a3-barline': 4, 'a3-grouping:grouping': 4, 'a3-grouping:rests': 5, 'a3-rhythm-mix': 0 },
+    'abrsm14/g3-pitch': { 'a3-notes': [1, 2], 'a3-notes:a3NoteName': 2, 'a3-clef:a3ClefFor': 3, 'a3-clef:a3Compare': 4, 'a3-octave': 5 },
+    'abrsm14/g3-keys1': { 'a3-keys': 3, 'a3-scales': 4, 'a3-degree': 5 },
+    'abrsm14/g3-keys2': { 'a3-minor': [2, 3], 'a3-minor:a3ScaleMinor': 3, 'a3-melodykey': 5, 'a3-complete:a3ScaleComplete': 4, 'a3-complete:a3NeedAcc': 5 },
+    'abrsm14/g3-intervals': { 'a3-ivl': [2, 3, 4], 'a3-ivl:a3IvlType': 4, 'a3-ivlbuild': 5 },
+    'abrsm14/g3-triads': { 'a3-triadkey:a3TriadKey': 3, 'a3-triadkey:triad': [1, 2], 'a3-triadtf': 4 },
+    'abrsm14/g3-terms': { 'a3-terms': [1, 2, 3], 'a3-terms:a3TermNew': 3, 'a3-signs': 4 },
+    'abrsm14/g3-context': { 'a3-context': 3 },
+    'abrsm14/g4-rhythm1': { 'a4-rhythm:a4Sentence': 3, 'a4-rhythm:duplet': 3, 'a4-rhythm:values': [1, 2], 'a4-convert': 4 },
+    'abrsm14/g4-rhythm2': { 'a4-timesig': 2, 'a4-describe': 1, 'a4-grouping:grouping': 3, 'a4-grouping:rests': 4, 'a4-rhythm-mix': 0 },
+    'abrsm14/g4-pitch': { 'a4-notes:a4NoteName': 2, 'a4-notes:alto': 1, 'a4-clefs': 4, 'a4-enh': 3 },
+    'abrsm14/g4-keys1': { 'a4-keys': 4, 'a4-tech:a4TechName': 3, 'a4-tech:tech': 1, 'a4-scales': 3 },
+    'abrsm14/g4-keys2': { 'a4-minor': 1, 'a4-complete:a4ScaleComplete': 2, 'a4-complete:a4ScaleFacts': 3, 'a4-chrom': 4 },
+    'abrsm14/g4-intervals': { 'a4-ivl': [2, 3], 'a4-ivlbuild': 4 },
+    'abrsm14/g4-chords': { 'a4-triads': [1, 2], 'a4-chords': 3 },
+    'abrsm14/g4-instruments': { 'a4-instr': [1, 2, 3, 4], 'a4-instr:a4Instrument': 2 },
+    'abrsm14/g4-terms': { 'a4-terms': [2, 3], 'a4-terms:a4TermNew': 3, 'a4-orn:a4Ornament': 1, 'a4-orn:a4Similar': 4, 'a4-orn:orn': 1, 'a4-review': 4 },
+    'abrsm14/g4-context': { 'a4-context': 2 },
+    'abrsm/g5-rhythm': { 'g5-timesig': 6, 'g5-grouping:grouping': 3, 'g5-grouping:rests': 7, 'g5-rewrite:rewrite': 1, 'g5-rewrite:tuplet': 5, 'g5-rhythm-set:general': [1, 2, 3, 5, 7], 'g5-rhythm-set:count': [1, 2] },
+    'abrsm/g5-pitch': { 'g5-clefs:g5NoteClefs': 2, 'g5-clefs:tenor': 1, 'g5-octave': 4, 'g5-pitch-set:g5Enharmonic': 0, 'g5-pitch-set:general': [1, 2, 3] },
+    'abrsm/g5-transp': { 'g5-keytrans': 2, 'g5-transcheck': 5, 'g5-transpose': [1, 5] },
+    'abrsm/g5-keys': { 'g5-keysig:g5KeySig': 2, 'g5-keysig:keysigpic': 1, 'g5-melodykey:melodykey': 6, 'g5-melodykey:complete': 3, 'g5-clefscale:g5ClefForScale': 7, 'g5-clefscale:chromatic': 5, 'g5-degree': 4, 'g5-keys-set': [1, 2, 3, 4, 5] },
+    'abrsm/g5-ivl': { '>': [['compound|octave and|\\b(9|1[0-5])th', 4], ['key signature', 2]], 'g5-intervals': 4, 'g5-ivltype': [1, 3], 'g5-ivlbuild': 5, 'g5-ivl-set': [1, 2, 3, 4] },
+    'abrsm/g5-chords': { 'g5-chordname': 4, 'g5-cadname': 2, 'g5-cadchords': 3, 'g5-chords-set:general': [1, 2, 3, 4], 'g5-chords-set:cadence': 2 },
+    'abrsm/g5-instr': { 'g5-instrtf': 6, 'g5-instr-set:general': [1, 2, 3, 4, 5, 6], 'g5-instr-set:new': [2, 3, 4, 5] },
+    'abrsm/g5-terms': { 'g5-ornaments': 1, 'g5-terms-set': [2, 3, 4] },
+    'abrsm/g5-context': { 'g5-context-set': 6 },
+    'ear/e-1': { 'e1-highlow': 1, 'e1-count': 2, 'e1-contour': 3, 'e1-majmin': 4, 'e1-meter': 5 },
+    'ear/e-2': { 'e2-int-basic': 1, 'e2-int-all': 2, 'e2-chord': 3, 'e2-scale': 4, 'e2-cadence': 5 },
+    'ear/e-3': { 'e3-int-desc': 1, 'e3-seventh': 2, 'e3-modes': 3, 'e3-melody': 4, 'e3-rhythm': 5, 'e3-prog': 6 },
+    'band/m-theory': { 'm-th-read': 1, 'm-th-read:bAccidental': 5, 'm-th-rhythm': 2, 'm-th-rhythm:อัตราจังหวะและห้องเพลง': [2, 3], 'm-th-rhythm:bBarMissing': 3, 'm-th-rhythm:bTimeSig': 3,
+      'm-th-rhythm2:value': [2, 4], 'm-th-rhythm2:meter': [3, 4], 'm-th-rhythm2:tempo': 4, 'm-th-rhythm2:thai': 0, 'm-th-interval': 6, 'm-th-interval:chordVisual': 7,
+      'm-th-melody': 0, 'm-th-melody:interval': 6, 'm-th-melody:chord': 7, 'm-th-melody:cadence': 7, 'm-th-melody:pitch': [1, 5] },
+    'band/m-scale': { 'm-sc-sig': 4, 'm-sc-7': 4, 'm-sc-deg': 3, 'm-sc-key': 4 },
+    'band/m-sight': { 'm-sr-time': 3, 'm-sr-value': 3, 'm-sr-terms': 5 },
+    'band/m-ear': { 'm-ear-1': 1, 'm-ear-2': 2, 'm-ear-3': 3, 'm-ear-4': 4 },
+    'band/m-inst': { 'm-in-1': 0, 'm-in-1:west': [1, 2, 3], 'm-in-1:source': 1, 'm-in-2': [4, 5], 'm-in-2:cTranspose': 5, 'm-in-2:cKeyTranspose': 5 },
+    'uni/u-theory': { 'u-review': 0, 'u-seventh:uSeventh': 1, 'u-seventh:uFiguredV7': 2, 'u-seventh:คอร์ดและการดำเนินคอร์ด': [1, 2, 3, 4, 5, 6], 'u-chromatic': [3, 4, 5, 6],
+      'u-voice:การประสานเสียง 4 แนว': [7, 8], 'u-voice:โน้ตนอกคอร์ด': 9, 'u-modulation': 10, 'u-modes': 11, 'u-form:สังคีตลักษณ์และการวิเคราะห์': 12, 'u-form:การอ่านสกอร์และทรานสโพส': 13 },
+    'uni/u-ear': { 'u-ear-melody': 2, 'u-ear-rhythm': 3, 'u-ear-prog': 4, 'u-ear-chords': 5, 'u-ear-intervals': 6, 'u-ear-modes': 6 },
+    'uni/u-history': { 'u-hist-early:ยุคกลางและเรอเนซองส์': 2, 'u-hist-early:บาโรก': 3, 'u-hist-classical:คลาสสิก': 4, 'u-hist-classical:โรแมนติก': 5, 'u-hist-modern': 6, 'u-hist-instr': 7 },
+    'clarinet/c-parts': { 'c-parts-set': [1, 2, 3, 4, 5, 6, 7] },
+    'clarinet/c-reed': { 'c-reed-set': [1, 2, 3, 4, 5, 6, 7] },
+    'clarinet/c-range': { 'c-range-gen:cRegister': 2, 'c-range-gen:cTwelfth': 4, 'c-range-set': [1, 2, 3, 4, 5, 6, 7] },
+    'clarinet/c-transpose': { 'c-tr-gen:cTranspose': 5, 'c-tr-gen:cKeyTranspose': 3, 'c-tr-set': [1, 2, 3, 4, 5, 6, 7] },
+    'clarinet/c-family': { 'c-family-set': [1, 2, 3, 4, 5] },
+    'clarinet/c-history': { 'c-history-set': [1, 2, 3, 4, 5, 6] },
+  };
+
   function build(c, u, plan, opt) {
     opt = opt || {};
-    const top = splitTop(u.lesson || ''), steps = [];
+    // กล่อง "แบบฝึกหัด N ชุด …" และ "ความคืบหน้าของคุณ" เป็นทางไปชุดฝึกของนักเรียน ไม่ใช่เนื้อหาที่จะสอน จึงไม่ทำเป็นสไลด์ (เดิมกลายเป็นสไลด์เปล่าประโยชน์ท้ายบท 259 ใบ)
+    const top = splitTop(u.lesson || '').filter((n) => !(n.tag === 'div' && has(n, 'callout') && (has(n, 'exbox') || has(n, 'prog')))), steps = [];
     const stepped = top.some((n) => n.tag === 'h3' && has(n, 'step-h'));
     const isStep = (n) => n.tag === 'h3' && (stepped ? has(n, 'step-h') : !has(n, 'part-h'));
     // บทที่เขียนเป็นขั้น: ส่วนก่อนขั้นแรกคือภาพรวมของบท · บทที่ไม่มีหัวข้อขั้น (พื้นฐานดนตรี เด็กเล็ก): หัวข้อย่อยแต่ละหัวคือหนึ่งขั้น ส่วนแรกใช้ชื่อบท
@@ -372,12 +488,33 @@
     const rank = (tok, ph) => steps.map((s, i) => ({ i, s: s.intro ? 0 : (ph ? score(tok, i) + 0.3 * psim(ph, s) : score(tok, i)) })).sort((a, b) => b.s - a.s);
     const best = (tok) => { const r = rank(tok, null); return r.length ? { i: r[0].i, s: r[0].s } : { i: -1, s: 0 }; };
 
-    /* โจทย์ของบท → ขั้นที่ตรงที่สุด (ตัวสร้างโจทย์ทีละตัว · ข้อจากคลังจับเป็นกลุ่มตามหัวข้อย่อยของชุด) */
+    /* โจทย์ของบท → ขั้น · ใช้ตาราง PLACE ที่ไล่ตรวจด้วยมือก่อน ชุดที่ไม่มีในตารางจึงเทียบข้อความเอง
+       ชุดที่ไม่ได้อยู่ในขั้นไหน และชุดทบทวนรวม ไปอยู่ขั้น "ฝึกรวมท้ายบท" · ไม่มีการเอาโจทย์ของทั้งบทไปแปะขั้นที่ว่างอีกแล้ว (ทำให้ถามเรื่องที่ยังไม่ได้สอน) */
     const real = steps.filter((s) => !s.intro);
     const sets = (u.sets || []).filter((st) => !isReview(st)), all = (u.sets || []);
-    const GEN = opt.gen || {}, BANKS = opt.banks || {}, fix = (opt.pool || {})[`${c.id}/${u.id}`] || {};
-    const genSeen = new Set(), bankSeen = new Set(), loose = { gens: [], bank: [] }, trace = [];
-    const put = (i, kind, items, setId) => { const p = steps[i].pool; items.forEach((it) => { const list = kind === 'gen' ? p.gens : p.bank; if (!list.includes(it)) list.push(it); }); if (setId && !p.sets.includes(setId)) p.sets.push(setId); };
+    const GEN = opt.gen || {}, BANKS = opt.banks || {};
+    const fix = Object.assign({}, PLACE[`${c.id}/${u.id}`] || {}, (opt.pool || {})[`${c.id}/${u.id}`] || {});
+    const idxOf = (no) => (real[no - 1] ? steps.indexOf(real[no - 1]) : -1);
+    /** ขั้นที่ตารางกำหนดให้ชิ้นนี้ · null = ตารางไม่ได้พูดถึง · [] = ไม่อยู่ในขั้นไหน */
+    const skip = [].concat(fix['!'] || []); // ข้อจากคลังที่มีคำเหล่านี้เกินเนื้อหาของบท ไม่ใช้ในขั้นสอน
+    const routes = (fix['>'] || []).map(([re, no]) => ({ re: new RegExp(re, 'i'), i: idxOf(no) })); // ข้อที่โจทย์หรือคำตอบเข้ารูปนี้ ไปขั้นที่กำหนดเลย
+    const limits = {}; // ลำดับขั้น → { ชื่อตัวสร้างโจทย์: { clef, keys } }
+    const fixed = (st, item) => {
+      const v = fix[`${st.id}:${item}`] !== undefined ? fix[`${st.id}:${item}`] : fix[st.id];
+      if (v === undefined) return null;
+      if (v && typeof v === 'object' && !Array.isArray(v)) return Object.keys(v).map((no) => {
+        const i = idxOf(+no); if (i < 0) return -1;
+        // ค่าของแต่ละขั้น: 'treble E4 G4' (กุญแจและโน้ตที่ใช้ได้) หรือ { clef, keys, q } โดย q = รูปของตัวโจทย์ที่ใช้ได้ในขั้นนั้น เช่น 'C major' (ตัวสร้างโจทย์ที่สุ่มคีย์เอง)
+        const o = v[no] && typeof v[no] === 'object' ? v[no] : null, t = String(o ? o.keys || '' : v[no] || '').trim().split(/\s+/).filter(Boolean);
+        const clef = o ? o.clef || '' : (/^(treble|bass|alto|tenor)$/.test(t[0] || '') ? t.shift() : ''), q = o ? o.q || '' : '';
+        if (clef || t.length || q) (limits[i] = limits[i] || {})[item] = { clef, keys: t, q };
+        return i;
+      }).filter((i) => i >= 0);
+      return [].concat(v).map(idxOf).filter((i) => i >= 0);
+    };
+    const srcMatch = (src) => (q) => (!src.tags || src.tags.includes(q.tag)) && (!src.subs || src.subs.includes(q.sub));
+    const genSeen = new Set(), bankSeen = new Set(), trace = [], placedSets = new Set();
+    const put = (i, kind, items, setId) => { const p = steps[i].pool; items.forEach((it) => { const list = kind === 'gen' ? p.gens : p.bank; if (!list.includes(it)) list.push(it); }); if (setId && !p.sets.includes(setId)) p.sets.push(setId); if (setId) placedSets.add(setId); };
     /** ของชิ้นนี้ควรอยู่ขั้นไหน (ยังไม่วาง) · to ว่าง = ไม่ตรงกับขั้นไหนชัดพอ */
     const choose = (r) => {
       const b = r[0];
@@ -386,16 +523,7 @@
       return { to, s: b.s, next: r[1] ? r[1].s : 0 };
     };
     const decide = (tok, st) => choose(rank(tok, phrases(st.title)));
-    const place = (kind, items, key, tok, st) => {
-      const forced = fix[key];
-      if (forced !== undefined) { [].concat(forced).forEach((i) => { if (steps[i]) put(i, kind, items, st.id); }); trace.push({ kind, key, to: [].concat(forced), s: 1, forced: true }); return; }
-      if (real.length === 1) { put(steps.indexOf(real[0]), kind, items, st.id); trace.push({ kind, key, to: [steps.indexOf(real[0])], s: 1 }); return; }
-      const d = typeof tok === 'function' ? tok() : decide(tok, st);
-      if (!d.to.length) { (kind === 'gen' ? loose.gens : loose.bank).push(...items); trace.push({ kind, key, to: [], s: d.s }); return; }
-      d.to.forEach((i) => put(i, kind, items, st.id)); trace.push({ kind, key, to: d.to, s: d.s, next: d.next });
-    };
-    /** ตัวสร้างโจทย์ให้โจทย์ไม่ซ้ำกันทุกครั้งที่เรียก ถ้าใช้ตัวอย่างชุดเดียวตัดสิน โจทย์จะย้ายขั้นไปมาระหว่างการเปิดบทแต่ละครั้ง
-        จึงขอตัวอย่างหลายรอบด้วยเลขสุ่มที่ตั้งเมล็ดจากชื่อบทกับชื่อตัวสร้างโจทย์ แล้วตัดสินจากคะแนนเฉลี่ยของทุกรอบ: เปิดบทเดิมกี่ครั้งโจทย์ก็อยู่ขั้นเดิม */
+    /** ตัวสร้างโจทย์ให้โจทย์ไม่ซ้ำกันทุกครั้งที่เรียก จึงขอตัวอย่างหลายรอบด้วยเลขสุ่มที่ตั้งเมล็ดจากชื่อบทกับชื่อตัวสร้างโจทย์ แล้วตัดสินจากคะแนนเฉลี่ย: เปิดบทเดิมกี่ครั้งโจทย์ก็อยู่ขั้นเดิม */
     const vote = (g, st) => stable(`${c.id}/${u.id}/${g}`, () => {
       const sum = steps.map(() => 0), ph = phrases(st.title);
       for (let round = 0; round < VOTES; round++) {
@@ -404,28 +532,47 @@
       }
       return choose(sum.map((s, i) => ({ i, s: s / VOTES })).sort((a, b) => b.s - a.s));
     });
+    const qText = (q) => q.q + ' ' + (q.c ? q.c[0] : '') + ' ' + (q.e || '');
     sets.forEach((st) => (st.source || []).forEach((src) => {
       if (src.gen) src.gen.forEach((g) => {
         if (genSeen.has(g) || !GEN[g]) return; genSeen.add(g);
-        place('gen', [g], g, () => vote(g, st), st);
+        const f = fixed(st, g);
+        if (f) { f.forEach((i) => put(i, 'gen', [g], st.id)); trace.push({ kind: 'gen', key: g, to: f, s: 1, forced: true }); return; }
+        if (real.length === 1) { const i = steps.indexOf(real[0]); put(i, 'gen', [g], st.id); trace.push({ kind: 'gen', key: g, to: [i], s: 1 }); return; }
+        const d = vote(g, st);
+        d.to.forEach((i) => put(i, 'gen', [g], st.id)); trace.push({ kind: 'gen', key: g, to: d.to, s: d.s, next: d.next });
       });
       if (src.bank) {
         const groups = {};
-        (BANKS[src.bank] || []).filter((q) => (!src.tags || src.tags.includes(q.tag)) && (!src.subs || src.subs.includes(q.sub))).forEach((q) => { const key = q.id || q.q; if (bankSeen.has(key)) return; bankSeen.add(key); (groups[q.sub || q.tag || '_'] = groups[q.sub || q.tag || '_'] || []).push(q); });
+        (BANKS[src.bank] || []).filter(srcMatch(src)).forEach((q) => { const key = q.id || q.q; if (bankSeen.has(key)) return; bankSeen.add(key); (groups[q.sub || q.tag || '_'] = groups[q.sub || q.tag || '_'] || []).push(q); });
         Object.keys(groups).forEach((sub) => {
-          const key = `${src.bank}:${sub}`, qs = groups[sub];
-          if (fix[key] !== undefined || real.length < 2) return place('bank', qs, key, '', st);
-          // ทั้งกลุ่มไปขั้นที่ตรงที่สุด ยกเว้นข้อที่เนื้อของตัวเองตรงกับขั้นอื่นชัดเจน
+          const key = `${src.bank}:${sub}`, qs = groups[sub], f = fixed(st, sub);
+          if (f) {
+            // หลายขั้น: แต่ละข้อไปขั้นที่เนื้อหาตรงที่สุดในรายการ ถ้าเทียบไม่ได้เลย (โจทย์ภาษาอังกฤษกับบทเรียนภาษาไทย) ไปขั้นสุดท้ายของรายการ ซึ่งสอนครบแล้ว
+            // ข้อที่ตารางระบุว่าเกินเนื้อหาของบท (คีย์ '!') ไม่อยู่ในขั้นไหน
+            const used = new Set(), keep = qs.filter((q) => !skip.some((w) => String(q.q).includes(w)));
+            if (f.length === 1) { if (keep.length) { put(f[0], 'bank', keep, st.id); used.add(f[0]); } }
+            else if (f.length) keep.forEach((q) => {
+              const sent = routes.find((r) => r.re.test(q.q + ' ' + (q.c ? q.c[0] : '')));
+              if (sent && sent.i >= 0) { put(sent.i, 'bank', [q], st.id); used.add(sent.i); return; }
+              // ไปขั้นก่อนหน้าเฉพาะเมื่อเนื้อหาตรงกับขั้นนั้นชัดกว่าขั้นหลัง ๆ ทุกขั้น ไม่งั้นอยู่ขั้นสุดท้ายของรายการ: ถามช้าไปหนึ่งขั้นไม่เสียหาย แต่ถามก่อนสอนใช้ไม่ได้
+              const t = qText(q), sc = f.map((i) => score(t, i)); let k = f.length - 1;
+              for (let j = 0; j < f.length - 1; j++) { const later = Math.max(...sc.slice(j + 1)); if (sc[j] >= 0.2 && sc[j] >= later * 1.4) { k = j; break; } }
+              put(f[k], 'bank', [q], st.id); used.add(f[k]);
+            });
+            trace.push({ kind: 'bank', key, to: [...used], s: 1, forced: true, n: qs.length }); return;
+          }
+          if (real.length < 2) { if (real.length) { const i = steps.indexOf(real[0]); put(i, 'bank', qs, st.id); trace.push({ kind: 'bank', key, to: [i], s: 1 }); } return; }
+          // ไม่มีในตาราง: ทั้งกลุ่มไปขั้นที่ตรงที่สุด ยกเว้นข้อที่เนื้อของตัวเองตรงกับขั้นอื่นชัดเจน
           const g = rank(qs.map((q) => q.q + ' ' + (q.c ? q.c[0] : '')).join(' '), phrases(st.title))[0];
           const stay = [], move = {};
-          qs.forEach((q) => { const r = rank(q.q + ' ' + (q.c ? q.c[0] : '') + ' ' + (q.e || ''), null), own = r[0], here = g ? score(q.q + ' ' + (q.c ? q.c[0] : '') + ' ' + (q.e || ''), g.i) : 0; if (g && own && own.i !== g.i && own.s >= 0.3 && own.s >= here * 1.6) (move[own.i] = move[own.i] || []).push(q); else stay.push(q); });
-          if (stay.length) place('bank', stay, key, stay.map((q) => q.q + ' ' + (q.c ? q.c[0] : '')).join(' '), st);
+          qs.forEach((q) => { const r = rank(qText(q), null), own = r[0], here = g ? score(qText(q), g.i) : 0; if (g && own && own.i !== g.i && own.s >= 0.3 && own.s >= here * 1.6) (move[own.i] = move[own.i] || []).push(q); else stay.push(q); });
+          if (stay.length) { const d = decide(stay.map((q) => q.q + ' ' + (q.c ? q.c[0] : '')).join(' '), st); d.to.forEach((i) => put(i, 'bank', stay, st.id)); trace.push({ kind: 'bank', key, to: d.to, s: d.s, next: d.next }); }
           Object.keys(move).forEach((i) => { put(+i, 'bank', move[i], st.id); trace.push({ kind: 'bank', key: key + '*', to: [+i], s: 0, n: move[i].length }); });
         });
       }
     }));
-    // ขั้นที่ยังไม่มีโจทย์: ใช้โจทย์ที่ไม่เข้าขั้นไหนร่วมกัน (หน้าจอบอกว่าเป็นโจทย์ของทั้งบท)
-    steps.forEach((s) => { s.pool.shared = false; if (!s.intro && !s.pool.gens.length && !s.pool.bank.length && (loose.gens.length || loose.bank.length)) { s.pool.gens = loose.gens.slice(); s.pool.bank = loose.bank.slice(); s.pool.shared = true; } });
+    steps.forEach((s, i) => { s.pool.shared = false; s.pool.only = limits[i] || {}; });
 
     /* โน้ตครูของขั้น: จากแผนการสอน */
     const looseAsk = [], looseMiss = [];
@@ -434,16 +581,32 @@
       (plan.miss || []).forEach(([a, f]) => { const b = best(a + ' ' + f); if (b.i >= 0 && b.s >= MIN_NOTE) steps[b.i].note.miss.push([a, f]); else looseMiss.push([a, f]); });
     }
 
+    /* ฝึกรวมท้ายบท: ชุดที่ไม่ได้อยู่ในขั้นไหน และชุดทบทวนรวมของบท (แต่ละชุดใช้โจทย์ของชุดนั้นตามที่บทเรียนกำหนดไว้) */
+    const poolOfSets = (list) => { const gens = [], bank = [], seen = new Set(); list.forEach((st) => (st.source || []).forEach((src) => { if (src.gen) src.gen.forEach((g) => { if (GEN[g] && !gens.includes(g)) gens.push(g); }); if (src.bank) (BANKS[src.bank] || []).filter(srcMatch(src)).forEach((q) => { const k = q.id || q.q; if (!seen.has(k)) { seen.add(k); bank.push(q); } }); })); return { gens, bank, sets: list.map((st) => st.id) }; };
+    const core = (t) => String(t || '').replace(/^Exercise\s*[\d–-]+\s*·\s*/, '').trim();
+    const endSets = all.filter((st) => isReview(st) || fix[st.id] === 0 || (fix[st.id] === undefined && !placedSets.has(st.id) && !Object.keys(fix).some((k) => k.indexOf(st.id + ':') === 0)));
+    const practice = endSets.map((st) => ({ id: st.id, title: core(st.title), review: isReview(st), pool: poolOfSets([st]) })).filter((x) => x.pool.gens.length || x.pool.bank.length);
+    const blank = (extra) => Object.assign({ no: '', cards: [], asks: [], figs: [], text: '', ttok: new Set(), pool: { gens: [], bank: [], sets: [], shared: false }, note: { ask: [], miss: [] }, code: '' }, extra);
+    if (practice.length) steps.push(blank({ kind: 'practice', no: String(real.length + 1), title: 'ฝึกรวมท้ายบท', practice }));
+    /* ทบทวนตอนเปิดคาบ: โจทย์จากชุดฝึกของบทก่อนหน้า (แผนการสอนเกือบทุกบทเริ่มด้วยการถามทวน) · หน้าจอเป็นฝ่ายตัดสินว่าจะใช้หรือข้าม */
+    const lessons = (c.units || []).filter((x) => x.lesson), at = lessons.indexOf(u), prev = at > 0 ? lessons[at - 1] : null;
+    const prevPool = prev ? poolOfSets((prev.sets || []).filter((st) => !isReview(st))) : { gens: [], bank: [], sets: [] };
+    steps.unshift(blank({ kind: 'review', intro: true, title: 'ทบทวนก่อนเริ่ม', prev: prev ? strip(prev.title) : '', review: prevPool }));
+
     /* เวลาของแต่ละขั้น */
     const T = plan ? plan.t : steps.length * 12, ps = plan ? plan.steps || [] : [];
     const kindMin = (re) => ps.filter(([, k]) => re.test(k)).reduce((n, [m]) => n + (+m || 0), 0);
     const review = kindMin(/ทบทวน|เปิด|อุ่น|นำเข้า/), wrap = kindMin(/สรุป|สั่งงาน|ปิด/);
-    const mid = Math.max(steps.length * 4, T - review - wrap);
-    const w = steps.map((s) => (s.intro ? 1 : 2) + s.cards.length * 1.2 + s.asks.length * 1.5 + (s.pool.gens.length || s.pool.bank.length ? 4 : 0));
+    const lesson = steps.filter((s) => s.kind !== 'review');
+    const mid = Math.max(lesson.length * 4, T - review - wrap);
+    const w = lesson.map((s) => (s.kind === 'practice' ? 2 + s.practice.length * 4 : (s.intro ? 1 : 2) + s.cards.length * 1.2 + s.asks.length * 1.5 + (s.pool.gens.length || s.pool.bank.length ? 4 : 0)));
     const W = w.reduce((a, b) => a + b, 0) || 1;
-    steps.forEach((s, i) => { s.mins = Math.max(2, Math.round((mid * w[i]) / W)); });
+    lesson.forEach((s, i) => { s.mins = Math.max(2, Math.round((mid * w[i]) / W)); });
+    // ทบทวนเปิดคาบคือโจทย์ 3 ข้อ และปิดคาบคือสรุปกับสั่งงาน คาบละไม่เกิน 5 นาทีต่ออย่าง แม้แผนของทั้งบทจะให้เวลาสองช่วงนี้มากกว่านั้น
+    // (แผนยาว 165 นาทีที่ให้ทบทวน 10 สรุป 15 เคยถูกหักทุกคาบ คาบ 50 นาทีจึงเหลือเวลาสอนขั้นเดียว บทเดียวกลายเป็น 7 คาบ)
+    steps[0].mins = Math.max(3, Math.min(5, review || 5));
     /** คาบยาว mins นาที เริ่มที่ขั้น from → สอนถึงขั้นไหน (ลำดับใน steps) */
-    const stopAt = (mins, from) => { const budget = Math.max(5, mins - Math.min(10, Math.round(mins * 0.12)) - 5); let used = 0, i = Math.max(0, from || 0), to = i; for (; i < steps.length; i++) { if (i > (from || 0) && used + steps[i].mins > budget) break; used += steps[i].mins; to = i; } return to; };
+    const stopAt = (mins, from) => { const budget = Math.max(5, mins - steps[0].mins - Math.max(3, Math.min(5, wrap || 5))); let used = 0, i = Math.max(0, from || 0), to = i; for (; i < steps.length; i++) { if (i > (from || 0) && used + steps[i].mins > budget) break; used += steps[i].mins; to = i; } return to; };
     return { steps, total: T, review, wrap, stopAt, looseAsk, looseMiss, sets: all, reviewSets: all.filter(isReview), trace };
   }
 

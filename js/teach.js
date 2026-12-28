@@ -25,6 +25,10 @@
   const PH = [['show', 'ครูทำให้ดู'], ['we', 'ทำด้วยกัน'], ['you', 'นักเรียนทำเอง']];
   const DEMO_STEPS = 2, RUN_N = 3, MINS = [30, 50, 60, 90, 120];
   const CREDIT = 'Clarinerd · ครูดรีม · ใช้สอนนักเรียนของตัวเองได้ ห้ามเผยแพร่ซ้ำหรือขาย';
+  const GROW = [1.5, 1.4, 1.3, 1.2, 1.1]; // ขนาดที่ลองขยายสไลด์และโจทย์เมื่อมีที่เหลือ เรียงจากใหญ่ไปเล็ก
+  const RESERVE = 100; // ที่ว่างใต้ตัวเลือก (พิกเซลบนจอ) ที่เผื่อไว้ตอนเลือกขนาดโจทย์ กดเฉลยแล้วหัวกล่องคำตอบจึงเห็นได้โดยไม่ต้องเลื่อน
+  const HOLD_Q = 'ให้ทุกคนตอบก่อน ไม่จับเวลา ไม่มีอันดับ แล้วค่อยกด “เฉลย”';
+  const SAVE_V = 2; // รุ่นของตำแหน่งที่จำไว้ (2 = มีขั้นทบทวนนำหน้า ลำดับขั้นจึงเลื่อนจากรุ่นแรก)
   /* แก้การจับโจทย์กับขั้นเฉพาะบท (คีย์ = ชื่อตัวสร้างโจทย์ หรือ "คลัง:หัวข้อย่อย" · ค่า = ลำดับขั้นใน steps) และภาพโน้ตของคำถามถามทั้งห้องที่ระบบหาเองไม่ได้ */
   const POOL_FIX = window.CN_TEACH_POOL || {};
   const KEYSIG = (key) => ({ clef: 'treble', key, notes: [] }), RN = (dur) => ({ keys: ['B4'], dur });
@@ -59,9 +63,17 @@
   const realSteps = () => T.steps.filter((s) => !s.intro);
   const stepNo = (i) => { const s = T.steps[i]; return s && !s.intro ? realSteps().indexOf(s) + 1 : 0; };
   const hasPool = (s) => !!(s.pool.gens.length || s.pool.bank.length);
+  const setN = (x) => (x.pool.gens.length ? 4 : Math.min(4, x.pool.bank.length)); // จำนวนข้อต่อรอบของชุดฝึกรวมท้ายบท
   function framesOf(s) {
     if (s.frames) return s.frames;
     const f = [];
+    const runOf = (holder, n, label, extra) => Object.assign({ ph: 'you', kind: 'run', list: null, i: 0, shown: false, sum: false, round: 0, n, label, holder }, extra);
+    if (s.kind === 'review') { if (hasPool(s)) f.push(runOf(s, 3, s.label || 'ทบทวน', { ph: '', review: true })); return (s.frames = f); }
+    if (s.kind === 'practice') {
+      f.push({ ph: 'you', kind: 'card', card: { head: 'ฝึกรวมท้ายบท', html: practiceListHTML(s), note: '', figs: [] } });
+      s.practice.forEach((x, k) => f.push(runOf(x, setN(x), s.practice.length > 1 ? `ชุดที่ ${k + 1} · ${x.title}` : 'ฝึกรวมท้ายบท', { set: x })));
+      return (s.frames = f);
+    }
     if (s.intro) s.cards.forEach((card) => f.push({ ph: '', kind: 'card', card }));
     else {
       s.cards.forEach((card) => f.push({ ph: 'show', kind: 'card', card }));
@@ -77,18 +89,35 @@
   }
   const cur = () => (T.pos.s >= 0 && T.pos.s < T.steps.length ? framesOf(T.steps[T.pos.s])[T.pos.f] : null);
   /** สุ่มโจทย์ของขั้น ไม่ซ้ำกับที่ใช้ไปแล้วในขั้นนั้น · only = 'gen' ใช้เฉพาะตัวสร้างโจทย์ · recycle = คลังหมดแล้วให้วนใช้ข้อเดิมได้ (ปุ่มขอข้อใหม่) */
+  /** โจทย์ข้อนี้อยู่ในขอบเขตที่สอนไปแล้วในขั้นนี้ไหม (lim = { clef, keys, q } จากตารางใน teach-model.js: กุญแจ โน้ตที่ใช้ได้ และรูปของตัวโจทย์ เช่นชื่อคีย์) */
+  function fits(q, lim) {
+    if (!lim) return true;
+    if (lim.q && !new RegExp(lim.q).test(String(q.q))) return false;
+    if (!lim.clef && !lim.keys.length) return true;
+    const n = q.notation; if (!n || n.multi || !Array.isArray(n.notes)) return false;
+    if (lim.clef && n.clef !== lim.clef) return false;
+    return !lim.keys.length || n.notes.every((x) => !x.keys || x.keys.every((k) => lim.keys.includes(k)));
+  }
   function drawQ(s, only, recycle) {
-    const X = C(), pool = s.pool; s.used = s.used || new Set();
+    const X = C(), pool = s.pool, lims = pool.only || {}; s.used = s.used || new Set();
     const gens = pool.gens, bank = only === 'gen' && gens.length ? [] : pool.bank;
     const fresh = bank.filter((q) => !s.used.has(qKey(q)));
-    const fromGen = () => { for (let t = 0; t < 12; t++) { let q = null; try { q = Music.GEN[Music.pick(gens)](); } catch (e) { q = null; } if (!q || !q.c || q.c.length < 2) continue; const k = qKey(q); if (s.used.has(k) && t < 10) continue; s.used.add(k); return q; } return null; };
+    const fromGen = () => { for (let t = 0; t < 60; t++) { let q = null; const g = Music.pick(gens); try { q = Music.GEN[g](); } catch (e) { q = null; } if (!q || !q.c || q.c.length < 2 || !fits(q, lims[g])) continue; const k = qKey(q); if (s.used.has(k) && t < 40) continue; s.used.add(k); return q; } return null; };
     let q = null;
     if (gens.length && (only === 'gen' || !fresh.length || Math.random() < 0.65)) q = fromGen();
     if (!q && fresh.length) { q = Music.pick(fresh); s.used.add(qKey(q)); }
     if (!q && gens.length) q = fromGen();
     if (!q && recycle && bank.length) q = Music.pick(bank);
     if (!q || !q.c || q.c.length < 2) return null;
-    const out = X.prepare({ ...q }); out._step = T.steps.indexOf(s);
+    const out = X.prepare({ ...q }); out._step = Math.max(0, Math.min(T.steps.length - 1, T.pos.s));
+    // ตัวเลือกที่เป็นชื่อบรรทัดในภาพ (A B C D): เรียงตามภาพ ไม่สลับ บนจอจึงเป็น ก A · ข B · ค C · ง D ไม่ใช่ "ตอบ ค คือ A"
+    const labs = out.notation && out.notation.multi ? out.notation.multi.map((m) => String(m.label || '')) : null;
+    if (labs && out.choices.every((ch) => labs.includes(String(ch)))) { const right = out.choices[out.answer]; out.choices = out.choices.slice().sort((x, y) => labs.indexOf(String(x)) - labs.indexOf(String(y))); out.answer = out.choices.indexOf(right); }
+    else {
+      // ตัวเลือกที่ต่างกันแค่ตัวเลข (1 2 3 4 · Bar 1 ถึง Bar 4 · 2 จังหวะ): เรียงจากน้อยไปมากแบบข้อสอบจริง อ่านบนจอง่ายกว่าสลับ
+      const parts = out.choices.map((ch) => String(ch).match(/^(\D*)(\d+(?:\.\d+)?)(\D*)$/));
+      if (parts.every((m) => m && m[1] === parts[0][1] && m[3] === parts[0][3]) && new Set(out.choices.map(String)).size === out.choices.length) { const right = out.choices[out.answer]; out.choices = out.choices.slice().sort((x, y) => parseFloat(String(x).replace(/^\D*/, '')) - parseFloat(String(y).replace(/^\D*/, ''))); out.answer = out.choices.indexOf(right); }
+    }
     return out;
   }
 
@@ -108,7 +137,7 @@
     const p = X.planOf(cid, u.id);
     const M = TM().build(c, u, p, { gen: Music.GEN, banks: window.BANKS || {}, pool: POOL_FIX, askFig: ASK_FIG });
     const first = Math.max(0, M.steps.findIndex((s) => !s.intro));
-    const saved = demo ? {} : get('cn_tc_' + cid + '/' + u.id) || {};
+    const kept = demo ? null : get('cn_tc_' + cid + '/' + u.id), saved = kept && kept.v === SAVE_V ? kept : {};
     const lastReal = M.steps.length - 1;
     T = { id, c, u, p, demo: !!demo, M, steps: M.steps, first, pos: { s: -1, f: 0 }, notes: get('cn_tc_notes') !== false, board: null, mins: +get('cn_tc_mins') || 50, startAt: 0, used: 0,
       from: saved.next > first && saved.next <= lastReal && !saved.all ? saved.next : first, saved, doneTo: -1, to: 0, passedStop: false, log: {}, endAt: 0,
@@ -131,7 +160,7 @@
   function save() {
     if (!T || T.demo) return;
     const last = T.steps.length - 1, next = Math.min(last, Math.max(T.first, T.doneTo + 1));
-    put('cn_tc_' + T.c.id + '/' + T.u.id, { next, at: new Date().toISOString(), mins: T.mins, all: T.doneTo >= last });
+    put('cn_tc_' + T.c.id + '/' + T.u.id, { v: SAVE_V, next, at: new Date().toISOString(), mins: T.mins, all: T.doneTo >= last });
   }
   function pushK(q, shown) {
     const K = T.K;
@@ -149,9 +178,10 @@
   }
   const shownOf = (fr) => (fr.kind === 'ex' ? fr.revealed : fr.shown);
   function prep(fr, s) {
-    if (fr.kind === 'ex' && !fr.q) { fr.q = drawQ(s, s.pool.gens.length ? 'gen' : ''); fr.n = 1; fr.shown = 0; fr.klass = false; fr.revealed = false; }
-    if (fr.kind === 'q' && !fr.q) { fr.q = drawQ(s); fr.shown = false; fr.n = 1; }
-    if (fr.kind === 'run' && !fr.list) { fr.list = []; for (let i = 0; i < (fr.n || RUN_N); i++) { const q = drawQ(s, '', fr.round > 0); if (q) fr.list.push(q); } fr.i = 0; fr.shown = false; fr.sum = false; fr.round++; }
+    // ขั้นที่มีข้อจากคลังไม่กี่ข้อ: ถ้าครูกด "อีกตัวอย่าง" จนข้อหมด ช่วงถัดไปใช้ข้อเดิมซ้ำได้ ดีกว่าขึ้นจอว่าไม่มีโจทย์
+    if (fr.kind === 'ex' && !fr.q) { const o = s.pool.gens.length ? 'gen' : ''; fr.q = drawQ(s, o) || drawQ(s, o, true); fr.n = 1; fr.shown = 0; fr.klass = false; fr.revealed = false; }
+    if (fr.kind === 'q' && !fr.q) { fr.q = drawQ(s) || drawQ(s, '', true); fr.shown = false; fr.n = 1; }
+    if (fr.kind === 'run' && !fr.list) { const h = fr.holder || s; fr.list = []; for (let i = 0; i < (fr.n || RUN_N); i++) { const q = drawQ(h, '', fr.round > 0); if (q) fr.list.push(q); } if (!fr.list.length) { const q = drawQ(h, '', true); if (q) fr.list.push(q); } fr.i = 0; fr.shown = false; fr.sum = false; fr.round++; }
   }
   function enter() {
     Music.stop();
@@ -191,6 +221,7 @@
     if (advance(fr)) return draw();
     leaveFrame(fr);
     if (p.f < fs.length - 1) { p.f++; return enter(); }
+    if (s.kind === 'review') { p.s = afterReview(); p.f = 0; return enter(); }
     T.doneTo = Math.max(T.doneTo, p.s); save();
     if (T.demo && stepNo(p.s) >= DEMO_STEPS && p.s < n - 1) { p.s = n; return enter(); }
     if (p.s === T.to && p.s < n - 1 && !T.passedStop && T.startAt) { T.passedStop = true; p.s = n; return enter(); }
@@ -204,14 +235,27 @@
     if (p.s >= T.steps.length) { const i = Math.max(0, Math.min(T.steps.length - 1, T.doneTo >= 0 ? T.doneTo : T.from)); p.s = i; p.f = framesOf(T.steps[i]).length - 1; return enter(); }
     leaveFrame(cur());
     if (p.f > 0) { p.f--; return enter(); }
-    if (p.s > 0) { p.s--; p.f = framesOf(T.steps[p.s]).length - 1; return enter(); }
+    let i = p.s - 1;
+    if (T.steps[p.s] && p.s === afterReview() && T.steps[0].kind === 'review') i = 0; // ขั้นแรกของคาบ: ย้อนไปขั้นทบทวน ไม่ใช่ขั้นก่อนหน้าในบท
+    while (i >= 0 && T.steps[i].kind === 'review' && !hasPool(T.steps[i])) i--;
+    if (i >= 0) { p.s = i; p.f = framesOf(T.steps[i]).length - 1; return enter(); }
     p.s = -1; enter();
+  }
+  /** ขั้นที่สอนต่อจากการทบทวน: คาบแรกของบทคือขั้นถัดไป (ภาพรวมหรือขั้นที่ 1) คาบต่อ ๆ ไปคือขั้นที่ค้างไว้ */
+  const afterReview = () => (T.from !== T.first ? T.from : Math.min(T.steps.length - 1, T.steps[0] && T.steps[0].kind === 'review' ? 1 : 0));
+  /** โจทย์ของขั้นที่สอนไปแล้วในบทนี้ ใช้ทบทวนตอนเปิดคาบที่สองเป็นต้นไป */
+  function poolBefore(to) {
+    const gens = [], bank = [], only = {};
+    for (let i = T.first; i < to; i++) { const pl = T.steps[i].pool; pl.gens.forEach((g) => { if (!gens.includes(g)) gens.push(g); if (pl.only && pl.only[g]) only[g] = pl.only[g]; else delete only[g]; }); pl.bank.forEach((q) => { if (!bank.includes(q)) bank.push(q); }); }
+    return { gens, bank, sets: [], only };
   }
   function begin(restart) {
     if (restart) { T.from = T.first; T.to = T.M.stopAt(T.mins, T.from); }
     if (!T.startAt) { T.startAt = Date.now(); startClock(); }
-    const intro = T.steps[0] && T.steps[0].intro && T.from === T.first;
-    T.pos = { s: intro ? 0 : T.from, f: 0 };
+    // เปิดคาบด้วยการทบทวน 3 ข้อ: คาบแรกของบทใช้ชุดฝึกของบทก่อน คาบต่อ ๆ ไปใช้โจทย์ของขั้นที่สอนไปแล้วในบทนี้ ถ้าไม่มีโจทย์ให้ทบทวนก็ข้ามไปเลย
+    const rv = T.steps[0] && T.steps[0].kind === 'review' ? T.steps[0] : null, resume = T.from !== T.first;
+    if (rv) { rv.pool = resume ? poolBefore(T.from) : Object.assign({ only: {} }, rv.review); rv.label = resume ? 'ทบทวนคาบก่อน' : `ทบทวนบทก่อน${rv.prev ? ' · ' + rv.prev : ''}`; rv.frames = null; rv.used = null; }
+    T.pos = { s: rv && hasPool(rv) ? 0 : rv ? afterReview() : (T.steps[0] && T.steps[0].intro && !resume ? 0 : T.from), f: 0 };
     enter();
   }
   function goStep(i, ph) {
@@ -243,17 +287,19 @@
     return `<div class="tc-keys" style="max-width:${whites * 36}px">${tap.pianoHTML({ lo: start, whites, key: (m) => (mids.includes(m) ? { cls: 'tc-on', lab: lab[m] || '', aria: lab[m] || 'โน้ตของตัวอย่าง' } : {}) })}</div>`;
   }
   const twoNotes = (q) => { const n = q.notation; if (!n || n.multi || !Array.isArray(n.notes)) return null; const ks = n.notes.filter((x) => x && x.keys && !x.rest && !x.bar); return ks.length === 2 && ks.every((x) => x.keys.length === 1) && !n.key ? ks.map((x) => x.keys[0]) : null; };
-  function qMedia(q, listen) {
+  const BOTH = '<button class="tc-pill" data-tc="both">▶ ฟังพร้อมกัน</button>';
+  /** ภาพโน้ตและปุ่มฟังของโจทย์ · away = ปุ่มฟังของภาพไปอยู่ในกล่องคำตอบ (โจทย์ที่ทั้งห้องตอบ: กดเฉลยแล้วตัวเลือกต้องไม่ถูกดันลง) */
+  function qMedia(q, listen, away) {
     return `${q.notation ? figHTML(listen ? 'lesson-staff tc-qstaff' : 'tc-qstaff', 'q') : ''}
       ${q.audio ? '<div class="tc-audio"><button class="btn" data-tc="audio">▶ ฟังเสียง</button><span class="tc-mute">กดฟังซ้ำได้</span></div>' : ''}
-      ${listen && twoNotes(q) ? '<button class="tc-pill" data-tc="both">▶ ฟังพร้อมกัน</button>' : ''}`;
+      ${listen && !away && twoNotes(q) ? BOTH : ''}`;
   }
   function exHTML(fr, s) {
     const q = fr.q;
     if (!q) return '<h1>ขั้นนี้ไม่มีโจทย์ตัวอย่าง</h1><p class="tc-sub">ใช้กระดานโน้ตทำตัวอย่างให้ดูได้</p>';
     if (fr.klass) return classHTML(q, fr.revealed, `ตัวอย่างที่ ${fr.n} ให้ทุกคนตอบ`);
     const lines = linesOf(q), nextL = lines[fr.shown];
-    return `<h1>${esc(q.q)}</h1><p class="tc-sub">ตัวอย่างที่ ${fr.n} ของเรื่องนี้${s.pool.shared ? ' (โจทย์ของทั้งบท)' : ''} กดทีละขั้น</p>
+    return `<h1>${esc(q.q)}</h1><p class="tc-sub">ตัวอย่างที่ ${fr.n} ของเรื่องนี้ กดทีละขั้น</p>
       <div class="tc-ex${q.notation || q.audio ? (q.notation && q.notation.multi ? ' nofig' : '') : ' nofig'}">
         ${q.notation || q.audio ? `<div class="tc-exfig">${qMedia(q, true)}</div>` : ''}
         <ol class="tc-steps">${lines.slice(0, fr.shown).map((l, i) => `<li class="${l.k}"><i>${l.k === 'ans' ? '✓' : l.k === 'rule' ? '!' : i + 1 - lines.slice(0, i).filter((x) => x.k === 'rule').length}</i><span>${l.k === 'ans' ? '<b>คำตอบ</b> ' : ''}${esc(l.t)}</span></li>`).join('')}
@@ -264,27 +310,35 @@
   function classHTML(q, shown, label) {
     const X = C();
     return `<p class="tc-label">${esc(label)}</p><h1>${esc(q.q)}</h1>
-      ${qMedia(q, shown)}
+      ${qMedia(q, shown, true)}
       ${choicesHTML(q, shown, true)}
-      ${shown ? `<div class="tc-answer"><b>คำตอบ: ${LETTERS[q.answer] || q.answer + 1} · ${esc(q.choices[q.answer])}</b>${X.explainHTML ? X.explainHTML(q, true) : ''}</div>` : '<p class="tc-hold">ให้ทุกคนตอบก่อน ไม่จับเวลา ไม่มีอันดับ แล้วค่อยกด “เฉลย”</p>'}`;
+      ${shown ? `<div class="tc-answer"><div class="tc-alisten">${twoNotes(q) ? BOTH : ''}</div><b class="tc-ahead">คำตอบ: ${LETTERS[q.answer] || q.answer + 1} · ${esc(q.choices[q.answer])}</b>${X.explainHTML ? X.explainHTML(q, true) : ''}</div>` : `<p class="tc-hold">${HOLD_Q}</p>`}`;
   }
+  /** คำเฉลยของคำถามถามทั้งห้องอยู่ในหน้าตั้งแต่ก่อนกดเฉลย แต่มองไม่เห็น (จองที่ไว้) กดเฉลยแล้วคำถามจึงไม่ขยับและไม่เปลี่ยนขนาด */
   function askHTML(fr) {
     const a = fr.ask;
     return `<p class="tc-label">ถามทั้งห้อง</p><div class="tc-askq">${a.q}</div>
       ${a.fig ? `<div class="tc-askfig">${figHTML('lesson-staff', 'ask')}</div>` : a.about ? '<p class="tc-hold"><button class="tc-pill" data-tc="board">เปิดกระดานโน้ต</button> เขียนโน้ตของคำถามนี้ให้ทุกคนเห็น</p>' : ''}
-      ${fr.shown ? `<div class="tc-answer"><p class="tc-alabel">เฉลย</p>${a.a}</div>` : '<p class="tc-hold">ให้นักเรียนคิดและตอบก่อน รอให้นานพอ แล้วค่อยกด “เฉลย”</p>'}`;
+      <div class="tc-slot">${fr.shown ? '<div class="tc-answer">' : '<p class="tc-hold">ให้นักเรียนคิดและตอบก่อน รอให้นานพอ แล้วค่อยกด “เฉลย”</p><div class="tc-answer tc-ghost" aria-hidden="true">'}<p class="tc-alabel">เฉลย</p>${a.a}</div></div>`;
   }
   function runHTML(fr, s) {
     if (!fr.list || !fr.list.length) return '<h1>ขั้นนี้ไม่มีโจทย์ให้ฝึก</h1>';
     if (fr.sum) {
       const rows = fr.list.map((q) => ({ q, r: T.log[q._k] }));
       const any = rows.some((x) => x.r);
-      return `<p class="tc-label">นักเรียนทำเอง · จบชุด</p><h1>${any ? 'ผลของห้องในชุดนี้' : 'จบชุดนี้แล้ว'}</h1>
+      return `<p class="tc-label">${esc(fr.label || 'นักเรียนทำเอง')} · จบชุด</p><h1>${any ? 'ผลของห้องในชุดนี้' : 'จบชุดนี้แล้ว'}</h1>
         ${any ? `<div class="tc-sum">${rows.map((x, i) => `<div class="tc-sumrow"><span>ข้อ ${i + 1}</span><div class="tc-track"><i style="width:${x.r ? Math.round((x.r.ok / x.r.n) * 100) : 0}%"></i></div><em>${x.r ? `ถูก ${x.r.ok}/${x.r.n}` : 'ไม่มีคนตอบ'}</em></div>`).join('')}</div>
           <p class="tc-sub">${rows.some((x) => x.r && x.r.ok / x.r.n < 0.6) ? 'มีข้อที่ถูกไม่ถึง 60% ทำตัวอย่างเรื่องนี้ให้ดูอีกข้อ แล้วให้ทำอีกชุด' : 'ห้องตอบได้ดี ไปขั้นถัดไปได้'}</p>` : '<p class="tc-sub">ถ้าให้นักเรียนตอบจากมือถือหรือนับมือ ตรงนี้จะสรุปให้ว่าข้อไหนห้องตอบถูกกี่คน</p>'}
-        <div class="tc-inline"><button class="btn" data-tc="again">ทำอีกชุด ${fr.n || RUN_N} ข้อ</button><button class="btn" data-tc="phase" data-ph="show">กลับไปทำตัวอย่างให้ดู</button></div>`;
+        <div class="tc-inline"><button class="btn" data-tc="again">ทำอีกชุด ${fr.n || RUN_N} ข้อ</button>${fr.holder ? '' : '<button class="btn" data-tc="phase" data-ph="show">กลับไปทำตัวอย่างให้ดู</button>'}</div>`;
     }
-    return classHTML(fr.list[fr.i], fr.shown, `นักเรียนทำเอง · ข้อ ${fr.i + 1} จาก ${fr.list.length}${s.pool.shared ? ' · โจทย์ของทั้งบท' : ''}`);
+    return classHTML(fr.list[fr.i], fr.shown, `${fr.label || 'นักเรียนทำเอง'} · ข้อ ${fr.i + 1} จาก ${fr.list.length}`);
+  }
+  /** สไลด์เปิดขั้นฝึกรวม: บอกว่าโจทย์มาจากชุดไหนของบท (ชุดที่ยังไม่ได้ใช้ในขั้นไหน และชุดทบทวนรวมของบท) ชื่อชุดบางชุดมีจำนวนข้อของฉบับเต็มอยู่ด้วย จึงบอกจำนวนข้อต่อรอบให้ชัด */
+  function practiceListHTML(s) {
+    const P = s.practice;
+    return `<p>สอนครบทุกขั้นแล้ว ให้ทุกคนทำโจทย์รวมของบทนี้ ตอบจากมือถือหรือยกมือ แล้วดูผลของห้องหลังจบชุด</p>
+      ${P.length === 1 ? `<p>โจทย์สุ่มจากชุด <b>${esc(P[0].title)}</b> ครั้งละ ${setN(P[0])} ข้อ ทำอีกชุดได้ไม่จำกัด</p>`
+        : `<p>โจทย์สุ่มจากชุดต่อไปนี้ ชุดละ 4 ข้อ ทำซ้ำได้ไม่จำกัด</p><ol class="tc-sets">${P.map((x) => `<li><b>${esc(x.title)}</b></li>`).join('')}</ol>`}`;
   }
   function cardHTML(fr, s) {
     const cd = fr.card, fs = framesOf(s).filter((x) => x.kind === 'card'), k = fs.indexOf(fr);
@@ -298,7 +352,7 @@
       ${p ? `<p class="tc-sub">เมื่อจบบทนี้ นักเรียนจะ</p><ol class="tc-goals">${p.goals.map((g) => `<li>${esc(g)}</li>`).join('')}</ol>` : u.desc ? `<p class="tc-sub">${esc(u.desc)}</p>` : ''}
       <div class="tc-plan"><p class="tc-label">คาบนี้ยาวกี่นาที</p>
         <div class="tc-mins">${MINS.map((m) => `<button data-tc="mins" data-m="${m}" class="${m === T.mins ? 'on' : ''}">${m}</button>`).join('')}<label>อื่น ๆ <input id="tcMin" type="number" inputmode="numeric" min="15" max="240" value="${MINS.includes(T.mins) ? '' : T.mins}" placeholder="นาที"></label></div>
-        <p class="tc-planline">บทนี้มี <b>${n} ขั้น</b>${p ? ` แผนของทั้งบท ${p.t} นาที` : ''} คาบ ${T.mins} นาที${resume ? `เริ่มที่ขั้นที่ ${fromNo}` : ''}ควรสอนถึง <b>ขั้นที่ ${toNo} ${esc(T.steps[T.to].title)}</b>${T.to < T.steps.length - 1 ? ` คาบหน้าเริ่มขั้นที่ ${toNo + 1}` : ' จบบทได้ในคาบนี้'}${resume ? '' : ` ทั้งบทใช้ราว ${sessions} คาบ`}</p>
+        <p class="tc-planline">บทนี้มี <b>${n} ขั้น</b>${p ? ` แผนของทั้งบท ${p.t} นาที` : ''} คาบ ${T.mins} นาที${resume ? ` เริ่มที่ขั้นที่ ${fromNo} ` : ''}ควรสอนถึง <b>ขั้นที่ ${toNo} ${esc(T.steps[T.to].title)}</b>${T.to < T.steps.length - 1 ? ` คาบหน้าเริ่มขั้นที่ ${toNo + 1}` : ' จบบทได้ในคาบนี้'}${resume ? '' : ` ทั้งบทใช้ราว ${sessions} คาบ`}</p>
         ${resume ? `<p class="tc-resume">คาบที่แล้ว${T.saved.at ? ` (${new Date(T.saved.at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })})` : ''} สอนถึงขั้นที่ ${fromNo - 1} เครื่องนี้จำไว้ให้</p>` : ''}</div>
       <div class="tc-acts"><button class="btn primary big" data-tc="begin">${resume ? `สอนต่อจากขั้นที่ ${fromNo}` : 'เริ่มคาบ'} →</button>${resume ? '<button class="btn" data-tc="restart">เริ่มใหม่ตั้งแต่ขั้นแรก</button>' : ''}</div>
       ${p && p.prep && p.prep.length ? `<p class="tc-prep"><b>เตรียมก่อนสอน</b> ${p.prep.map(esc).join(' · ')}</p>` : ''}`;
@@ -319,7 +373,7 @@
       <div class="tc-endgrid">
         <section><p class="tc-label">ผลของห้องในคาบนี้</p>
           ${rows.length ? `<p class="tc-sub">ถามทั้งห้อง ${rows.length} ข้อ ถูกเฉลี่ย ${Math.round((rows.reduce((a, r) => a + r.ok / r.n, 0) / rows.length) * 100)}%</p>
-            ${weak.length ? `<p class="tc-weakh">ข้อที่ห้องตอบถูกไม่ถึง 60% ควรทบทวนต้นคาบหน้า</p><ul class="tc-weak">${weak.map((r) => `<li><b>ขั้นที่ ${stepNo(r.step)}</b> ${esc(String(r.q).slice(0, 110))} <em>ถูก ${r.ok}/${r.n}</em><br><span>คำตอบ: ${esc(r.at)}</span></li>`).join('')}</ul>` : '<p class="tc-sub">ไม่มีข้อไหนที่ห้องตอบถูกต่ำกว่า 60%</p>'}
+            ${weak.length ? `<p class="tc-weakh">ข้อที่ห้องตอบถูกไม่ถึง 60% ควรทบทวนต้นคาบหน้า</p><ul class="tc-weak">${weak.map((r) => `<li><b>${stepNo(r.step) ? `ขั้นที่ ${stepNo(r.step)}` : 'ทบทวน'}</b> ${esc(String(r.q).slice(0, 110))} <em>ถูก ${r.ok}/${r.n}</em><br><span>คำตอบ: ${esc(r.at)}</span></li>`).join('')}</ul>` : '<p class="tc-sub">ไม่มีข้อไหนที่ห้องตอบถูกต่ำกว่า 60%</p>'}
             ${PAGES['admin/classlog'] ? '<p><a class="btn sm" href="#/admin/classlog">ดูสรุปผลทั้งห้อง พิมพ์เก็บได้</a></p>' : ''}`
             : '<p class="tc-sub">คาบนี้ยังไม่มีข้อที่ทั้งห้องตอบจากมือถือหรือนับมือ ครั้งหน้ากด “ให้นักเรียนตอบจากมือถือ” หรือ “นับมือ” ในช่องให้ทุกคนตอบ แล้วตรงนี้จะสรุปว่าข้อไหนห้องตอบผิดมาก</p>'}</section>
         <section><p class="tc-label">สั่งงานต่อ</p>
@@ -363,7 +417,7 @@
     if (fr.kind === 'ask') return fr.shown ? 'ถัดไป →' : 'เฉลย';
     if (fr.kind === 'ex') { if (!fr.q) return 'ถัดไป →'; if (fr.klass) return fr.revealed ? 'ถัดไป →' : 'เฉลย'; const L = linesOf(fr.q); return fr.shown >= L.length ? 'ถัดไป →' : fr.shown === L.length - 1 || L[fr.shown].k === 'ans' ? 'เปิดคำตอบ' : 'ขั้นต่อไป →'; }
     if (fr.kind === 'q') return fr.shown || !fr.q ? 'ถัดไป →' : 'เฉลย';
-    if (fr.kind === 'run') return fr.sum || !fr.list || !fr.list.length ? 'ขั้นถัดไป →' : !fr.shown ? 'เฉลย' : fr.i < fr.list.length - 1 ? 'ข้อต่อไป →' : 'ดูผลของชุดนี้';
+    if (fr.kind === 'run') return fr.sum || !fr.list || !fr.list.length ? (fr.review ? 'เริ่มสอน →' : fr.holder ? 'ถัดไป →' : 'ขั้นถัดไป →') : !fr.shown ? 'เฉลย' : fr.i < fr.list.length - 1 ? 'ข้อต่อไป →' : 'ดูผลของชุดนี้';
     return 'ถัดไป →';
   }
   function draw() {
@@ -376,15 +430,16 @@
     else if (fr.kind === 'card') left = cardHTML(fr, s);
     else if (fr.kind === 'ex') left = exHTML(fr, s);
     else if (fr.kind === 'ask') left = askHTML(fr);
-    else if (fr.kind === 'q') left = fr.q ? classHTML(fr.q, fr.shown, `ทำด้วยกัน · ให้ทุกคนตอบ${s.pool.shared ? ' · โจทย์ของทั้งบท' : ''}`) : '<h1>ขั้นนี้ไม่มีโจทย์</h1>';
+    else if (fr.kind === 'q') left = fr.q ? classHTML(fr.q, fr.shown, 'ทำด้วยกัน · ให้ทุกคนตอบ') : '<h1>ขั้นนี้ไม่มีโจทย์</h1>';
     else left = runHTML(fr, s);
-    const fs = s ? framesOf(s) : [], phs = s && !s.intro ? PH.map(([id, label]) => `<button data-tc="phase" data-ph="${id}" class="${fr.ph === id ? 'on' : ''}" ${fs.some((x) => x.ph === id) ? '' : 'disabled'}>${label}</button>`).join('') : '';
+    const fs = s ? framesOf(s) : [], phs = s && !s.intro && s.kind !== 'practice' ? PH.map(([id, label]) => `<button data-tc="phase" data-ph="${id}" class="${fr.ph === id ? 'on' : ''}" ${fs.some((x) => x.ph === id) ? '' : 'disabled'}>${label}</button>`).join('') : '';
     const acts = [];
     if (s) {
       acts.push(`<button class="btn tc-back" data-tc="prev" aria-label="ย้อนกลับ">←</button>`);
       acts.push(`<button class="btn primary big" data-tc="next">${mainLabel()}</button>`);
       if (fr.kind === 'ex' && fr.q && !fr.klass) { acts.push('<button class="btn" data-tc="more">อีกตัวอย่าง</button>'); acts.push('<button class="btn" data-tc="askall">ให้ทุกคนตอบข้อนี้</button>'); }
       if (fr.kind === 'ex' && fr.klass) acts.push('<button class="btn" data-tc="more">อีกตัวอย่าง</button>');
+      if (fr.review) acts.push('<button class="btn" data-tc="skiprev">ข้ามการทบทวน</button>');
     }
     const rs = realSteps(), toNo = stepNo(T.to);
     const prog = T.steps.map((st, i) => (st.intro ? '' : `<button data-tc="go" data-i="${i}" class="${i === p.s ? 'now' : i <= T.doneTo || (p.s < n && i < p.s) ? 'done' : ''}${i === T.to ? ' stop' : ''}" title="ขั้นที่ ${stepNo(i)} ${esc(st.title)}" aria-label="ไปขั้นที่ ${stepNo(i)} ${esc(st.title)}" ${T.demo && stepNo(i) > DEMO_STEPS ? 'disabled' : ''}></button>`)).join('');
@@ -422,6 +477,9 @@
       const q = fr.kind === 'ask' ? null : fr.kind === 'run' ? (fr.list && fr.list[fr.i]) : fr.q;
       const n = fr.kind === 'ask' ? fr.ask.fig : q && q.notation;
       if (fig) { try { if (n) Music.renderStaff(fig, n); } catch (e) { fig.remove(); } }
+      // ปุ่มฟังของภาพโจทย์ (js/tap.js วางไว้ใต้ภาพ) ย้ายไปอยู่ในกล่องคำตอบ ตัวเลือกจึงอยู่ที่เดิมตอนกดเฉลย
+      const al = root.querySelector('.tc-answer .tc-alisten');
+      if (al && fig && fig.isConnected) { let row = fig.nextElementSibling; if (row && row.classList.contains('staff-hint')) row = row.nextElementSibling; if (row && row.classList.contains('tp-listen')) al.insertBefore(row, al.firstChild); }
       // ภาพในคำอธิบายมีอยู่ในหน้าเฉพาะตอนเฉลยแล้ว ต้องวาดทุกครั้ง แม้โจทย์ข้อนั้นไม่มีภาพโน้ตของตัวเอง (ไม่งั้นเป็นกรอบเปล่า)
       const drop = (el) => (el.closest('.ex-fig') || el).remove();
       root.querySelectorAll('.ex-img').forEach((el) => { const im = q && q.ex && q.ex.img ? q.ex.img[+el.dataset.img] : null; try { if (im) Music.renderStaff(el, im.n); else drop(el); } catch (e) { drop(el); } });
@@ -430,18 +488,72 @@
     if (T.board) boardPaint();
     if (HOOKS.classRendered) HOOKS.classRendered(T.K);
     if (root.querySelector('.tp-try[data-tp]:not([data-tp-on])') && TAP() && TAP().mountAll) TAP().mountAll(); // ช่วงลองกดเองต้องวาดเสร็จก่อนวัดขนาด
-    // สไลด์และโจทย์ต้องพอดีจอ · หลังเฉลยแล้ว คำอธิบายยาวได้ เลื่อนอ่านได้ จึงย่อแค่ระดับเดียวให้ยังอ่านออกจากหลังห้อง
-    const open = !!fr && ((fr.kind === 'ask' && fr.shown) || (fr.kind === 'q' && fr.shown) || (fr.kind === 'run' && fr.shown && !fr.sum) || (fr.kind === 'ex' && fr.klass && fr.revealed));
-    fit(open ? 1 : 3);
+    tidyFigs(root);
+    refit();
   }
-  /** สไลด์ต้องพอดีจอที่ฉาย: ถ้าเนื้อหาสูงเกินการ์ด ย่อตัวหนังสือและภาพโน้ตลงทีละระดับ (จอแคบปล่อยให้เลื่อนทั้งหน้า) */
-  function fit(max) {
+  /** ภาพโน้ตบนจอที่ฉายต้องเห็นครบโดยไม่ต้องเลื่อนด้านข้าง (ตัววาดโน้ตออกแบบมาให้มือถือเลื่อนดูท่อนยาว และเติมคำว่า "เลื่อนดูโน้ตต่อ" ไว้ใต้ภาพ)
+      - ภาพหลายบรรทัด: คำบอกนั้นไปกินช่องของตาราง ทำให้ตัวเลือก A B C D เรียงลงมาแถวเดียวจนล้นจอ จึงเอาออก ภาพย่อให้พอดีช่องเสมอ (css/teach.css) ถ้าบรรทัดยาวจนต้องย่อเกินราวหนึ่งในสาม เปลี่ยนเป็นแถวละบรรทัดเต็มความกว้าง
+      - บรรทัดเดี่ยวที่กว้างกว่ากรอบ: ขยายกรอบเต็มความกว้างของการ์ดแล้วย่อภาพให้พอดี (ตัวอย่างทีละขั้นย้ายภาพขึ้นไปอยู่เหนือขั้นตอน) ไม่แตะช่วงลองกดเอง ซึ่งตำแหน่งแตะต้องตรงกับภาพ */
+  function tidyFigs(root) {
+    root.querySelectorAll('.tc-card .staff-multi').forEach((box) => {
+      [...box.children].forEach((x) => { if (x.classList.contains('staff-hint')) x.remove(); });
+      const long = [...box.querySelectorAll('.sm-staff')].some((st) => { const svg = st.querySelector('svg'), w = svg ? parseFloat(svg.getAttribute('width')) || 0 : 0; return st.clientWidth > 0 && w > st.clientWidth * 1.5; });
+      if (long) box.classList.add('tc-onecol');
+    });
+    root.querySelectorAll('.tc-card .staff:not(.staff-multi):not(.sm-staff)').forEach((st) => {
+      if (st.closest('.tp-try')) return;
+      const svg = st.querySelector(':scope > svg'), w = svg ? parseFloat(svg.getAttribute('width')) || 0 : 0;
+      if (!st.clientWidth || w <= st.clientWidth + 4) return;
+      st.classList.add('tc-fitw');
+      const fig = st.closest('.tc-exfig');
+      if (fig && fig.parentNode && w > st.clientWidth * 1.25) fig.parentNode.classList.add('nofig');
+    });
+    root.querySelectorAll('.tc-card .staff-hint').forEach((h) => {
+      const st = h.previousElementSibling;
+      if (!st || !st.classList.contains('staff') || st.classList.contains('tc-fitw') || st.scrollWidth <= st.clientWidth + 4) h.remove();
+    });
+  }
+  /** เลือกขนาดของสิ่งที่อยู่บนจอ (เรียกหลังวาดทุกครั้ง และเมื่อขนาดหน้าต่างเปลี่ยน เช่นกดเต็มจอ)
+      กติกา: กดเฉลยแล้วโจทย์ต้องไม่เปลี่ยนขนาดและไม่ขยับ นักเรียนกำลังมองตัวเลือกอยู่
+      - โจทย์ที่ทั้งห้องตอบ: วัดเฉพาะส่วนโจทย์เหมือนตอนยังไม่เฉลย คำอธิบายต่อท้ายด้านล่าง ยาวได้ เลื่อนอ่านได้
+      - คำถามถามทั้งห้อง: คำเฉลยสั้น จองที่ไว้ตั้งแต่แรก (ดู askHTML) ถ้าจองแล้วไม่พอดีจอจึงเลิกจอง ให้คำถามใหญ่ไว้ก่อน */
+  function refit() {
+    const fr = cur(), card = document.querySelector('.tc-card'); if (!card) return;
+    if (fr && fr.kind === 'ask') {
+      const slot = card.querySelector('.tc-slot'); if (slot) slot.classList.remove('tc-noghost');
+      fit(2, true);
+      if (slot && slot.querySelector('.tc-ghost') && card.scrollHeight - card.clientHeight > 2) { slot.classList.add('tc-noghost'); fit(3, true); }
+      return;
+    }
+    const kq = !!fr && (fr.kind === 'q' || (fr.kind === 'run' && !fr.sum) || (fr.kind === 'ex' && fr.klass));
+    fit(3, !!fr, kq ? { reserve: RESERVE, reveal: !!shownOf(fr) } : null);
+  }
+  /** สไลด์ต้องพอดีจอที่ฉาย: ถ้าเนื้อหาสูงเกินการ์ด ย่อตัวหนังสือและภาพโน้ตลงทีละระดับ (จอแคบปล่อยให้เลื่อนทั้งหน้า)
+      o.reveal = โจทย์ที่เฉลยแล้ว: วัดโดยซ่อนกล่องคำตอบและใส่บรรทัดเดิมของตอนยังไม่เฉลยแทน ผลจึงเท่ากับก่อนเฉลยทุกครั้ง
+      o.reserve = ที่ว่างที่เผื่อไว้ให้หัวกล่องคำตอบตอนเลือกขนาดขยาย */
+  function fit(max, grow, o) {
     const card = document.querySelector('.tc-card'); if (!card) return;
+    const main = card.querySelector('.tc-main'); if (main) { main.style.zoom = ''; main.style.paddingBottom = ''; }
     card.classList.remove('tc-fit1', 'tc-fit2', 'tc-fit3');
+    const ans = o && o.reveal && main ? main.querySelector('.tc-answer') : null;
+    if (ans) ans.style.zoom = '';
     if (window.innerWidth <= 900) return;
-    for (let i = 1; i <= max && card.scrollHeight - card.clientHeight > 2; i++) { card.classList.remove('tc-fit' + (i - 1)); card.classList.add('tc-fit' + i); }
-    const main = card.querySelector('.tc-main'); // ยังสูงเกิน (เช่น โจทย์ที่มีบรรทัดโน้ต 4 ถึง 5 แถว): ย่อทั้งก้อนลงอีกไม่เกินราวหนึ่งในสี่
-    if (main && max >= 3) for (const z of [0.92, 0.84, 0.76]) { if (card.scrollHeight - card.clientHeight <= 2) break; main.style.zoom = z; }
+    let hold = null;
+    if (ans) { hold = document.createElement('p'); hold.className = 'tc-hold'; hold.textContent = HOLD_Q; ans.parentNode.insertBefore(hold, ans); ans.style.display = 'none'; }
+    const over = () => card.scrollHeight - card.clientHeight > 2;
+    let shrunk = false;
+    for (let i = 1; i <= max && over(); i++) { card.classList.remove('tc-fit' + (i - 1)); card.classList.add('tc-fit' + i); shrunk = true; }
+    // ยังสูงเกิน (เช่น โจทย์ที่มีบรรทัดโน้ต 4 ถึง 5 แถว): ย่อทั้งก้อนลงอีกไม่เกินราวหนึ่งในสี่
+    if (main && max >= 3) for (const z of [0.92, 0.84, 0.76]) { if (!over()) break; main.style.zoom = z; shrunk = true; }
+    // มีที่เหลือ: ขยายทั้งก้อน (ตัวหนังสือ ตาราง ภาพโน้ต) ให้อ่านได้จากหลังห้อง เลือกขนาดใหญ่สุดที่ยังไม่ล้นทั้งแนวตั้งและแนวนอน
+    // ไม่ขยายช่วงลองกดเอง (ตำแหน่งแตะต้องตรงกับภาพ) และไม่ขยายตัวอย่างทีละขั้น (เนื้อหาเพิ่มทีละบรรทัด ขนาดจะกระโดด)
+    if (main && grow && !shrunk && !over() && !card.querySelector('.tp-try, .tc-ex')) {
+      let got = '';
+      for (const z of GROW) { main.style.zoom = z; main.style.paddingBottom = o && o.reserve ? `${Math.round(o.reserve / z)}px` : ''; if (!over() && main.scrollWidth <= main.clientWidth + 2) { got = z; break; } }
+      main.style.paddingBottom = ''; main.style.zoom = got;
+    }
+    // กล่องคำตอบและคำอธิบายใช้ขนาดปกติเสมอ ไม่ขยายหรือย่อตามโจทย์ (คำอธิบายยาว ขยายแล้วต้องเลื่อนไกล ย่อแล้วอ่านไม่ออก)
+    if (ans) { hold.remove(); ans.style.display = ''; const z = +main.style.zoom; if (z && z !== 1) ans.style.zoom = String(Math.round(1000 / z) / 1000); }
   }
 
   /* ---------- กระดานโน้ต ---------- */
@@ -519,12 +631,14 @@
     const p = T.p;
     box.innerHTML = `<div class="tc-ppage"><p class="tc-kicker">${esc(T.c.title)}</p><h1>${esc(T.u.title)}</h1>
         ${p ? `<p><b>เมื่อจบบทนี้ นักเรียนจะ</b></p><ol>${p.goals.map((g) => `<li>${esc(g)}</li>`).join('')}</ol><p><b>แผนของทั้งบท</b> ${p.t} นาที · <b>การบ้านที่แนะนำ</b> ${esc(p.hw)} · <b>เกณฑ์ผ่าน</b> ${esc(p.pass)}</p>` : ''}</div>`
-      + T.steps.map((s, i) => `<div class="tc-ppage"><h2>${s.intro ? esc(s.title) : `ขั้นที่ ${stepNo(i)} ${esc(s.title)}`}<small>ราว ${s.mins} นาที</small></h2>
+      + T.steps.map((s, i) => (s.kind === 'review' ? '' : `<div class="tc-ppage"><h2>${s.intro ? esc(s.title) : `ขั้นที่ ${stepNo(i)} ${esc(s.title)}`}<small>ราว ${s.mins} นาที</small></h2>
+          ${s.kind === 'practice' ? `<div class="tc-pcard"><div class="lesson-body">${practiceListHTML(s)}</div></div>` : ''}
           ${s.cards.map((cd, k) => `<div class="tc-pcard">${cd.head && (k === 0 || s.cards[k - 1].head !== cd.head) ? `<p class="tc-label">${esc(cd.head)}</p>` : ''}<div class="lesson-body">${cd.full || cd.html}</div></div>`).join('')}
           ${s.asks.map((a) => `<div class="tc-pask"><p><b>ถามทั้งห้อง</b> ${a.q}</p><div class="tc-pans"><b>เฉลย</b> ${a.a}</div></div>`).join('')}
           ${s.note.ask.length || s.note.miss.length ? `<div class="tc-pnote"><b>โน้ตครู</b> ${s.note.miss.map(([a, b]) => `${missText(a)} ${esc(b)}`).concat(s.note.ask.map((t) => 'ถามต่อ: ' + esc(t))).join(' · ')}</div>` : ''}
-          ${hasPool(s) ? `<p class="tc-ppool">โจทย์ของขั้นนี้: เปิดชุดสอนบนเว็บแล้วกด “อีกตัวอย่าง” หรือ “ให้ทุกคนตอบ” ได้ไม่จำกัด</p>` : ''}</div>`).join('')
-      + `<p class="tc-pfoot">${esc(T.c.title)} · ${esc(T.u.title)} · ${CREDIT}</p>`;
+          ${hasPool(s) ? `<p class="tc-ppool">โจทย์ของขั้นนี้: เปิดชุดสอนบนเว็บแล้วกด “อีกตัวอย่าง” หรือ “ให้ทุกคนตอบ” ได้ไม่จำกัด</p>` : ''}</div>`)).join('')
+      // เบราว์เซอร์ที่พิมพ์เครดิตไว้ที่ขอบล่างของทุกหน้าได้ (กติกา @page ใน css/teach.css · Chrome และ Edge รุ่น 131 ขึ้นไป) ไม่ต้องมีบรรทัดเครดิตท้ายชุดอีก ไม่งั้นบางบทได้หน้าสุดท้ายที่มีแต่บรรทัดนี้
+      + (window.CSSMarginRule ? '' : `<p class="tc-pfoot">${esc(T.c.title)} · ${esc(T.u.title)} · ${CREDIT}</p>`);
     document.body.appendChild(box); document.body.classList.add('tc-printing');
     box.querySelectorAll('.lesson-staff[data-n]').forEach((el) => { try { Music.renderStaff(el, JSON.parse(el.dataset.n)); } catch (e) { (el.closest('figure') || el).remove(); } });
     box.querySelectorAll('.tp-listen, .tp-try, .play-row').forEach((x) => x.remove());
@@ -578,7 +692,7 @@
     if (a === 'resume') { const i = Math.min(T.steps.length - 1, Math.max(T.first, T.doneTo + 1)); T.passedStop = true; T.pos = { s: i, f: 0 }; return enter(); }
     if (a === 'sheet') return openSheet(t.dataset.set);
     if (a === 'audio') { const q = classQ(fr) || (fr && fr.q); if (q && q.audio) { Music.play(q.audio); t.textContent = '↻ ฟังอีกครั้ง'; } return; }
-    if (a === 'both') { const q = fr && fr.q, two = q && twoNotes(q); if (two) { try { Music.play([{ notes: two.map((k) => Music.midi(k)), dur: 1.5 }]); } catch (err) { /* ไม่มีเสียง */ } } return; }
+    if (a === 'both') { const q = classQ(fr) || (fr && fr.q), two = q && twoNotes(q); if (two) { try { Music.play([{ notes: two.map((k) => Music.midi(k)), dur: 1.5 }]); } catch (err) { /* ไม่มีเสียง */ } } return; }
     if (a === 'more' && fr && fr.kind === 'ex' && s) { leaveFrame(fr); const q = drawQ(s, s.pool.gens.length ? 'gen' : '', true); if (q) { fr.q = q; fr.n++; fr.shown = 0; fr.klass = false; fr.revealed = false; } return enter(); }
     if (a === 'askall' && fr && fr.kind === 'ex' && fr.q) { fr.klass = true; fr.revealed = false; fr.q = { ...fr.q, _k: undefined, _done: false }; return enter(); }
     if (a === 'same' && fr && s) {
@@ -588,6 +702,7 @@
       return enter();
     }
     if (a === 'again' && fr && fr.kind === 'run') { fr.list = null; return enter(); }
+    if (a === 'skiprev' && fr && fr.review) { leaveFrame(fr); T.pos = { s: afterReview(), f: 0 }; return enter(); }
     if (a === 'b-clef') { T.board.clef = t.dataset.v; T.board.notes = []; return draw(); }
     if (a === 'b-mode') { T.board.mode = t.dataset.v; return draw(); }
     if (a === 'b-acc') { T.board.acc = t.dataset.v; return draw(); }
@@ -610,6 +725,9 @@
     else if (e.key === 'n' || e.key === 'N' || e.key === 'ื') { T.notes = !T.notes; put('cn_tc_notes', T.notes); draw(); }
     else if (e.key === 'b' || e.key === 'B' || e.key === 'ิ') { T.board = T.boardKeep || newBoard(); draw(); }
   });
+  // ขนาดหน้าต่างเปลี่ยน (กดเต็มจอ หมุนจอ ต่อโปรเจกเตอร์): เลือกขนาดใหม่ทันที ไม่ต้องรอกดปุ่มถัดไป
+  let rz = 0;
+  window.addEventListener('resize', () => { if (!T || !document.querySelector('main.tc')) return; clearTimeout(rz); rz = setTimeout(() => { if (T && document.querySelector('main.tc')) refit(); }, 120); });
   window.addEventListener('hashchange', () => {
     if (/^#\/(admin\/deck|deck-demo)\//.test(location.hash)) return;
     if (T) { save(); if (T.board) T.boardKeep = T.board; }

@@ -76,6 +76,7 @@ main.tc:-webkit-full-screen { background: var(--tc-stage); overflow-y: auto; }
 .tc-body ul, .tc-body ol { margin: .2em 0; padding-left: 1.25em; }
 .tc-body li { margin: .25em 0; }
 .tc-body .tc-introlist { margin-top: .1em; } .tc-body .tc-introlist li { margin: .42em 0; }
+.tc-body .tc-sets { margin: .5em 0 0; padding-left: 1.3em; } .tc-body .tc-sets li { margin: .4em 0; }
 .tc-body .tp-piano { max-width: 460px !important; }
 .tc-body .chain span.on { color: #fff; }
 
@@ -103,6 +104,17 @@ main.tc:-webkit-full-screen { background: var(--tc-stage); overflow-y: auto; }
 /* ภาพโน้ตหลายบรรทัด (ต้นฉบับกับตัวเลือก A B C): วางสองคอลัมน์ให้ไม่สูงเกินจอ */
 .tc-card .staff-multi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 14px; align-items: start; }
 .tc-card .staff-multi .sm-item { min-width: 0; }
+.tc-card .staff-multi.tc-onecol { grid-template-columns: minmax(0, 1fr); } /* บรรทัดยาว: แถวละบรรทัดเต็มความกว้าง (teach.js ใส่ให้) */
+/* ภาพหลายบรรทัดย่อให้พอดีช่องเสมอ ไม่เลื่อนด้านข้าง (ตัววาดโน้ตตั้ง max-width: none ไว้ในตัวภาพเมื่อบรรทัดยาว จึงต้องใช้ !important) */
+.tc-card .staff-multi .sm-staff svg { max-width: 100% !important; height: auto !important; flex-shrink: 1 !important; }
+.tc-card .tc-qstaff.staff-multi { max-width: none; }
+/* บรรทัดเดี่ยว: ภาพย่อให้พอดีกรอบเสมอ ไม่เลื่อนด้านข้าง (รวมตอนที่สไลด์ถูกขยายแล้วกรอบแคบลง) ยกเว้นช่วงลองกดเอง ซึ่งตำแหน่งแตะต้องตรงกับภาพ
+   ภาพที่กว้างกว่ากรอบมาก teach.js ใส่ tc-fitw ให้กรอบกว้างเต็มการ์ด */
+.tc-card .staff:not(.staff-multi):not(.tp-staffbox) > svg { max-width: 100% !important; height: auto !important; flex-shrink: 1 !important; }
+.tc-card .staff.tc-fitw { max-width: none; }
+/* ภาพโจทย์หลายบรรทัด: หลังเฉลย js/tap.js เติมปุ่มฟังท้ายบรรทัดที่มีโน้ตให้เล่น จองที่ท้ายทุกบรรทัดไว้เสมอ และวางปุ่มในที่ที่จองไว้ ภาพจึงไม่เปลี่ยนขนาดตอนกดเฉลย ไม่ว่าบรรทัดนั้นจะมีปุ่มหรือไม่ */
+.tc-card .tc-qstaff.staff-multi .sm-item { position: relative; padding-right: 42px; }
+.tc-card .tc-qstaff.staff-multi .sm-item > .tp-play-row { position: absolute; right: 0; top: 50%; margin-top: -17px; width: 34px; height: 34px; min-height: 0; padding: 0; }
 .tc-body figure.ex-fig:has(.lesson-staff ~ .lesson-staff) { display: grid; grid-template-rows: auto auto; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px 12px; }
 .tc-body figure.ex-fig:has(.lesson-staff ~ .lesson-staff) figcaption { grid-column: 1 / -1; grid-row: 3; }
 
@@ -135,6 +147,18 @@ main.tc:-webkit-full-screen { background: var(--tc-stage); overflow-y: auto; }
 .tc-answer .tc-alabel { font-size: .8em; font-weight: 700; letter-spacing: .05em; color: var(--tc-green); }
 .tc-answer .ex { margin-top: 8px; } .tc-answer .explain { font-size: .96em; }
 .tc-answer .staff { max-width: 420px; }
+/* โจทย์ที่ทั้งห้องตอบ: กล่องคำตอบใช้ขนาดคงที่ ไม่ขึ้นกับระดับย่อของการ์ด (teach.js ชดเชย zoom ของโจทย์ให้แล้ว) */
+.tc-card.k-q .tc-answer, .tc-card.k-run .tc-answer, .tc-card.k-ex .tc-answer { font-size: clamp(.96rem, 1.3vw, 1.2rem); }
+.tc-answer .tc-ahead { display: block; font-size: 1.2em; line-height: 1.4; }
+.tc-alisten { float: right; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin: -2px 0 6px 14px; }
+.tc-alisten:empty { display: none; }
+.tc-alisten .tp-listen, .tc-alisten .tc-pill { margin: 0; align-self: center; }
+/* คำถามถามทั้งห้อง: คำเฉลยจองที่ไว้ตั้งแต่ก่อนกดเฉลย (มองไม่เห็น) ข้อความรอทับอยู่ในที่เดียวกัน กดเฉลยแล้วคำถามจึงไม่ขยับ */
+.tc-slot { position: relative; }
+.tc-slot > .tc-hold { position: absolute; left: 0; right: 0; top: 0; }
+.tc-slot .tc-ghost { visibility: hidden; }
+.tc-slot.tc-noghost .tc-ghost { display: none; }
+.tc-slot.tc-noghost > .tc-hold { position: static; }
 .tc-qstaff { margin: 12px 0 0; max-width: 560px; }
 .tc-main > .tp-listen { align-self: flex-start; margin-top: 8px; }
 .tc-main > .tc-pill { margin-top: 8px; }
@@ -144,7 +168,8 @@ main.tc:-webkit-full-screen { background: var(--tc-stage); overflow-y: auto; }
 .tc-ch { display: flex; gap: 10px; align-items: baseline; padding: 8px 14px; border-radius: 12px; background: #fff; border: 1px solid var(--line-2); font-size: .9em; line-height: 1.4; min-width: 0; overflow-wrap: anywhere; }
 .tc-choices.big .tc-ch { padding: 12px 16px; font-size: 1em; }
 .tc-ch span { flex: none; font-weight: 700; color: var(--tc-wine); } .tc-ch b { font-weight: 500; }
-.tc-ch.right { background: var(--tc-greenbg); border-color: var(--tc-green); } .tc-ch.right b { font-weight: 700; } .tc-ch.right span { color: var(--tc-green); }
+/* ตัวเลือกที่ถูก: หนาขึ้นด้วยเส้นขอบตัวอักษร ไม่เปลี่ยนน้ำหนักฟอนต์ (ฟอนต์หนากว้างกว่า ทำให้ข้อความขึ้นบรรทัดใหม่และตัวเลือกขยับตอนกดเฉลย) */
+.tc-ch.right { background: var(--tc-greenbg); border-color: var(--tc-green); } .tc-ch.right b { -webkit-text-stroke: .55px currentColor; } .tc-ch.right span { color: var(--tc-green); }
 .tc-ch.dim { opacity: .55; }
 .tc-sum { display: grid; gap: 8px; margin: 12px 0; max-width: 560px; }
 .tc-sumrow { display: grid; grid-template-columns: 52px minmax(0, 1fr) 96px; gap: 10px; align-items: center; font-size: .9em; }
@@ -225,6 +250,7 @@ main.tc:-webkit-full-screen { background: var(--tc-stage); overflow-y: auto; }
   .tc-card { padding: 16px 16px 14px; min-height: 52vh; max-height: none; overflow: visible; font-size: 1rem; }
   .tc-side { max-height: none; padding: 16px; }
   .tc-nav { margin: 14px -16px -14px; padding: 10px 16px 12px; bottom: 0; }
+  .tc-slot .tc-ghost { display: none; } .tc-slot > .tc-hold { position: static; }
   .tc-top { padding: 8px 10px; gap: 6px 8px; font-size: .84rem; }
   .tc-unit { max-width: 62vw; } .tc-where { max-width: 92vw; flex: 1 1 100%; order: 5; }
   .tc-sp { display: none; }
@@ -271,5 +297,6 @@ main.tc:-webkit-full-screen { background: var(--tc-stage); overflow-y: auto; }
   .tc-pask { margin: 6pt 0; padding: 5pt 8pt; border: .8pt solid #999; border-radius: 4pt; break-inside: avoid; } .tc-pask p { margin: 0 0 3pt; } .tc-pans { font-size: 10pt; color: #222; } .tc-pans p { display: inline; }
   .tc-pnote { margin: 6pt 0; font-size: 10pt; color: #333; } .tc-pnote b { color: #7b2d3b; }
   .tc-ppool { font-size: 9pt; color: #555; margin: 4pt 0 0; }
-  .tc-pfoot { margin: 14pt 0 0; padding-top: 5pt; border-top: .6pt solid #999; font-size: 8.5pt; color: #444; text-align: center; }
+  /* บรรทัดเครดิตท้ายชุดต้องไม่ตกไปอยู่หน้าใหม่ตามลำพัง (เคยได้หน้าสุดท้ายที่มีแต่บรรทัดนี้) */
+  .tc-pfoot { margin: 14pt 0 0; padding-top: 5pt; border-top: .6pt solid #999; font-size: 8.5pt; color: #444; text-align: center; break-before: avoid; page-break-before: avoid; }
 }
