@@ -105,6 +105,7 @@
     ['เพิ่งเริ่ม', [['basics', 'พื้นฐานดนตรี เริ่มจากศูนย์', 'ยังอ่านโน้ตไม่ออกก็เริ่มได้ บรรทัด 5 เส้น ชื่อโน้ต จังหวะ'], ['kids', 'ดนตรีสำหรับเด็ก 4–9 ปี', 'ฟังเสียงแล้วเลือกรูป เริ่มอ่าน โด เร มี']]],
     ['สอบเกรด ABRSM', [['abrsm14', 'ABRSM Theory เกรด 1–4', 'ไล่ทีละเกรด โจทย์อังกฤษ เฉลยไทยและอังกฤษ'], ['abrsm', 'ABRSM Theory เกรด 5', 'ครบ 9 บท มีข้อสอบจำลอง 75 คะแนนแบบสอบจริง']]],
     ['สอบเข้า', [['tpat22', 'TPAT22 ดนตรี', 'ตามโครงสร้างข้อสอบ ทั้งดนตรีสากลและดนตรีไทย'], ['uni', 'สอบตรงคณะดนตรี', 'ทฤษฎี โสตทักษะ ประวัติดนตรี และเตรียมสอบปฏิบัติ'], ['band', 'ดุริยางค์ทหาร 3 เหล่าทัพ', 'ทฤษฎี บันไดเสียง โสตประสาท และข้อมูลรับสมัคร']]],
+    ['ระดับมหาวิทยาลัย', [['harmony', 'Harmony เสียงประสาน 4 แนว', 'เลขโรมัน การเขียน 4 แนว เคเดนซ์ จนถึงการเปลี่ยนกุญแจเสียง']]],
     ['ฝึกทักษะ', [['ear', 'ฝึกหู 3 ระดับ', 'กดฟังเสียงในเว็บ สุ่มเสียงใหม่ทุกครั้ง'], ['clarinet', 'คลาริเน็ตและเครื่องลมไม้', 'รู้จักเครื่อง ช่วงเสียง และการทดเสียง']]],
   ];
   const goalsHTML = (hrefOf, withTools) => GOALS.map(([g, items]) => {
@@ -155,8 +156,8 @@
     const f = X.takeFlash(), open = OPEN_CODE || !!f.msg; OPEN_CODE = false;
     const pay = X.PAY();
     const live = COURSES.filter((c) => !c.comingSoon);
-    const chipName = { tpat22: 'TPAT22 ดนตรี', abrsm: 'ABRSM Theory Grade 5', abrsm14: 'ABRSM Theory Grade 1–4', uni: 'สอบตรงคณะดนตรี', band: 'ดุริยางค์ทหาร', basics: 'พื้นฐานดนตรี', ear: 'ฝึกหู', clarinet: 'คลาริเน็ต', kids: 'ดนตรีเด็กเล็ก' };
-    const chips = ['tpat22', 'abrsm', 'abrsm14', 'uni', 'band', 'basics', 'ear', 'clarinet', 'kids'].filter((id) => X.courseById(id) && X.PREVIEW[id]).map((id) => `<a href="${pageURL(id)}" style="--c:${X.PREVIEW[id].color}"><i></i>${chipName[id]}</a>`).join('');
+    const chipName = { tpat22: 'TPAT22 ดนตรี', abrsm: 'ABRSM Theory Grade 5', abrsm14: 'ABRSM Theory Grade 1–4', uni: 'สอบตรงคณะดนตรี', band: 'ดุริยางค์ทหาร', basics: 'พื้นฐานดนตรี', ear: 'ฝึกหู', clarinet: 'คลาริเน็ต', kids: 'ดนตรีเด็กเล็ก', harmony: 'Harmony 4 แนว' };
+    const chips = ['tpat22', 'abrsm', 'abrsm14', 'uni', 'harmony', 'band', 'basics', 'ear', 'clarinet', 'kids'].filter((id) => X.courseById(id) && X.PREVIEW[id]).map((id) => `<a href="${pageURL(id)}" style="--c:${X.PREVIEW[id].color}"><i></i>${chipName[id]}</a>`).join('');
     const nums = { c: live.length, l: fmtN(live.reduce((n, c) => n + c.units.filter((u) => u.lesson || u.hasLesson).length, 0)), s: fmtN(live.reduce((n, c) => n + X.allSets(c).length, 0)) };
     X.$app.innerHTML = `${pubTop('<button class="link desk-only" data-ux="to-courses">คอร์ส</button><a href="#/teachers">สำหรับครู</a><button class="btn sm" data-ux="code-open">เข้าเรียน</button>')}
       <div class="landing lp">

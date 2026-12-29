@@ -45,6 +45,7 @@
   const keyAlt = (key) => { const k = KS[key], o = {}; if (k) (k > 0 ? SHARPS.slice(0, k) : FLATS.slice(0, -k)).forEach((L) => { o[L] = k > 0 ? 1 : -1; }); return o; };
 
   function score(n) {
+    if (n && n.grand) return M.grandScore ? M.grandScore(n) : null;
     if (!n || n.multi || n.multiRest || !Array.isArray(n.notes) || !n.notes.length) return null;
     const tup = {}; (n.tuplets || []).forEach((t) => { for (let i = t.start; i < t.start + t.count; i++) tup[i] = (t.occupied || 2) / t.count; });
     const tiedTo = {}; (n.ties || []).forEach(([a, b]) => { tiedTo[b] = a; });
@@ -185,7 +186,7 @@
   }
 
   /* ---------- ปุ่มฟังใต้ภาพโน้ต: เสียบที่ Music.renderStaff จึงได้ทุกหน้าโดยไม่ต้องแก้หน้าเหล่านั้น ---------- */
-  const LISTEN_LABEL = { rhythm: 'ฟังจังหวะนี้', chord: 'ฟังเสียงคอร์ดนี้', pitch: 'ฟังเสียงโน้ตนี้', tune: 'ฟังเสียงโน้ตนี้' };
+  const LISTEN_LABEL = { harmony: 'ฟังเสียงนี้', rhythm: 'ฟังจังหวะนี้', chord: 'ฟังเสียงคอร์ดนี้', pitch: 'ฟังเสียงโน้ตนี้', tune: 'ฟังเสียงโน้ตนี้' };
   // ภาพประกอบบทเรียน เฉลย และคลังศัพท์ ใส่ปุ่มเสมอ · ภาพของโจทย์ ใส่เมื่อเฉลยแล้วเท่านั้น (ก่อนตอบ เสียงอาจบอกคำตอบ)
   function wantsListen(el) {
     if (el.closest('.sm-item, .sheet, .tp-try, .tp-in, .gm-m')) return false;

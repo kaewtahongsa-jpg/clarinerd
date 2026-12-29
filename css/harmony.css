@@ -1,0 +1,163 @@
+/* harmony.css — เลขโรมันพร้อมตัวเลขซ้อน และภาพบรรทัดคู่หลายภาพ (js/harmony.js) */
+.rn { font-family: 'Times New Roman', Times, serif; font-size: 1.08em; white-space: nowrap; }
+.rn .fb { display: inline-flex; flex-direction: column; vertical-align: middle; font-size: .62em; line-height: 1; margin: 0 1px; text-align: center; }
+.rn .fb sup, .rn .fb sub { font-size: 1em; line-height: 1; position: static; vertical-align: baseline; }
+.rn .fb.one { vertical-align: super; }
+.staff.staff-multi-grand { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--hm-col, 250px)), 1fr)); gap: 8px; }
+.staff.staff-multi-grand .sm-item { flex-direction: column; align-items: stretch; gap: 0; }
+.staff.staff-multi-grand .sm-label { text-align: left; min-width: 0; }
+
+/* โน้ตที่กำลังดังในภาพบรรทัดคู่: เพิ่มขอบเรืองบาง ๆ เพราะภาพของคอร์สนี้ระบายสีโน้ตไว้ก่อนแล้ว (แดง น้ำเงิน เขียว) สีอย่างเดียวจึงบอกไม่พอ */
+.staff.staff-grand .vf-stavenote.tp-now { filter: drop-shadow(0 0 1.6px #0a8a3b) drop-shadow(0 0 1.6px #0a8a3b); }
+
+/* หน้าสอนของครู (css/teach.css ย่อภาพโน้ตตอนสไลด์สูงเกินการ์ด โดยคิดจากภาพบรรทัดเดียว): ภาพบรรทัดคู่สูงราวสองเท่า จึงตั้งเพดานความสูงของตัวเอง ไม่งั้นภาพเล็กจนอ่านไม่ออกจากหลังห้อง
+   ส่วนภาพในช่องลองเขียนเองมีเพดานของตัวเองที่สูงกว่า เพราะครูต้องชี้โน้ตทีละตัว (กล่องบอกให้หน้าสอนจัดขนาดใหม่เองหลังวาดเสร็จ ดู tellTeach ใน js/harmony-write.js) */
+.tc-card.tc-fit1 .staff.staff-grand svg { max-height: 300px; }
+.tc-card.tc-fit2 .staff.staff-grand svg { max-height: 260px; }
+.tc-card.tc-fit3 .staff.staff-grand svg { max-height: 220px; }
+.tc-card .hm-write .hw-staff.staff-grand svg { max-height: none; }
+.tc-card .hm-write .hw-ans .hw-staff.staff-grand svg { max-height: 230px; }
+/* ภาพเทียบหลายช่อง (เช่น การเคลื่อนที่สี่แบบ) ในหน้าสอน: หน้าสอนจัดเป็นสองช่องต่อแถวเสมอ ภาพบรรทัดคู่สี่ภาพจึงสูงสองแถวจนต้องย่อทั้งสไลด์ ให้เรียงตามความกว้างของภาพแทน */
+.tc-card .staff-multi.staff-multi-grand:not(.tc-onecol) { grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--hm-col, 250px)), 1fr)); }
+
+/* =========================================================
+   ลองเขียนเอง (js/harmony-write.js) 28 ธ.ค. 2569
+   หน้าตาตามช่วง "ลองกดเอง" ใน css/tap.css (.tp-try) · ใช้ตัวแปรสีของเว็บ ทั้งโหมดมืดและโหมดสว่าง
+   ปุ่มทุกปุ่มสูงอย่างน้อย 44px ให้กดด้วยนิ้วได้ · จอ 360px ไม่ล้นด้านข้าง
+   ========================================================= */
+.hm-write { margin: 18px 0; padding: 16px; border-radius: 14px; border: 1px solid var(--line-2); background: var(--paper-2); -webkit-user-select: none; user-select: none; min-width: 0; }
+.hm-write[hidden] { display: none; }
+.hm-write button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.hw-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.hw-top .hw-title { font-size: 1.02rem; color: var(--ink); }
+.hw-badge { flex: none; padding: 2px 11px; border-radius: 999px; background: var(--gold); color: #000; font: 700 .76rem var(--sans); }
+html[data-theme="light"] .hw-badge { background: #1ed760; }
+.hw-done { flex: none; padding: 1px 10px; border-radius: 999px; border: 1px solid var(--good); color: var(--good); font: 700 .76rem var(--sans); }
+.hw-done[hidden] { display: none; }
+.hw-task { margin: 0 0 12px; font-size: .95rem; color: var(--ink-2); }
+.hm-write .hw-staff { margin-bottom: 10px; }
+
+/* ช่องที่ต้องเติม: หนึ่งแถวต่อหนึ่งคอร์ด */
+.hw-cells { display: grid; gap: 6px; }
+.hw-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; min-width: 0; }
+.hw-lab { flex: none; min-width: 7.2em; font-weight: 700; color: var(--ink); font-size: .93rem; }
+.hw-lab .rn { margin-left: 2px; }
+.hw-cell { min-height: 44px; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink); font: 600 .95rem var(--sans); cursor: pointer; transition: border-color .12s, background .12s; }
+.hw-cell:hover { border-color: var(--ink); }
+.hw-cell.empty { border-style: dashed; color: var(--muted); }
+.hw-cell.on { border: 2px solid var(--gold); padding: 7px 13px; background: var(--gold-soft); color: var(--ink); border-style: solid; }
+.hw-cell:focus-visible, .hw-k:focus-visible, .hw-prob:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* ปุ่มเลื่อนโน้ตและเครื่องหมาย */
+.hw-ctl { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--card); }
+.hw-now { flex: 1 1 110px; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.hw-now small { font-size: .82rem; color: var(--muted); min-height: 1.2em; }
+.hw-now b { font-size: 1.75rem; color: var(--ink); font-variant-numeric: tabular-nums; }
+.hw-keys { display: flex; flex-wrap: wrap; gap: 6px; }
+.hw-k { min-width: 46px; min-height: 46px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--paper-2); color: var(--ink); font: 700 1.15rem var(--sans); cursor: pointer; transition: border-color .12s, background .12s; }
+.hw-k:hover:not(:disabled) { border-color: var(--ink); }
+.hw-k:active:not(:disabled) { transform: scale(.96); }
+.hw-k:disabled { opacity: .38; cursor: default; }
+.hw-k.on { border-color: var(--gold); color: var(--gold); }
+.hw-k.hw-acc { font-size: 1.6rem; font-weight: 400; line-height: 1; }
+.hw-k.hw-del { font-size: .95rem; }
+
+/* ปุ่มตรวจ ฟัง เริ่มใหม่ ดูตัวอย่าง */
+.hw-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.hw-acts .btn { min-height: 44px; }
+.hw-acts .btn:not(.primary) { background: var(--card); }
+.hw-acts .btn.primary { min-width: 104px; }
+.hw-acts .btn.on { border-color: var(--gold); color: var(--gold); }
+.hw-hintbtn { min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--ink-2); font: 600 .9rem var(--sans); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; cursor: pointer; }
+.hw-hintbtn:hover { color: var(--ink); }
+.hw-hint { margin: 8px 0 0; padding: 9px 14px; border-radius: 10px; border: 1px dashed var(--gold); background: var(--card); font-size: .93rem; color: var(--ink-2); }
+.hw-hint[hidden] { display: none; }
+
+/* ผลการตรวจ */
+.hw-res:empty { display: none; }
+.hw-say { margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; background: var(--card); font-size: .95rem; color: var(--ink-2); }
+.hw-say b { color: var(--ink); }
+.hw-say.ask { border: 1px dashed var(--line-2); }
+.hw-say.ok { background: var(--good-bg); }
+.hw-say.ok b { color: var(--good); }
+.hw-say.warn { background: var(--mid-bg); }
+.hw-say.warn b { color: var(--mid); }
+.hw-say.no { background: var(--low-bg); }
+.hw-say.no b { color: var(--low); }
+.hm-write .hw-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.hw-prob { display: block; width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid var(--line); border-left: 4px solid var(--low); border-radius: 10px; background: var(--card); color: var(--ink-2); font: 400 .92rem/1.55 var(--sans); text-align: left; overflow-wrap: break-word; }
+.hm-write .hw-list li { margin: 0; padding: 0; }
+button.hw-prob { cursor: pointer; }
+button.hw-prob:hover { border-color: var(--ink); border-left-color: var(--low); }
+.hw-prob.warn, button.hw-prob.warn:hover { border-left-color: var(--mid); }
+.hw-prob b { color: var(--ink); margin-right: 4px; }
+
+/* ตัวอย่างคำตอบ */
+.hw-ans { margin: 14px 0 0; }
+.hw-ans[hidden] { display: none; }
+.hw-ans figcaption { margin: 0 0 6px; font-size: .88rem; color: var(--muted); text-align: center; }
+.hw-ans-play { display: flex; justify-content: center; }
+.hw-ans-play .btn { min-height: 44px; background: var(--card); }
+
+/* ลองเขียนเองในหน้าสอนของครู (จอสูง 700px ขึ้นไป): ภาพโน้ตอยู่บนเต็มความกว้างของการ์ด ครูชี้โน้ตได้และเห็นจากหลังห้อง
+   ช่องเติมเรียงเป็นคอลัมน์ต่อคอร์ดใต้ภาพ (ลำดับเดียวกับคอร์ดในภาพ) แล้วแถวปุ่มเลื่อนโน้ตกับแถวปุ่มตรวจอยู่ล่างสุด
+   ความสูงของภาพคิดจากความสูงของจอ ลบส่วนอื่นของหน้าสอนและปุ่มของกล่อง (--hw-n = จำนวนช่องเติมต่อคอร์ด ตั้งใน js/harmony-write.js) */
+@media (min-width: 901px) and (min-height: 700px) {
+  .tc-card .hm-write { margin: 6px 0; padding: 10px 14px; }
+  .tc-card .hm-write > .hw-top { margin-bottom: 2px; }
+  .tc-card .hm-write > .hw-task { margin-bottom: 6px; }
+  .tc-card .hm-write > .hw-staff { margin-bottom: 6px; }
+  .tc-card .hm-write > .hw-staff.staff-grand svg, .tc-card[class*="tc-fit"] .hm-write > .hw-staff.staff-grand svg { max-height: clamp(150px, calc(100vh - 530px - var(--hw-n, 2) * 42px), 330px); }
+  .tc-card .hm-write > .hw-cells { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+  .tc-card .hm-write .hw-row { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 4px; }
+  .tc-card .hm-write .hw-lab { min-width: 0; flex: none; text-align: center; font-size: .86rem; }
+  .tc-card .hm-write .hw-cell { min-height: 38px; padding: 4px 6px; font-size: .9rem; }
+  .tc-card .hm-write .hw-cell.on { padding: 3px 5px; }
+  .tc-card .hm-write.hw-few .hw-row { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 6px; }
+  .tc-card .hm-write.hw-few .hw-lab { flex: 1 1 100%; }
+  .tc-card .hm-write.hw-few .hw-cell { flex: 1 1 0; min-width: 92px; }
+  .tc-card .hm-write > .hw-ctl { margin-top: 8px; padding: 6px 10px; }
+  .tc-card .hm-write .hw-now { flex-direction: row; align-items: baseline; gap: 10px; }
+  .tc-card .hm-write .hw-now b { font-size: 1.3rem; }
+  .tc-card .hm-write .hw-k { min-width: 44px; min-height: 42px; }
+  .tc-card .hm-write > .hw-acts { margin-top: 8px; }
+  .tc-card .hm-write .hw-acts .btn, .tc-card .hm-write .hw-hintbtn { min-height: 40px; }
+}
+/* จอเตี้ย (โน้ตบุ๊กที่ไม่ได้เปิดเต็มจอ): วางภาพไว้ซ้าย ปุ่มไว้ขวา กล่องจะพอดีการ์ดโดยไม่ต้องเลื่อนไกล */
+@media (min-width: 901px) and (max-height: 699.98px) {
+  .tc-card .hm-write { margin: 8px 0; padding: 12px 14px; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); column-gap: 16px; align-items: start; }
+  .tc-card .hm-write > .hw-top, .tc-card .hm-write > .hw-task, .tc-card .hm-write > .hw-ans { grid-column: 1 / -1; }
+  .tc-card .hm-write > .hw-task { margin-bottom: 8px; }
+  .tc-card .hm-write > .hw-staff { grid-column: 1; grid-row: 3 / span 6; margin-bottom: 0; }
+  .tc-card .hm-write > .hw-cells, .tc-card .hm-write > .hw-ctl, .tc-card .hm-write > .hw-acts, .tc-card .hm-write > .hw-hint, .tc-card .hm-write > .hw-res { grid-column: 2; }
+  .tc-card .hm-write > .hw-ctl { margin-top: 8px; padding: 8px 10px; }
+  .tc-card .hm-write > .hw-acts { margin-top: 8px; }
+  .tc-card .hm-write .hw-now b { font-size: 1.15rem; }
+  .tc-card .hm-write .hw-lab { min-width: 0; flex: 1 1 100%; }
+  /* จอเตี้ยใช้เมาส์เป็นหลัก ปุ่มเตี้ยลงได้ กล่องจะพอดีการ์ดมากขึ้น */
+  .tc-card .hm-write { margin: 4px 0; padding: 8px 12px; }
+  .tc-card .hm-write > .hw-top { margin-bottom: 0; }
+  .tc-card .hm-write > .hw-task { margin-bottom: 4px; font-size: .9rem; }
+  .tc-card .hm-write .hw-cells { gap: 4px; }
+  .tc-card .hm-write .hw-cell { min-height: 34px; padding: 3px 10px; }
+  .tc-card .hm-write .hw-cell.on { padding: 2px 9px; }
+  .tc-card .hm-write > .hw-ctl { margin-top: 6px; padding: 4px 8px; }
+  .tc-card .hm-write .hw-k { min-width: 38px; min-height: 36px; }
+  .tc-card .hm-write > .hw-acts { margin-top: 6px; gap: 6px; }
+  .tc-card .hm-write .hw-acts .btn, .tc-card .hm-write .hw-hintbtn { min-height: 36px; }
+}
+@media (max-width: 520px) {
+  .hm-write { padding: 12px 10px; }
+  .hm-write .hw-staff { margin-left: -6px; margin-right: -6px; padding: 4px; }
+  .hw-lab { min-width: 0; flex: 1 1 100%; }
+  .hw-now { flex: 1 1 100%; flex-direction: row; align-items: baseline; gap: 10px; }
+  .hw-keys { width: 100%; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .hw-k { min-width: 0; padding: 0 4px; }
+  .hw-acts .btn { flex: 1 1 auto; padding-left: 14px; padding-right: 14px; }
+}
+@media print {
+  /* ใบงานในชุดสอนที่พิมพ์ (js/harmony-write.js เอาปุ่มออกแล้ว เหลือชื่อ โจทย์ และบรรทัดคู่ให้เติมด้วยดินสอ) */
+  .tc-print .hm-write.hw-print .hw-task { margin-bottom: 8px; }
+  .hm-write { background: none; border-color: #999; break-inside: avoid; }
+  .hm-write .hw-cells, .hm-write .hw-ctl, .hm-write .hw-acts, .hm-write .hw-hint, .hm-write .hw-res, .hm-write .hw-ans, .hm-write .hw-done { display: none !important; }
+}

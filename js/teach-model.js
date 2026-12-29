@@ -443,6 +443,22 @@
     'clarinet/c-transpose': { 'c-tr-gen:cTranspose': 5, 'c-tr-gen:cKeyTranspose': 3, 'c-tr-set': [1, 2, 3, 4, 5, 6, 7] },
     'clarinet/c-family': { 'c-family-set': [1, 2, 3, 4, 5] },
     'clarinet/c-history': { 'c-history-set': [1, 2, 3, 4, 5, 6] },
+    /* Harmony: เสียงประสาน 4 แนว (วาง 28 ธ.ค. 2569 โดยแชตที่สร้างคอร์ส c99af7cf) · ทุกชุดเป็นตัวสร้างโจทย์ จึงวางทีละตัว
+       ตัวที่สุ่มทั้งคีย์เมเจอร์และไมเนอร์ จำกัดเป็นคีย์เมเจอร์ ({ q: 'major' }) ในขั้นที่ยังไม่ได้สอนเรื่องนั้นในคีย์ไมเนอร์ แล้วไม่จำกัดในขั้นที่สอนคีย์ไมเนอร์
+       ขั้นที่ไม่มีโจทย์ (เช่น ขั้นแนะนำ ขั้นสรุป) ใช้คำถามลองคิดของบทเรียนและช่องลองเขียนเองแทน */
+    'harmony/h-1': { 'h1-a:hConsonance': 2, 'h1-a:hTriadQuality': 3, 'h1-b:hDiatonicQuality': { 4: { q: 'major' }, 5: '' }, 'h1-b:hDiatonicSpell': { 4: { q: 'major' }, 5: '' }, 'h1-b:hTriadInKey': { 4: { q: 'major' }, 5: '' } },
+    'harmony/h-2': { 'h2-a:hInversion': 2, 'h2-a:hRomanSATB': 4, 'h2-a:hBassNote': 4, 'h2-b:hFigMeaning': { 3: { q: '^ทรัยแอด|ไม่มีตัวเลข|ตัวเลขกำกับเบส 6(/4)? ใต้' }, 7: '' }, 'h2-b:hFigRealize': 6, 'h2-b:hFigFromChord': 7, 'h2-do:hKeyTone2': 4 },
+    'harmony/h-3': { 'h3-a:hRange': 2, 'h3-b:hCloseOpen': 4, 'h3-a:hVoicingError': 6, 'h3-b:hDoubledTone': 6, 'h3-b:hDoublingRule': 6, 'h3-a:hSpacingWhich': 7 },
+    'harmony/h-4': { 'h4-a:hMotion': 1, 'h4-a:hFindParallel': 3, 'h4-b:hLTResolve': 5, 'h4-b:hVLError': 6, 'h4-a:hCommonTone': 7, 'h4-b:hConnectRule': 7 },
+    'harmony/h-5': { 'h5-b:hFunction5': 1, 'h5-a:hPacIac': { 3: { q: 'major' }, 8: '' }, 'h5-a:hCadenceType': { 6: { q: 'major' }, 8: '' }, 'h5-b:hCadenceChords': { 6: { q: 'major' }, 8: '' }, 'h5-b:hCadenceNames': 7 },
+    'harmony/h-6': { 'h6-a:hSubstitute': { 5: { q: 'major' }, 8: '' }, 'h6-a:hNextChord': { 6: { q: 'major|ย้อนแผนผัง' }, 8: '' }, 'h6-a:hFunction6': { 6: { q: 'major' }, 8: '' }, 'h6-b:hAnalyze6': { 6: { q: 'major' }, 7: { q: 'major' }, 8: '' }, 'h6-b:hRootMotion': { 7: { q: 'major' }, 8: '' } },
+    'harmony/h-7': { 'h7-a:hNCTSpot': 1, 'h7-b:hSusType': 4, 'h7-b:hSusParts': 4, 'h7-a:hNCTType': 7, 'h7-a:hNCTDef': 7 },
+    'harmony/h-8': { 'h8-a:hSixFourResolve': [2, 7], 'h8-a:hSixFourType': 6, 'h8-b:hAnalyze8': 6 },
+    'harmony/h-9': { 'h9-a:hV7Spell': { 1: { q: '^V⁷ ของคีย์ \\S+ major' }, 3: { q: 'major' }, 4: '' }, 'h9-a:hV7Tendency': { 2: { q: 'คอร์ด V⁷ ของคีย์ \\S+ major' }, 3: { q: 'major' }, 4: '' }, 'h9-a:hV7ResolveError': { 2: { q: '^การคลี่คลาย V⁷ ไป I ' }, 3: { q: 'major' }, 4: '' },
+      'h9-a:hV7Inversion': { 3: { q: 'major' }, 4: '' }, 'h9-do:hKeyTone9': { 3: { q: 'major' }, 4: '' }, 'h9-b:hSeventhResolveNote': { 3: { q: 'ของคอร์ด V\\S* ในคีย์ \\S+ major' }, 6: '' }, 'h9-b:hAnalyze9': 6, 'h9-b:hSeventhQuality': 7, 'h9-b:hDiatonic7': 7 },
+    'harmony/h-10': { 'h10-a:hSecSpell': { 2: { q: '/V ในคีย์ \\S+ major' }, 3: { q: 'major' }, 5: '' }, 'h10-a:hSecAccidental': { 3: { q: 'major' }, 5: '' }, 'h10-do:hKeyTone10': { 3: { q: 'major' }, 5: '' }, 'h10-a:hSecTarget': { 4: { q: 'major' }, 5: '' }, 'h10-b:hSecResolve': 6, 'h10-b:hAnalyze10': 7 },
+    'harmony/h-11': { 'h11-a:hCloseKeys': 2, 'h11-a:hPivot': 3, 'h11-a:hPivotRoman': [3, 5], 'h11-b:hModPivotSpot': 6, 'h11-b:hModWhere': 7, 'h11-b:hNewKeyAcc': 7 },
+    'harmony/h-12': { 'h12-b:hBorrowed': 1, 'h12-a:hAug6Spell': { 2: { q: '^N⁶' }, 4: '' }, 'h12-b:hAug6Spell': { 2: { q: '^N⁶' }, 4: '' }, 'h12-b:hAug6Resolve': 4, 'h12-a:hAnalyze12': 5, 'h12-a:hChromFacts': 6 },
   };
 
   function build(c, u, plan, opt) {

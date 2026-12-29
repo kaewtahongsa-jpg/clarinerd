@@ -488,6 +488,7 @@
     if (T.board) boardPaint();
     if (HOOKS.classRendered) HOOKS.classRendered(T.K);
     if (root.querySelector('.tp-try[data-tp]:not([data-tp-on])') && TAP() && TAP().mountAll) TAP().mountAll(); // ช่วงลองกดเองต้องวาดเสร็จก่อนวัดขนาด
+    if (root.querySelector('.hm-write[data-hm]:not([data-on])') && window.CN_HW && window.CN_HW.mountAll) window.CN_HW.mountAll(); // ช่องลองเขียนเองของคอร์ส Harmony (js/harmony-write.js) ก็ต้องวาดเสร็จก่อนวัดขนาด (เพิ่ม 28 ธ.ค. 2569 โดยแชต c99af7cf)
     tidyFigs(root);
     refit();
   }
@@ -641,6 +642,7 @@
       + (window.CSSMarginRule ? '' : `<p class="tc-pfoot">${esc(T.c.title)} · ${esc(T.u.title)} · ${CREDIT}</p>`);
     document.body.appendChild(box); document.body.classList.add('tc-printing');
     box.querySelectorAll('.lesson-staff[data-n]').forEach((el) => { try { Music.renderStaff(el, JSON.parse(el.dataset.n)); } catch (e) { (el.closest('figure') || el).remove(); } });
+    if (box.querySelector('.hm-write[data-hm]:not([data-on])') && window.CN_HW && window.CN_HW.mountAll) window.CN_HW.mountAll(box, { print: true }); // ช่องลองเขียนเองของคอร์ส Harmony: วาดบรรทัดคู่กับโน้ตที่ให้มา พิมพ์ออกมาเป็นแบบฝึกหัดให้เติมด้วยดินสอ (ปุ่มซ่อนด้วย css/harmony.css)
     box.querySelectorAll('.tp-listen, .tp-try, .play-row').forEach((x) => x.remove());
     const done = () => { box.remove(); document.body.classList.remove('tc-printing'); window.removeEventListener('afterprint', done); };
     window.addEventListener('afterprint', done);
