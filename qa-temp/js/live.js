@@ -250,7 +250,7 @@
     if (!qrLib) qrLib = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
     qrLib.then(paint, () => { box.hidden = true; });
   }
-  HOOKS.liveOn = () => L.on || H.on; // หน้าสอนใช้ตัดสินว่าต้องแสดงช่องคำตอบค้างไว้ไหม (js/teach.js)
+  HOOKS.liveOn = (room) => L.on || (!room && H.on); // หน้าสอนใช้ตั้งหัวข้อช่องคำตอบ · room = ถามเฉพาะห้องที่ตอบจากมือถือ (js/teach.js)
   HOOKS.classRendered = (K) => { L.K = K; if (L.on) sync(); if (H.on) hSync(); renderInto(); };
 
   /* =========================================================

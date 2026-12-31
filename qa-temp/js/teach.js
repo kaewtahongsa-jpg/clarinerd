@@ -283,7 +283,7 @@
     return `<div class="tc-choices${big ? ' big' : ''}">${q.choices.map((ch, i) => `<div class="tc-ch ${shown ? (i === q.answer ? 'right' : 'dim') : ''}"><span>${LETTERS[i] || i + 1}</span><b>${esc(ch)}</b></div>`).join('')}</div>`;
   }
   /** คีย์เปียโนที่ไฮไลต์โน้ตของตัวอย่าง (เฉพาะภาพที่เป็นระดับเสียงไม่กี่ตัว) */
-  function exPiano(q) {
+  function exPiano(q, done) {
     const n = q.notation, tap = TAP(); if (!n || !tap || n.multi || !Array.isArray(n.notes)) return '';
     let sc = null; try { sc = tap.score(n); } catch (e) { sc = null; }
     if (!sc || sc.kind === 'rhythm') return '';
@@ -293,7 +293,10 @@
     const lab = {};
     if (!n.key) n.notes.forEach((x) => { if (x && x.keys && !x.rest && !x.ghost && !x.hideAcc) x.keys.forEach((k) => { try { lab[Music.midi(k)] = Music.pretty(k.replace(/-?\d+$/, '')); } catch (e) { /* ชื่อโน้ตแปลก ไม่ติดป้าย */ } }); });
     const whites = hi - start >= 12 ? 15 : 8;
-    return `<div class="tc-keys" style="max-width:${whites * 36}px">${tap.pianoHTML({ lo: start, whites, key: (m) => (mids.includes(m) ? { cls: 'tc-on', lab: lab[m] || '', aria: lab[m] || 'โน้ตของตัวอย่าง' } : {}) })}</div>`;
+    // โจทย์ที่ถามชื่อโน้ต: คีย์ที่ระบายสีคือคำตอบ จึงยังไม่ระบายจนกว่าจะเปิดคำตอบ
+    const names = Object.values(lab).map((x) => String(x).split(/[\s(]/)[0]), ans = String(q.choices ? q.choices[q.answer] : q.answer || '');
+    const on = done || (mids.length > 1 && !(names.length && names.every((x) => ans.includes(x))));
+    return `<div class="tc-keys" style="max-width:${whites * 36}px">${tap.pianoHTML({ lo: start, whites, key: (m) => (on && mids.includes(m) ? { cls: 'tc-on', lab: lab[m] || '', aria: lab[m] || 'โน้ตของตัวอย่าง' } : {}) })}</div>`;
   }
   const twoNotes = (q) => { const n = q.notation; if (!n || n.multi || !Array.isArray(n.notes)) return null; const ks = n.notes.filter((x) => x && x.keys && !x.rest && !x.bar); return ks.length === 2 && ks.every((x) => x.keys.length === 1) && !n.key ? ks.map((x) => x.keys[0]) : null; };
   const BOTH = '<button class="tc-pill" data-tc="both">▶ ฟังพร้อมกัน</button>';
@@ -317,7 +320,7 @@
         <ol class="tc-steps">${lines.map((l, i) => (i < fr.shown ? `<li class="${l.k}"><i>${no(i)}</i><span>${text(l)}</span></li>`
           : `<li class="${l.k} ${i === fr.shown ? 'next' : 'ghost'}"><i>${no(i)}</i><span>${i === fr.shown ? `<em>${wait(i)}</em>` : ''}<span class="tc-later" aria-hidden="true">${text(l)}</span></span></li>`)).join('')}</ol>
       </div>
-      ${exPiano(q)}`;
+      ${exPiano(q, fr.shown >= lines.length)}`;
   }
   function classHTML(q, shown, label) {
     const X = C();
@@ -487,7 +490,7 @@
     const main = cover ? `<button class="btn go" data-tc="begin">${T.from !== T.first ? `สอนต่อจากเรื่องที่ ${stepNo(T.from)}` : 'เริ่มสอน'} →</button>` : s ? `<button class="btn go" data-tc="next">${mainLabel()}</button>` : '';
     const prog = T.steps.map((st, i) => { if (st.intro) return ''; const no = stepNo(i), lock = T.demo && no > DEMO_STEPS, now = i === p.s;
       return `<button data-tc="go" data-i="${i}" class="${now ? 'now' : i <= T.doneTo || (p.s < n && i < p.s) ? 'done' : ''}${i === T.to ? ' stop' : ''}" title="เรื่องที่ ${no} ${esc(st.title)}${lock ? ' (ดูได้ในบัญชีครู)' : ''}" aria-label="ไปเรื่องที่ ${no} ${esc(st.title)}" ${now ? 'aria-current="step"' : ''} ${lock ? 'disabled' : ''}><i>${no}</i>${now ? `<span>${esc(st.title)}</span>` : ''}</button>`; }).join('');
-    const side = !!s && (!!classQ(fr) || liveOn());
+    const side = !!s && (!!classQ(fr) || !!(HOOKS.liveOn && HOOKS.liveOn(true)));
     X.$app.innerHTML = `<main class="tc${T.board ? ' tc-boarding' : ''}" style="--c:${T.c.color}">
       <header class="tc-top"><a class="tc-x" href="${exit}">✕ ออก</a>
         <b class="tc-unit">${esc(T.c.short || T.c.title)} · ${esc(T.u.title)}${T.demo ? ' · ตัวอย่าง' : ''}</b>
