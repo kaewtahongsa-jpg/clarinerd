@@ -49,8 +49,8 @@
   }, window.CN_TEACH_ASKFIG || {});
   /* สามข้อที่ครูต้องรู้ก่อนเริ่ม ใช้ทั้งบนปกและในหน้าต่างวิธีใช้ */
   const HOW = [['ฉายหน้านี้ให้นักเรียนดู', 'ต่อจอหรือโปรเจกเตอร์ แล้วกด “เต็มจอ” ด้านบน ถ้าสอนตัวต่อตัวดูจอเดียวกันได้เลย'],
-    ['ทำตามแถบสีเหลืองใต้สไลด์', 'แถบนี้บอกครูว่าตอนนี้ต้องพูดหรือทำอะไร'],
-    ['กดปุ่มสีเขียวขวาล่างเพื่อไปต่อ', 'บนปุ่มบอกว่าหน้าถัดไปคืออะไร กด “ย้อน” ได้ทุกเมื่อ']];
+    ['ทำตามแถบสีเหลือง', 'แถบนี้บอกครูว่าตอนนี้ต้องพูดหรือทำอะไร'],
+    ['กดปุ่มสีเขียวด้านล่างเพื่อไปต่อ', 'บนปุ่มบอกว่าหน้าถัดไปคืออะไร กด “ย้อน” ได้ทุกเมื่อ']];
   let T = null, clockId = 0;
 
   /* ---------- ตัวช่วย ---------- */
@@ -162,7 +162,7 @@
   }
   const elapsed = () => (T.startAt ? Math.floor(((T.endAt || Date.now()) - T.startAt) / 1000) : 0);
   const mmss = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
-  const clockHTML = () => (T.startAt ? `<span aria-hidden="true">⏱</span> ${mmss(elapsed())} / ${T.mins} นาที${T.demo ? '' : ` · คาบนี้ถึงเรื่องที่ ${stepNo(T.to)}`}` : `คาบ ${T.mins} นาที`);
+  const clockHTML = () => (T.startAt ? `<span aria-hidden="true">⏱</span> ${mmss(elapsed())} / ${T.mins} นาที${T.demo ? '' : `<span class="tc-pace"> · คาบนี้ถึงเรื่องที่ ${stepNo(T.to)}</span>`}` : `คาบ ${T.mins} นาที`);
   const clockCls = () => { if (!T.startAt) return ''; const left = T.mins * 60 - elapsed(); return left < 0 ? ' over' : left <= 300 ? ' near' : ''; };
 
   /* ---------- เดินหน้า ถอยหลัง ---------- */
@@ -774,7 +774,7 @@
     if (T.help) { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); T.help = false; draw(); } return; }
     if (e.key === 'Escape' && T.board) { T.boardKeep = T.board; T.board = null; return draw(); }
     if (T.board) return;
-    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter' || e.key === 'PageDown') { if (e.target && e.target.closest && e.target.closest('button, a, summary')) return; e.preventDefault(); next(); }
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter' || e.key === 'PageDown') { if ((e.key === ' ' || e.key === 'Enter') && e.target && e.target.closest && e.target.closest('button, a, summary')) return; e.preventDefault(); next(); }
     else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prev(); }
     else if (e.key === 'n' || e.key === 'N' || e.key === 'ื') { T.notes = !T.notes; put('cn_tc_notes', T.notes); draw(); }
     else if (e.key === 'b' || e.key === 'B' || e.key === 'ิ') { T.board = T.boardKeep || newBoard(); draw(); }
