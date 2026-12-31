@@ -485,7 +485,7 @@
     if (s) {
       if (fr.kind === 'ex' && fr.q && !fr.klass) { extra.push('<button class="btn" data-tc="more">ขออีกข้อ</button>'); if (fr.shown === 0) extra.push('<button class="btn" data-tc="askall">ให้นักเรียนตอบเอง</button>'); }
       if ((fr.kind === 'q' && fr.q) || (fr.kind === 'ex' && fr.klass)) extra.push('<button class="btn" data-tc="same">ขออีกข้อ</button>');
-      if (fr.review) extra.push('<button class="btn" data-tc="skiprev">ข้ามการทบทวน</button>');
+      if (fr.review && !fr.sum) extra.push('<button class="btn" data-tc="skiprev">ข้ามการทบทวน</button>');
     }
     const main = cover ? `<button class="btn go" data-tc="begin">${T.from !== T.first ? `สอนต่อจากเรื่องที่ ${stepNo(T.from)}` : 'เริ่มสอน'} →</button>` : s ? `<button class="btn go" data-tc="next">${mainLabel()}</button>` : '';
     const prog = T.steps.map((st, i) => { if (st.intro) return ''; const no = stepNo(i), lock = T.demo && no > DEMO_STEPS, now = i === p.s;
@@ -681,7 +681,7 @@
           ${s.kind === 'practice' ? `<div class="tc-pcard"><div class="lesson-body">${practiceListHTML(s)}</div></div>` : ''}
           ${s.cards.map((cd, k) => `<div class="tc-pcard">${cd.head && (k === 0 || s.cards[k - 1].head !== cd.head) ? `<p class="tc-label">${esc(cd.head)}</p>` : ''}<div class="lesson-body">${cd.full || cd.html}</div></div>`).join('')}
           ${s.asks.map((a) => `<div class="tc-pask"><p><b>ถามทั้งห้อง</b> ${a.q}</p><div class="tc-pans"><b>เฉลย</b> ${a.a}</div></div>`).join('')}
-          ${s.note.ask.length || s.note.miss.length ? `<div class="tc-pnote"><b>โน้ตครู</b> ${s.note.miss.map(([a, b]) => `${missText(a)} ${esc(b)}`).concat(s.note.ask.map((t) => 'ถามต่อ: ' + esc(t))).join(' · ')}</div>` : ''}
+          ${s.note.ask.length || s.note.miss.length ? `<div class="tc-pnote"><b>คำแนะนำครู</b> ${s.note.miss.map(([a, b]) => `${missText(a)} ${esc(b)}`).concat(s.note.ask.map((t) => 'ถามต่อ: ' + esc(t))).join(' · ')}</div>` : ''}
           ${hasPool(s) ? `<p class="tc-ppool">โจทย์ของเรื่องนี้: เปิดชุดสอนบนเว็บแล้วกด “ขออีกข้อ” ได้ไม่จำกัด</p>` : ''}</div>`)).join('')
       // เบราว์เซอร์ที่พิมพ์เครดิตไว้ที่ขอบล่างของทุกหน้าได้ (กติกา @page ใน css/teach.css · Chrome และ Edge รุ่น 131 ขึ้นไป) ไม่ต้องมีบรรทัดเครดิตท้ายชุดอีก ไม่งั้นบางบทได้หน้าสุดท้ายที่มีแต่บรรทัดนี้
       + (window.CSSMarginRule ? '' : `<p class="tc-pfoot">${esc(T.c.title)} · ${esc(T.u.title)} · ${CREDIT}</p>`);
