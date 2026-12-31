@@ -10,6 +10,11 @@
    แถบล่างบอกว่าคาบนี้ควรสอนถึงขั้นไหน เว็บจำว่าสอนถึงไหนเพื่อเปิดต่อคาบหน้า (เก็บในเครื่องที่ใช้สอน) และมีหน้าจบคาบ
    ที่อยู่เดิม: #/admin/deck/<คอร์ส>/<บท> และตัวอย่างสาธารณะ #/deck-demo/<คอร์ส>
    ใช้ js/teach-model.js (โครงของบท) js/tap.js (คีย์เปียโน ปุ่มฟัง) js/live.js (ห้องเรียนสด) · ต้องโหลดหลัง teachkit.js และ teachfiles.js
+   ปรับหน้าจอ 31 ธ.ค. 2569 (ดรีม: "เปิดสไลด์ไปก็ยังงง ๆ ว่ามันใช้ยังไง")
+     - สไลด์เต็มจอ ช่องให้นักเรียนตอบขึ้นเฉพาะตอนที่มีโจทย์ให้ตอบ (หรือเปิดห้องค้างไว้)
+     - แถบสีเหลืองใต้สไลด์บอกครูว่าตอนนี้ต้องพูดหรือทำอะไร (coachText) ซ่อนได้ด้วยปุ่ม "คำแนะนำครู" หรือคีย์ N
+     - ปุ่มไปต่ออยู่ที่เดิมทุกหน้า (ขวาล่าง) และบอกว่าหน้าถัดไปคืออะไร (ahead)
+     - ในหน้านี้เรียกส่วนของบทว่า "เรื่อง" ส่วนคำว่า "ขั้น" ใช้กับวิธีคิดของโจทย์เท่านั้น (เดิมใช้คำเดียวกันสองความหมาย)
    เอาไฟล์นี้ออกจาก index.html เมื่อไร ชุดสอนกลับไปเป็นแบบสไลด์เดิมใน js/teachkit.js
    ========================================================= */
 (() => {
@@ -22,12 +27,12 @@
   const get = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
   const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* เก็บไม่ได้ก็ยังสอนได้ */ } };
   const LETTERS = 'กขคงจฉ';
-  const PH = [['show', 'ครูทำให้ดู'], ['we', 'ทำด้วยกัน'], ['you', 'นักเรียนทำเอง']];
+  const PH = [['show', 'ครูอธิบาย'], ['we', 'ถามทั้งห้อง'], ['you', 'นักเรียนฝึก']];
   const DEMO_STEPS = 2, RUN_N = 3, MINS = [30, 50, 60, 90, 120];
   const CREDIT = 'Clarinerd · ครูดรีม · ใช้สอนนักเรียนของตัวเองได้ ห้ามเผยแพร่ซ้ำหรือขาย';
   const GROW = [1.5, 1.4, 1.3, 1.2, 1.1]; // ขนาดที่ลองขยายสไลด์และโจทย์เมื่อมีที่เหลือ เรียงจากใหญ่ไปเล็ก
   const RESERVE = 100; // ที่ว่างใต้ตัวเลือก (พิกเซลบนจอ) ที่เผื่อไว้ตอนเลือกขนาดโจทย์ กดเฉลยแล้วหัวกล่องคำตอบจึงเห็นได้โดยไม่ต้องเลื่อน
-  const HOLD_Q = 'ให้ทุกคนตอบก่อน ไม่จับเวลา ไม่มีอันดับ แล้วค่อยกด “เฉลย”';
+  const HOLD_Q = 'เลือกคำตอบของตัวเองก่อน';
   const SAVE_V = 2; // รุ่นของตำแหน่งที่จำไว้ (2 = มีขั้นทบทวนนำหน้า ลำดับขั้นจึงเลื่อนจากรุ่นแรก)
   /* แก้การจับโจทย์กับขั้นเฉพาะบท (คีย์ = ชื่อตัวสร้างโจทย์ หรือ "คลัง:หัวข้อย่อย" · ค่า = ลำดับขั้นใน steps) และภาพโน้ตของคำถามถามทั้งห้องที่ระบบหาเองไม่ได้ */
   const POOL_FIX = window.CN_TEACH_POOL || {};
@@ -42,6 +47,10 @@
     'abrsm/g5-rhythm/5/0': { clef: 'treble', notes: [RN('8'), RN('8'), RN('8'), RN('8'), RN('8'), RN('8')], tuplets: [{ start: 0, count: 6, occupied: 4 }], beam: true },
     'band/m-sight/2/0': { clef: 'treble', time: '2/4', notes: [RN('16'), RN('16'), RN('16'), RN('16'), RN('16'), RN('16'), RN('16'), RN('16')], beam: true },
   }, window.CN_TEACH_ASKFIG || {});
+  /* สามข้อที่ครูต้องรู้ก่อนเริ่ม ใช้ทั้งบนปกและในหน้าต่างวิธีใช้ */
+  const HOW = [['ฉายหน้านี้ให้นักเรียนดู', 'ต่อจอหรือโปรเจกเตอร์ แล้วกด “เต็มจอ” ด้านบน ถ้าสอนตัวต่อตัวดูจอเดียวกันได้เลย'],
+    ['ทำตามแถบสีเหลือง', 'แถบนี้บอกครูว่าตอนนี้ต้องพูดหรือทำอะไร'],
+    ['กดปุ่มสีเขียวด้านล่างเพื่อไปต่อ', 'บนปุ่มบอกว่าหน้าถัดไปคืออะไร กด “ย้อน” ได้ทุกเมื่อ']];
   let T = null, clockId = 0;
 
   /* ---------- ตัวช่วย ---------- */
@@ -84,7 +93,7 @@
       if (size >= 2) f.push({ ph: 'we', kind: 'q', q: null, shown: false, n: 0 });
       if (size >= 3) f.push({ ph: 'you', kind: 'run', list: null, i: 0, shown: false, sum: false, round: 0, n: Math.min(RUN_N, size - 2) });
     }
-    if (!f.length) f.push({ ph: s.intro ? '' : 'show', kind: 'card', card: { head: '', html: '<p class="muted">ขั้นนี้ยังไม่มีเนื้อหาในบทเรียน ใช้กระดานโน้ตสอนได้</p>', note: '', figs: [] } });
+    if (!f.length) f.push({ ph: s.intro ? '' : 'show', kind: 'card', card: { head: '', html: '<p class="muted">เรื่องนี้ยังไม่มีเนื้อหาในบทเรียน ใช้กระดานโน้ตสอนได้</p>', note: '', figs: [] } });
     return (s.frames = f);
   }
   const cur = () => (T.pos.s >= 0 && T.pos.s < T.steps.length ? framesOf(T.steps[T.pos.s])[T.pos.f] : null);
@@ -153,7 +162,7 @@
   }
   const elapsed = () => (T.startAt ? Math.floor(((T.endAt || Date.now()) - T.startAt) / 1000) : 0);
   const mmss = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
-  const clockHTML = () => (T.startAt ? `<span aria-hidden="true">⏱</span> ${mmss(elapsed())} จาก ${T.mins} นาที` : `คาบ ${T.mins} นาที`);
+  const clockHTML = () => (T.startAt ? `<span aria-hidden="true">⏱</span> ${mmss(elapsed())} / ${T.mins} นาที${T.demo ? '' : `<span class="tc-pace"> · คาบนี้ถึงเรื่องที่ ${stepNo(T.to)}</span>`}` : `คาบ ${T.mins} นาที`);
   const clockCls = () => { if (!T.startAt) return ''; const left = T.mins * 60 - elapsed(); return left < 0 ? ' over' : left <= 300 ? ' near' : ''; };
 
   /* ---------- เดินหน้า ถอยหลัง ---------- */
@@ -274,7 +283,7 @@
     return `<div class="tc-choices${big ? ' big' : ''}">${q.choices.map((ch, i) => `<div class="tc-ch ${shown ? (i === q.answer ? 'right' : 'dim') : ''}"><span>${LETTERS[i] || i + 1}</span><b>${esc(ch)}</b></div>`).join('')}</div>`;
   }
   /** คีย์เปียโนที่ไฮไลต์โน้ตของตัวอย่าง (เฉพาะภาพที่เป็นระดับเสียงไม่กี่ตัว) */
-  function exPiano(q) {
+  function exPiano(q, done) {
     const n = q.notation, tap = TAP(); if (!n || !tap || n.multi || !Array.isArray(n.notes)) return '';
     let sc = null; try { sc = tap.score(n); } catch (e) { sc = null; }
     if (!sc || sc.kind === 'rhythm') return '';
@@ -284,7 +293,10 @@
     const lab = {};
     if (!n.key) n.notes.forEach((x) => { if (x && x.keys && !x.rest && !x.ghost && !x.hideAcc) x.keys.forEach((k) => { try { lab[Music.midi(k)] = Music.pretty(k.replace(/-?\d+$/, '')); } catch (e) { /* ชื่อโน้ตแปลก ไม่ติดป้าย */ } }); });
     const whites = hi - start >= 12 ? 15 : 8;
-    return `<div class="tc-keys" style="max-width:${whites * 36}px">${tap.pianoHTML({ lo: start, whites, key: (m) => (mids.includes(m) ? { cls: 'tc-on', lab: lab[m] || '', aria: lab[m] || 'โน้ตของตัวอย่าง' } : {}) })}</div>`;
+    // โจทย์ที่ถามชื่อโน้ต: คีย์ที่ระบายสีคือคำตอบ จึงยังไม่ระบายจนกว่าจะเปิดคำตอบ
+    const names = Object.values(lab).map((x) => String(x).split(/[\s(]/)[0]), ans = String(q.choices ? q.choices[q.answer] : q.answer || '');
+    const on = done || (mids.length > 1 && !(names.length && names.every((x) => ans.includes(x))));
+    return `<div class="tc-keys" style="max-width:${whites * 36}px">${tap.pianoHTML({ lo: start, whites, key: (m) => (on && mids.includes(m) ? { cls: 'tc-on', lab: lab[m] || '', aria: lab[m] || 'โน้ตของตัวอย่าง' } : {}) })}</div>`;
   }
   const twoNotes = (q) => { const n = q.notation; if (!n || n.multi || !Array.isArray(n.notes)) return null; const ks = n.notes.filter((x) => x && x.keys && !x.rest && !x.bar); return ks.length === 2 && ks.every((x) => x.keys.length === 1) && !n.key ? ks.map((x) => x.keys[0]) : null; };
   const BOTH = '<button class="tc-pill" data-tc="both">▶ ฟังพร้อมกัน</button>';
@@ -296,16 +308,19 @@
   }
   function exHTML(fr, s) {
     const q = fr.q;
-    if (!q) return '<h1>ขั้นนี้ไม่มีโจทย์ตัวอย่าง</h1><p class="tc-sub">ใช้กระดานโน้ตทำตัวอย่างให้ดูได้</p>';
+    if (!q) return '<h1>เรื่องนี้ไม่มีโจทย์ตัวอย่าง</h1><p class="tc-sub">ใช้กระดานโน้ตทำตัวอย่างให้ดูได้</p>';
     if (fr.klass) return classHTML(q, fr.revealed, `ตัวอย่างที่ ${fr.n} ให้ทุกคนตอบ`);
-    const lines = linesOf(q), nextL = lines[fr.shown];
-    return `<h1>${esc(q.q)}</h1><p class="tc-sub">ตัวอย่างที่ ${fr.n} ของเรื่องนี้ กดทีละขั้น</p>
+    const lines = linesOf(q);
+    const no = (i) => (lines[i].k === 'ans' ? '✓' : lines[i].k === 'rule' ? '!' : i + 1 - lines.slice(0, i).filter((x) => x.k === 'rule').length);
+    const wait = (i) => (lines[i].k === 'ans' ? 'คำตอบคืออะไร' : i === 0 ? 'เริ่มจากตรงไหนดี' : 'แล้วทำอะไรต่อ');
+    const text = (l) => `${l.k === 'ans' ? '<b>คำตอบ</b> ' : ''}${esc(l.t)}`;
+    return `<p class="tc-label">ตัวอย่างข้อที่ ${fr.n}</p><h1>${esc(q.q)}</h1>
       <div class="tc-ex${q.notation || q.audio ? (q.notation && q.notation.multi ? ' nofig' : '') : ' nofig'}">
         ${q.notation || q.audio ? `<div class="tc-exfig">${qMedia(q, true)}</div>` : ''}
-        <ol class="tc-steps">${lines.slice(0, fr.shown).map((l, i) => `<li class="${l.k}"><i>${l.k === 'ans' ? '✓' : l.k === 'rule' ? '!' : i + 1 - lines.slice(0, i).filter((x) => x.k === 'rule').length}</i><span>${l.k === 'ans' ? '<b>คำตอบ</b> ' : ''}${esc(l.t)}</span></li>`).join('')}
-          ${nextL ? `<li class="next"><i>${nextL.k === 'ans' ? '✓' : fr.shown + 1 - lines.slice(0, fr.shown).filter((x) => x.k === 'rule').length}</i><span>${nextL.k === 'ans' ? 'คำตอบ กดเพื่อเปิด' : fr.shown === 0 ? 'ถามนักเรียนก่อนว่าเริ่มจากอะไร แล้วกดเพื่อเปิดขั้นแรก' : 'ขั้นต่อไป กดเพื่อเปิด'}</span></li>` : ''}</ol>
+        <ol class="tc-steps">${lines.map((l, i) => (i < fr.shown ? `<li class="${l.k}"><i>${no(i)}</i><span>${text(l)}</span></li>`
+          : `<li class="${l.k} ${i === fr.shown ? 'next' : 'ghost'}"><i>${no(i)}</i><span>${i === fr.shown ? `<em>${wait(i)}</em>` : ''}<span class="tc-later" aria-hidden="true">${text(l)}</span></span></li>`)).join('')}</ol>
       </div>
-      ${exPiano(q)}`;
+      ${exPiano(q, fr.shown >= lines.length)}`;
   }
   function classHTML(q, shown, label) {
     const X = C();
@@ -319,152 +334,182 @@
     const a = fr.ask;
     return `<p class="tc-label">ถามทั้งห้อง</p><div class="tc-askq">${a.q}</div>
       ${a.fig ? `<div class="tc-askfig">${figHTML('lesson-staff', 'ask')}</div>` : a.about ? '<p class="tc-hold"><button class="tc-pill" data-tc="board">เปิดกระดานโน้ต</button> เขียนโน้ตของคำถามนี้ให้ทุกคนเห็น</p>' : ''}
-      <div class="tc-slot">${fr.shown ? '<div class="tc-answer">' : '<p class="tc-hold">ให้นักเรียนคิดและตอบก่อน รอให้นานพอ แล้วค่อยกด “เฉลย”</p><div class="tc-answer tc-ghost" aria-hidden="true">'}<p class="tc-alabel">เฉลย</p>${a.a}</div></div>`;
+      <div class="tc-slot">${fr.shown ? '<div class="tc-answer">' : '<p class="tc-hold">คิดก่อน แล้วลองตอบ</p><div class="tc-answer tc-ghost" aria-hidden="true">'}<p class="tc-alabel">เฉลย</p>${a.a}</div></div>`;
   }
   function runHTML(fr, s) {
-    if (!fr.list || !fr.list.length) return '<h1>ขั้นนี้ไม่มีโจทย์ให้ฝึก</h1>';
+    if (!fr.list || !fr.list.length) return '<h1>เรื่องนี้ไม่มีโจทย์ให้ฝึก</h1>';
     if (fr.sum) {
       const rows = fr.list.map((q) => ({ q, r: T.log[q._k] }));
       const any = rows.some((x) => x.r);
-      return `<p class="tc-label">${esc(fr.label || 'นักเรียนทำเอง')} · จบชุด</p><h1>${any ? 'ผลของห้องในชุดนี้' : 'จบชุดนี้แล้ว'}</h1>
+      return `<p class="tc-label">${esc(fr.label || 'นักเรียนฝึก')} · จบชุด</p><h1>${any ? 'ผลของห้องในชุดนี้' : 'จบชุดนี้แล้ว'}</h1>
         ${any ? `<div class="tc-sum">${rows.map((x, i) => `<div class="tc-sumrow"><span>ข้อ ${i + 1}</span><div class="tc-track"><i style="width:${x.r ? Math.round((x.r.ok / x.r.n) * 100) : 0}%"></i></div><em>${x.r ? `ถูก ${x.r.ok}/${x.r.n}` : 'ไม่มีคนตอบ'}</em></div>`).join('')}</div>
-          <p class="tc-sub">${rows.some((x) => x.r && x.r.ok / x.r.n < 0.6) ? 'มีข้อที่ถูกไม่ถึง 60% ทำตัวอย่างเรื่องนี้ให้ดูอีกข้อ แล้วให้ทำอีกชุด' : 'ห้องตอบได้ดี ไปขั้นถัดไปได้'}</p>` : '<p class="tc-sub">ถ้าให้นักเรียนตอบจากมือถือหรือนับมือ ตรงนี้จะสรุปให้ว่าข้อไหนห้องตอบถูกกี่คน</p>'}
-        <div class="tc-inline"><button class="btn" data-tc="again">ทำอีกชุด ${fr.n || RUN_N} ข้อ</button>${fr.holder ? '' : '<button class="btn" data-tc="phase" data-ph="show">กลับไปทำตัวอย่างให้ดู</button>'}</div>`;
+          <p class="tc-sub">${rows.some((x) => x.r && x.r.ok / x.r.n < 0.6) ? 'มีข้อที่ถูกไม่ถึง 60% ทำตัวอย่างเรื่องนี้ให้ดูอีกข้อ แล้วให้ทำอีกชุด' : 'ห้องตอบได้ดี ไปเรื่องถัดไปได้'}</p>` : '<p class="tc-sub">ถ้าให้นักเรียนตอบจากมือถือหรือนับมือ ตรงนี้จะสรุปให้ว่าข้อไหนห้องตอบถูกกี่คน</p>'}
+        <div class="tc-inline"><button class="btn" data-tc="again">ทำอีกชุด ${fr.n || RUN_N} ข้อ</button>${fr.holder ? '' : '<button class="btn" data-tc="phase" data-ph="show">กลับไปอธิบายอีกรอบ</button>'}</div>`;
     }
-    return classHTML(fr.list[fr.i], fr.shown, `${fr.label || 'นักเรียนทำเอง'} · ข้อ ${fr.i + 1} จาก ${fr.list.length}`);
+    return classHTML(fr.list[fr.i], fr.shown, `${fr.label || 'นักเรียนฝึก'} · ข้อ ${fr.i + 1} จาก ${fr.list.length}`);
   }
   /** สไลด์เปิดขั้นฝึกรวม: บอกว่าโจทย์มาจากชุดไหนของบท (ชุดที่ยังไม่ได้ใช้ในขั้นไหน และชุดทบทวนรวมของบท) ชื่อชุดบางชุดมีจำนวนข้อของฉบับเต็มอยู่ด้วย จึงบอกจำนวนข้อต่อรอบให้ชัด */
   function practiceListHTML(s) {
     const P = s.practice;
-    return `<p>สอนครบทุกขั้นแล้ว ให้ทุกคนทำโจทย์รวมของบทนี้ ตอบจากมือถือหรือยกมือ แล้วดูผลของห้องหลังจบชุด</p>
+    return `<p>เรียนครบทุกเรื่องแล้ว มาทำโจทย์รวมของบทนี้กัน</p>
       ${P.length === 1 ? `<p>โจทย์สุ่มจากชุด <b>${esc(P[0].title)}</b> ครั้งละ ${setN(P[0])} ข้อ ทำอีกชุดได้ไม่จำกัด</p>`
         : `<p>โจทย์สุ่มจากชุดต่อไปนี้ ชุดละ 4 ข้อ ทำซ้ำได้ไม่จำกัด</p><ol class="tc-sets">${P.map((x) => `<li><b>${esc(x.title)}</b></li>`).join('')}</ol>`}`;
   }
   function cardHTML(fr, s) {
     const cd = fr.card, fs = framesOf(s).filter((x) => x.kind === 'card'), k = fs.indexOf(fr);
-    return `${cd.head ? `<p class="tc-label">${esc(cd.head)}</p>` : ''}<div class="lesson-body tc-body${cd.dense ? ' dense' : ''}">${cd.html}</div>${fs.length > 1 ? `<p class="tc-count">${k + 1} / ${fs.length}</p>` : ''}`;
+    return `${cd.head ? `<p class="tc-label">${esc(cd.head)}</p>` : ''}<div class="lesson-body tc-body${cd.dense ? ' dense' : ''}">${cd.html}</div>${fs.length > 1 ? `<p class="tc-count">สไลด์ ${k + 1} จาก ${fs.length}</p>` : ''}`;
   }
   function coverHTML() {
     const X = C(), c = T.c, u = T.u, p = T.p, rs = realSteps(), n = rs.length;
     const toNo = stepNo(T.to), fromNo = stepNo(T.from), resume = T.from !== T.first;
     let sessions = 0; for (let i = T.first; i < T.steps.length; ) { i = T.M.stopAt(T.mins, i) + 1; sessions++; if (sessions > 30) break; }
-    return `<p class="tc-kicker">${esc(c.short || c.title)}${/^บทที่/.test(u.title) ? '' : ` · บทที่ ${c.units.indexOf(u) + 1}`}${T.demo ? ' · ตัวอย่าง' : ''}</p><h1 class="tc-title">${esc(u.title)}</h1>
+    const plan = `บทนี้มี ${n} เรื่อง${p ? ` แผนของทั้งบท ${p.t} นาที` : ''} คาบ ${T.mins} นาที${resume ? ` เริ่มที่เรื่องที่ ${fromNo} ` : ''}ควรสอนถึง <b>เรื่องที่ ${toNo} ${esc(T.steps[T.to].title)}</b>${T.to < T.steps.length - 1 ? ` คาบหน้าเริ่มเรื่องที่ ${toNo + 1}` : ' จบบทได้ในคาบนี้'}${resume ? '' : ` ทั้งบทใช้ราว ${sessions} คาบ`}`;
+    return `<div class="tc-cover"><div class="tc-cv1"><p class="tc-kicker">${esc(c.short || c.title)}${/^บทที่/.test(u.title) ? '' : ` · บทที่ ${c.units.indexOf(u) + 1}`}${T.demo ? ' · ตัวอย่าง' : ''}</p><h1 class="tc-title">${esc(u.title)}</h1>
       ${p ? `<p class="tc-sub">เมื่อจบบทนี้ นักเรียนจะ</p><ol class="tc-goals">${p.goals.map((g) => `<li>${esc(g)}</li>`).join('')}</ol>` : u.desc ? `<p class="tc-sub">${esc(u.desc)}</p>` : ''}
-      <div class="tc-plan"><p class="tc-label">คาบนี้ยาวกี่นาที</p>
+      ${resume ? `<p class="tc-resume">คาบที่แล้ว${T.saved.at ? ` (${new Date(T.saved.at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })})` : ''} สอนถึงเรื่องที่ ${fromNo - 1} เครื่องนี้จำไว้ให้</p>` : ''}
+      <details class="tc-plan"${T.setOpen ? ' open' : ''}><summary><b>คาบนี้ ${T.mins} นาที</b> สอนถึงเรื่องที่ ${toNo} <u>เปลี่ยนเวลา</u></summary>
         <div class="tc-mins">${MINS.map((m) => `<button data-tc="mins" data-m="${m}" class="${m === T.mins ? 'on' : ''}">${m}</button>`).join('')}<label>อื่น ๆ <input id="tcMin" type="number" inputmode="numeric" min="15" max="240" value="${MINS.includes(T.mins) ? '' : T.mins}" placeholder="นาที"></label></div>
-        <p class="tc-planline">บทนี้มี <b>${n} ขั้น</b>${p ? ` แผนของทั้งบท ${p.t} นาที` : ''} คาบ ${T.mins} นาที${resume ? ` เริ่มที่ขั้นที่ ${fromNo} ` : ''}ควรสอนถึง <b>ขั้นที่ ${toNo} ${esc(T.steps[T.to].title)}</b>${T.to < T.steps.length - 1 ? ` คาบหน้าเริ่มขั้นที่ ${toNo + 1}` : ' จบบทได้ในคาบนี้'}${resume ? '' : ` ทั้งบทใช้ราว ${sessions} คาบ`}</p>
-        ${resume ? `<p class="tc-resume">คาบที่แล้ว${T.saved.at ? ` (${new Date(T.saved.at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })})` : ''} สอนถึงขั้นที่ ${fromNo - 1} เครื่องนี้จำไว้ให้</p>` : ''}</div>
-      <div class="tc-acts"><button class="btn primary big" data-tc="begin">${resume ? `สอนต่อจากขั้นที่ ${fromNo}` : 'เริ่มคาบ'} →</button>${resume ? '<button class="btn" data-tc="restart">เริ่มใหม่ตั้งแต่ขั้นแรก</button>' : ''}</div>
-      ${p && p.prep && p.prep.length ? `<p class="tc-prep"><b>เตรียมก่อนสอน</b> ${p.prep.map(esc).join(' · ')}</p>` : ''}`;
+        <p class="tc-planline">${plan}</p></details>
+      ${p && p.prep && p.prep.length ? `<p class="tc-prep"><b>เตรียมก่อนสอน</b> ${p.prep.map(esc).join(' · ')}</p>` : ''}${T.M.looseAsk.length ? `<p class="tc-prep"><b>คำถามชวนคิดของบทนี้</b> ${T.M.looseAsk.map(esc).join(' · ')}</p>` : ''}</div>
+      <div class="tc-cv2"><section class="tc-how"><p class="tc-label">หน้านี้ใช้อย่างไร</p><ol>${HOW.map(([h, t]) => `<li><b>${h}</b><span>${t}</span></li>`).join('')}</ol></section>
+        <section class="tc-toc"><p class="tc-label">เรื่องในบทนี้</p><ol>${rs.map((x, i) => `<li><span>${esc(x.title)}</span><em>${T.demo && i + 1 > DEMO_STEPS ? 'ในบัญชีครู' : `ราว ${x.mins} นาที`}</em></li>`).join('')}</ol></section></div></div>`;
   }
   function endHTML() {
     const X = C(), c = T.c, u = T.u, p = T.p, n = T.steps.length, last = n - 1;
-    if (T.demo) return `<p class="tc-kicker">ตัวอย่างจบที่ตรงนี้</p><h1 class="tc-title">ชุดสอนฉบับเต็มของบทนี้มี ${realSteps().length} ขั้น</h1>
-      <p class="tc-sub">บัญชีครูเปิดชุดสอนได้ทุกบทในทุกคอร์ส ทุกขั้นมีตัวอย่างทำให้ดู คำถามถามทั้งห้อง โจทย์ให้ทุกคนตอบ กระดานโน้ต โน้ตของครู และพิมพ์เป็น PDF ได้ สมัครบัญชีครูได้ฟรี</p>
-      <div class="tc-acts"><a class="btn primary big" href="#/teachers">สมัครบัญชีครูฟรี</a><button class="btn" data-tc="back">กลับไปดูตัวอย่างต่อ</button></div>`;
+    if (T.demo) return `<p class="tc-kicker">ตัวอย่างจบที่ตรงนี้</p><h1 class="tc-title">ชุดสอนฉบับเต็มของบทนี้มี ${realSteps().length} เรื่อง</h1>
+      <p class="tc-sub">บัญชีครูเปิดชุดสอนได้ทุกบทในทุกคอร์ส ทุกเรื่องมีสไลด์ ตัวอย่างโจทย์ คำถามถามทั้งห้อง โจทย์ให้ฝึก และคำแนะนำครู พิมพ์เป็น PDF ได้</p>
+      <div class="tc-acts"><a class="btn primary big" href="#/teachers/join">สมัครบัญชีครูฟรี</a><button class="btn" data-tc="back">กลับไปดูตัวอย่างต่อ</button></div>`;
     const done = T.doneTo, all = done >= last, doneNo = done >= 0 ? stepNo(done) : 0, nextI = Math.min(last, Math.max(T.first, done + 1));
     const rows = Object.keys(T.log).map((k) => T.log[k]).filter((r) => r.n > 0);
     const weak = rows.filter((r) => r.ok / r.n < 0.6);
     const first = u.sets.find((x) => !x.exam && X.printable(x)) || u.sets.find((x) => X.printable(x));
     const nextU = c.units.slice(c.units.indexOf(u) + 1).find((x) => x.lesson);
     return `<p class="tc-kicker">จบคาบ${T.startAt ? ` · ใช้เวลา ${Math.round(elapsed() / 60)} นาที` : ''}</p>
-      <h1 class="tc-title">${all ? 'สอนจบบทนี้แล้ว' : doneNo ? `คาบนี้สอนถึงขั้นที่ ${doneNo} ${esc(T.steps[done].title)}` : 'ยังไม่ได้สอนจบขั้นไหน'}</h1>
-      ${all ? '' : `<p class="tc-sub">คาบหน้าเริ่มที่ <b>ขั้นที่ ${stepNo(nextI)} ${esc(T.steps[nextI].title)}</b> เครื่องนี้จำไว้ให้แล้ว เปิดชุดสอนบทนี้ครั้งหน้าจะขึ้นปุ่มสอนต่อ</p>`}
+      <h1 class="tc-title">${all ? 'สอนจบบทนี้แล้ว' : doneNo ? `คาบนี้สอนถึงเรื่องที่ ${doneNo} ${esc(T.steps[done].title)}` : 'ยังไม่ได้สอนจบเรื่องไหน'}</h1>
+      ${all ? '' : `<p class="tc-sub">คาบหน้าเริ่มที่ <b>เรื่องที่ ${stepNo(nextI)} ${esc(T.steps[nextI].title)}</b> เครื่องนี้จำไว้ให้แล้ว เปิดชุดสอนบทนี้ครั้งหน้าจะขึ้นปุ่มสอนต่อ</p>`}
       <div class="tc-endgrid">
         <section><p class="tc-label">ผลของห้องในคาบนี้</p>
           ${rows.length ? `<p class="tc-sub">ถามทั้งห้อง ${rows.length} ข้อ ถูกเฉลี่ย ${Math.round((rows.reduce((a, r) => a + r.ok / r.n, 0) / rows.length) * 100)}%</p>
-            ${weak.length ? `<p class="tc-weakh">ข้อที่ห้องตอบถูกไม่ถึง 60% ควรทบทวนต้นคาบหน้า</p><ul class="tc-weak">${weak.map((r) => `<li><b>${stepNo(r.step) ? `ขั้นที่ ${stepNo(r.step)}` : 'ทบทวน'}</b> ${esc(String(r.q).slice(0, 110))} <em>ถูก ${r.ok}/${r.n}</em><br><span>คำตอบ: ${esc(r.at)}</span></li>`).join('')}</ul>` : '<p class="tc-sub">ไม่มีข้อไหนที่ห้องตอบถูกต่ำกว่า 60%</p>'}
+            ${weak.length ? `<p class="tc-weakh">ข้อที่ห้องตอบถูกไม่ถึง 60% ควรทบทวนต้นคาบหน้า</p><ul class="tc-weak">${weak.map((r) => `<li><b>${stepNo(r.step) ? `เรื่องที่ ${stepNo(r.step)}` : 'ทบทวน'}</b> ${esc(String(r.q).slice(0, 110))} <em>ถูก ${r.ok}/${r.n}</em><br><span>คำตอบ: ${esc(r.at)}</span></li>`).join('')}</ul>` : '<p class="tc-sub">ไม่มีข้อไหนที่ห้องตอบถูกต่ำกว่า 60%</p>'}
             ${PAGES['admin/classlog'] ? '<p><a class="btn sm" href="#/admin/classlog">ดูสรุปผลทั้งห้อง พิมพ์เก็บได้</a></p>' : ''}`
-            : '<p class="tc-sub">คาบนี้ยังไม่มีข้อที่ทั้งห้องตอบจากมือถือหรือนับมือ ครั้งหน้ากด “ให้นักเรียนตอบจากมือถือ” หรือ “นับมือ” ในช่องให้ทุกคนตอบ แล้วตรงนี้จะสรุปว่าข้อไหนห้องตอบผิดมาก</p>'}</section>
+            : '<p class="tc-sub">คาบนี้ยังไม่มีข้อที่ทั้งห้องตอบจากมือถือหรือนับมือ ครั้งหน้าเมื่อถึงโจทย์ ให้กด “ให้นักเรียนตอบจากมือถือ” หรือ “นับมือ” แล้วตรงนี้จะสรุปว่าข้อไหนห้องตอบผิดมาก</p>'}</section>
         <section><p class="tc-label">สั่งงานต่อ</p>
           ${p ? `<p class="tc-sub"><b>การบ้านที่แนะนำ</b> ${esc(p.hw)}<br><b>เกณฑ์ผ่าน</b> ${esc(p.pass)}</p>` : ''}
           <div class="tc-acts col">${!first ? '' : first.exam && PAGES['admin/exams'] ? `<a class="btn primary" href="#/admin/paper/${c.id}/${first.id}">เปิดข้อสอบฉบับพิมพ์</a>` : `<button class="btn primary" data-tc="sheet" data-set="${first.id}">พิมพ์ใบงานพร้อมเฉลย</button>`}
             ${PAGES['admin/groups'] ? '<a class="btn" href="#/admin/homework/new">สั่งการบ้านให้กลุ่ม</a>' : ''}${PAGES['admin/practice'] ? '<a class="btn" href="#/admin/practice">ทำใบซ้อมส่งทาง LINE</a>' : ''}</div></section>
       </div>
-      <div class="tc-acts">${all ? '' : `<button class="btn" data-tc="resume">สอนต่อขั้นที่ ${stepNo(nextI)} เลย</button>`}<button class="btn" data-tc="back">ย้อนกลับไปขั้นล่าสุด</button>
+      <div class="tc-acts">${all ? '' : `<button class="btn" data-tc="resume">สอนต่อเรื่องที่ ${stepNo(nextI)} เลย</button>`}<button class="btn" data-tc="back">ย้อนกลับไปเรื่องล่าสุด</button>
         ${all && nextU ? `<a class="btn" href="#/admin/deck/${c.id}/${nextU.id}">ไปชุดสอนบทถัดไป</a>` : ''}<a class="btn ghost" href="#/admin/teach">กลับไปเลือกบท</a></div>`;
   }
-  /** โน้ตครูของเฟรมนี้ */
-  function noteHTML() {
-    const p = T.pos, s = p.s >= 0 && p.s < T.steps.length ? T.steps[p.s] : null, fr = cur();
-    if (!s) {
-      if (p.s === -1 && T.M.looseAsk.length) return `<div class="tc-note"><b>โน้ตครู</b> คำถามของทั้งบท: ${T.M.looseAsk.map(esc).join(' · ')}</div>`;
-      return '';
+  const liveOn = () => !!(HOOKS.liveOn && HOOKS.liveOn());
+  /** ครูต้องทำอะไรกับหน้านี้ (ประโยคเดียว เริ่มด้วยคำกริยา) */
+  function coachText(fr, s) {
+    if (fr.kind === 'card') {
+      if (s.kind === 'practice') return 'บอกนักเรียนว่าจะทำโจทย์รวมของบทนี้ แล้วกดปุ่มสีเขียวเพื่อเริ่ม';
+      const h = fr.card.html;
+      if (/tp-try|hm-write/.test(h)) return 'ให้นักเรียนออกมาลองกดเองบนจอ แล้วถามว่ารู้ได้อย่างไร';
+      if (/lesson-staff/.test(h)) return 'อธิบายจากภาพโน้ต แล้วกด ▶ ใต้ภาพให้นักเรียนฟังเสียง';
+      return 'อ่านสไลด์นี้ไปพร้อมกัน แล้วอธิบายด้วยคำของครูเอง';
     }
-    const parts = [];
-    s.note.miss.slice(0, 2).forEach(([a, b]) => parts.push(`${missText(a)} ${esc(b)}`));
-    s.note.ask.slice(0, 2).forEach((t) => parts.push(`ถามต่อ: ${esc(t)}`));
-    if (fr && fr.kind === 'ex' && !fr.klass) parts.push('ถามก่อนเปิดแต่ละขั้น และเล่นเสียงของตัวอย่างทุกครั้ง');
-    const full = fr && fr.kind === 'card' && fr.card.note ? `<details class="tc-full"><summary>เนื้อหาเต็มของสไลด์นี้</summary><div class="lesson-body">${fr.card.note}</div></details>` : '';
-    if (!parts.length && !full) return '';
-    return `<div class="tc-note">${parts.length ? `<b>โน้ตครู</b> ${parts.join('<br>')}` : '<b>โน้ตครู</b>'}${full}${s.code ? `<p class="tc-code">ตัวชี้วัด ${esc(s.code)}</p>` : ''}</div>`;
+    if (fr.kind === 'ask') return fr.shown ? 'ชมคนที่ตอบถูก แล้วอธิบายเหตุผลสั้น ๆ' : 'อ่านคำถามให้ทั้งห้องฟัง รอให้นักเรียนตอบก่อน แล้วค่อยกด “ดูคำตอบ”';
+    if (fr.kind === 'ex') {
+      if (!fr.q) return 'ใช้กระดานโน้ตทำตัวอย่างให้ดู';
+      if (!fr.klass) return fr.shown === 0 ? 'อ่านโจทย์ แล้วถามนักเรียนว่าควรเริ่มจากตรงไหน จากนั้นกดเปิดวิธีคิดทีละบรรทัด'
+        : fr.shown < linesOf(fr.q).length ? 'อธิบายบรรทัดนี้ แล้วถามว่าต่อไปต้องทำอะไร ก่อนกดเปิดบรรทัดถัดไป' : 'ถามว่ามีใครยังงงไหม ถ้ายังมี กด “ขออีกข้อ” แล้วทำให้ดูใหม่';
+    }
+    if (fr.kind === 'run' && fr.sum) return 'ดูว่าห้องพร้อมไปต่อไหม ถ้ายังตอบผิดกันมาก กด “ทำอีกชุด”';
+    return shownOf(fr) ? 'ให้คนที่ตอบถูกเล่าวิธีคิด แล้วเลื่อนดูคำอธิบายด้วยกัน' : `ให้ทุกคนเลือกคำตอบ ${liveOn() ? 'รอจนตอบครบ' : 'ยกมือหรือตอบปากเปล่าก็ได้'} แล้วค่อยกด “ดูคำตอบ”`;
   }
+  function coachHTML(fr, s) {
+    if (!T.notes) return '';
+    const tips = [];
+    if (fr.kind !== 'run' && !s.intro) {
+      s.note.miss.slice(0, 2).forEach(([a, b]) => tips.push(`<li><b>ระวัง</b> ${missText(a)} ${esc(b)}</li>`));
+      s.note.ask.slice(0, 1).forEach((t) => tips.push(`<li><b>ถามต่อ</b> ${esc(t)}</li>`));
+    }
+    const full = fr.kind === 'card' && fr.card.note ? `<details class="tc-full"><summary>อ่านเนื้อหาเต็มของสไลด์นี้</summary><div class="lesson-body">${fr.card.note}</div></details>` : '';
+    return `<section class="tc-coach" aria-label="คำแนะนำสำหรับครู"><span class="tc-cl">ครูทำตอนนี้</span>
+      <div class="tc-cb"><p class="tc-do">${coachText(fr, s)}</p>${tips.length ? `<ul>${tips.join('')}</ul>` : ''}${full}${s.code ? `<p class="tc-code">ตัวชี้วัด ${esc(s.code)}</p>` : ''}</div>
+      <button class="tc-hide" data-tc="notes" title="ซ่อนคำแนะนำครู (คีย์ N)">ซ่อน</button></section>`;
+  }
+  /** ช่องให้นักเรียนตอบ: ขึ้นเฉพาะตอนมีโจทย์ หรือเปิดห้องสดค้างไว้ */
   function sideHTML() {
-    const fr = cur(), q = classQ(fr), isQ = !!q && !q._done;
-    const canSame = fr && ((fr.kind === 'q') || (fr.kind === 'ex' && fr.klass));
-    return `<aside class="tc-side">
-      <h2>ให้ทุกคนตอบ</h2><p class="tc-sub">สแกนแล้วตอบได้เลย ไม่ต้องมีบัญชี หรือยกมือให้ครูนับ</p>
-      <div class="tc-live" data-lv-mount></div>
-      ${isQ ? '' : '<p class="tc-idle">เปิดห้องไว้ก่อนได้ เมื่อถึงโจทย์ที่ให้ทุกคนตอบ มือถือของนักเรียนจะขึ้นตัวเลือกเอง</p>'}
-      ${canSame ? '<div class="tc-inline"><button class="btn" data-tc="same">ข้อใหม่แบบเดียวกัน</button></div>' : ''}
-      ${T.notes ? noteHTML() : ''}
-    </aside>`;
+    return `<aside class="tc-side"><h2>${liveOn() ? 'คำตอบของนักเรียน' : 'อยากเห็นคำตอบทั้งห้องไหม'}</h2>${liveOn() ? '' : '<p class="tc-sub">เลือก 1 แบบ หรือไม่ใช้ก็ได้ ให้ตอบปากเปล่าแล้วไปต่อได้เลย</p>'}
+      <div class="tc-live" data-lv-mount></div></aside>`;
+  }
+  /** หน้าถัดไปคืออะไร (ใช้บนปุ่มสีเขียว ครูจะได้รู้ก่อนกด) */
+  function ahead() {
+    const p = T.pos, s = T.steps[p.s], fs = framesOf(s), last = T.steps.length - 1, topic = (i) => (stepNo(i) ? `เรื่องที่ ${stepNo(i)}` : 'ภาพรวมของบท');
+    if (p.f < fs.length - 1) { const f = fs[p.f + 1]; return { card: 'สไลด์ต่อไป', ex: 'ตัวอย่างโจทย์', ask: 'คำถามถามทั้งห้อง', q: 'โจทย์ให้ทุกคนตอบ', run: 'โจทย์ฝึก' }[f.kind] || 'หน้าต่อไป'; }
+    if (s.kind === 'review') return topic(afterReview());
+    if (T.demo && stepNo(p.s) >= DEMO_STEPS && p.s < last) return 'จบตัวอย่าง';
+    if (p.s === T.to && p.s < last && !T.passedStop && T.startAt) return 'จบคาบ';
+    return p.s < last ? topic(p.s + 1) : 'จบบท';
   }
   function mainLabel() {
     const p = T.pos, fr = cur();
     if (p.s === -1 || !fr) return '';
-    if (fr.kind === 'card') return 'ถัดไป →';
-    if (fr.kind === 'ask') return fr.shown ? 'ถัดไป →' : 'เฉลย';
-    if (fr.kind === 'ex') { if (!fr.q) return 'ถัดไป →'; if (fr.klass) return fr.revealed ? 'ถัดไป →' : 'เฉลย'; const L = linesOf(fr.q); return fr.shown >= L.length ? 'ถัดไป →' : fr.shown === L.length - 1 || L[fr.shown].k === 'ans' ? 'เปิดคำตอบ' : 'ขั้นต่อไป →'; }
-    if (fr.kind === 'q') return fr.shown || !fr.q ? 'ถัดไป →' : 'เฉลย';
-    if (fr.kind === 'run') return fr.sum || !fr.list || !fr.list.length ? (fr.review ? 'เริ่มสอน →' : fr.holder ? 'ถัดไป →' : 'ขั้นถัดไป →') : !fr.shown ? 'เฉลย' : fr.i < fr.list.length - 1 ? 'ข้อต่อไป →' : 'ดูผลของชุดนี้';
-    return 'ถัดไป →';
+    const nx = ahead(), go = nx === 'สไลด์ต่อไป' ? 'สไลด์ต่อไป →' : `ต่อไป: ${nx} →`;
+    if (fr.kind === 'ask') return fr.shown ? go : 'ดูคำตอบ';
+    if (fr.kind === 'ex') { if (!fr.q) return go; if (fr.klass) return fr.revealed ? go : 'ดูคำตอบ'; const L = linesOf(fr.q); return fr.shown >= L.length ? go : L[fr.shown].k === 'ans' ? 'ดูคำตอบ' : fr.shown === 0 ? 'เปิดวิธีคิด' : 'เปิดบรรทัดต่อไป'; }
+    if (fr.kind === 'q') return fr.shown || !fr.q ? go : 'ดูคำตอบ';
+    if (fr.kind === 'run') return fr.sum || !fr.list || !fr.list.length ? go : !fr.shown ? 'ดูคำตอบ' : fr.i < fr.list.length - 1 ? `ข้อที่ ${fr.i + 2} →` : 'สรุปชุดนี้ →';
+    return go;
+  }
+  function helpHTML() {
+    const row = (k, t) => `<li><b>${k}</b><span>${t}</span></li>`;
+    return `<div class="tc-veil" data-tc="help"><div class="tc-help" role="dialog" aria-modal="true" aria-label="วิธีใช้หน้าสอน">
+      <h2>วิธีใช้หน้าสอน</h2><ol class="tc-howl">${HOW.map(([h, t]) => row(h, t)).join('')}</ol>
+      <h3>ปุ่มอื่น ๆ</h3><ul>${row('เลข 1 2 3 ด้านล่าง', 'เรื่องต่าง ๆ ในบท กดเพื่อข้ามไปเรื่องนั้น')}${row('ขออีกข้อ', 'เปลี่ยนเป็นโจทย์ใหม่เรื่องเดียวกัน')}${row('กระดานโน้ต', 'แตะบรรทัดหรือคีย์เปียโนเพื่อเขียนโน้ตให้ดูสด ๆ มีเสียง')}${row('คำแนะนำครู', 'เปิดหรือซ่อนแถบสีเหลือง นักเรียนจะได้ไม่เห็น')}${row('จบคาบ', 'สรุปผลของห้อง พิมพ์ใบงาน และจำว่าสอนถึงไหน')}</ul>
+      <h3>ใช้คีย์บอร์ดหรือรีโมตพรีเซนต์</h3><ul>${row('→ หรือ Space', 'ไปต่อ')}${row('←', 'ย้อน')}${row('N', 'เปิดหรือซ่อนคำแนะนำครู')}${row('B', 'กระดานโน้ต')}</ul>
+      <button class="btn primary big" data-tc="help">เข้าใจแล้ว</button></div></div>`;
   }
   function draw() {
     if (!T) return;
-    const X = C(), p = T.pos, n = T.steps.length, s = p.s >= 0 && p.s < n ? T.steps[p.s] : null, fr = cur();
+    const X = C(), p = T.pos, n = T.steps.length, s = p.s >= 0 && p.s < n ? T.steps[p.s] : null, fr = cur(), cover = p.s === -1;
     const exit = T.demo ? '#/teachers' : '#/admin/teach';
     let left;
-    if (p.s === -1) left = coverHTML();
+    if (cover) left = coverHTML();
     else if (!s) left = endHTML();
     else if (fr.kind === 'card') left = cardHTML(fr, s);
     else if (fr.kind === 'ex') left = exHTML(fr, s);
     else if (fr.kind === 'ask') left = askHTML(fr);
-    else if (fr.kind === 'q') left = fr.q ? classHTML(fr.q, fr.shown, 'ทำด้วยกัน · ให้ทุกคนตอบ') : '<h1>ขั้นนี้ไม่มีโจทย์</h1>';
+    else if (fr.kind === 'q') left = fr.q ? classHTML(fr.q, fr.shown, 'โจทย์ให้ทุกคนตอบ') : '<h1>เรื่องนี้ไม่มีโจทย์</h1>';
     else left = runHTML(fr, s);
-    const fs = s ? framesOf(s) : [], phs = s && !s.intro && s.kind !== 'practice' ? PH.map(([id, label]) => `<button data-tc="phase" data-ph="${id}" class="${fr.ph === id ? 'on' : ''}" ${fs.some((x) => x.ph === id) ? '' : 'disabled'}>${label}</button>`).join('') : '';
-    const acts = [];
+    const fs = s ? framesOf(s) : [], total = realSteps().length;
+    // บอกว่าอยู่เรื่องไหน และช่วงไหนของเรื่อง (แสดงเฉพาะช่วงที่เรื่องนี้มีจริง ไม่ต้องมีปุ่มสีจางที่กดไม่ได้)
+    const have = s && !s.intro && s.kind !== 'practice' ? PH.filter(([id]) => fs.some((x) => x.ph === id)) : [];
+    const mode = s ? `<div class="tc-mode"><span class="tc-topic">${s.intro ? esc(s.title) : `เรื่องที่ ${stepNo(p.s)} จาก ${total} <b>${esc(s.title)}</b>`}</span>${have.length > 1 ? `<span class="tc-phs">${have.map(([id, label]) => `<button data-tc="phase" data-ph="${id}" class="${fr.ph === id ? 'on' : ''}">${label}</button>`).join('')}</span>` : ''}</div>` : '';
+    const extra = [];
+    if (cover && T.from !== T.first) extra.push('<button class="btn" data-tc="restart">เริ่มใหม่ตั้งแต่เรื่องแรก</button>');
     if (s) {
-      acts.push(`<button class="btn tc-back" data-tc="prev" aria-label="ย้อนกลับ">←</button>`);
-      acts.push(`<button class="btn primary big" data-tc="next">${mainLabel()}</button>`);
-      if (fr.kind === 'ex' && fr.q && !fr.klass) { acts.push('<button class="btn" data-tc="more">อีกตัวอย่าง</button>'); acts.push('<button class="btn" data-tc="askall">ให้ทุกคนตอบข้อนี้</button>'); }
-      if (fr.kind === 'ex' && fr.klass) acts.push('<button class="btn" data-tc="more">อีกตัวอย่าง</button>');
-      if (fr.review) acts.push('<button class="btn" data-tc="skiprev">ข้ามการทบทวน</button>');
+      if (fr.kind === 'ex' && fr.q && !fr.klass) { extra.push('<button class="btn" data-tc="more">ขออีกข้อ</button>'); if (fr.shown === 0) extra.push('<button class="btn" data-tc="askall">ให้นักเรียนตอบเอง</button>'); }
+      if ((fr.kind === 'q' && fr.q) || (fr.kind === 'ex' && fr.klass)) extra.push('<button class="btn" data-tc="same">ขออีกข้อ</button>');
+      if (fr.review && !fr.sum) extra.push('<button class="btn" data-tc="skiprev">ข้ามการทบทวน</button>');
     }
-    const rs = realSteps(), toNo = stepNo(T.to);
-    const prog = T.steps.map((st, i) => (st.intro ? '' : `<button data-tc="go" data-i="${i}" class="${i === p.s ? 'now' : i <= T.doneTo || (p.s < n && i < p.s) ? 'done' : ''}${i === T.to ? ' stop' : ''}" title="ขั้นที่ ${stepNo(i)} ${esc(st.title)}" aria-label="ไปขั้นที่ ${stepNo(i)} ${esc(st.title)}" ${T.demo && stepNo(i) > DEMO_STEPS ? 'disabled' : ''}></button>`)).join('');
+    const main = cover ? `<button class="btn go" data-tc="begin">${T.from !== T.first ? `สอนต่อจากเรื่องที่ ${stepNo(T.from)}` : 'เริ่มสอน'} →</button>` : s ? `<button class="btn go" data-tc="next">${mainLabel()}</button>` : '';
+    const prog = T.steps.map((st, i) => { if (st.intro) return ''; const no = stepNo(i), lock = T.demo && no > DEMO_STEPS, now = i === p.s;
+      return `<button data-tc="go" data-i="${i}" class="${now ? 'now' : i <= T.doneTo || (p.s < n && i < p.s) ? 'done' : ''}${i === T.to ? ' stop' : ''}" title="เรื่องที่ ${no} ${esc(st.title)}${lock ? ' (ดูได้ในบัญชีครู)' : ''}" aria-label="ไปเรื่องที่ ${no} ${esc(st.title)}" ${now ? 'aria-current="step"' : ''} ${lock ? 'disabled' : ''}><i>${no}</i>${now ? `<span>${esc(st.title)}</span>` : ''}</button>`; }).join('');
+    const side = !!s && (!!classQ(fr) || !!(HOOKS.liveOn && HOOKS.liveOn(true)));
     X.$app.innerHTML = `<main class="tc${T.board ? ' tc-boarding' : ''}" style="--c:${T.c.color}">
       <header class="tc-top"><a class="tc-x" href="${exit}">✕ ออก</a>
         <b class="tc-unit">${esc(T.c.short || T.c.title)} · ${esc(T.u.title)}${T.demo ? ' · ตัวอย่าง' : ''}</b>
-        <span class="tc-where">${s ? (s.intro ? esc(s.title) : `ขั้นที่ ${stepNo(p.s)} ${esc(s.title)}`) : p.s === -1 ? '' : 'จบคาบ'}</span>
         <span class="tc-sp"></span>
-        <span class="tc-clock${clockCls()}" id="tcClock">${clockHTML()}</span>
-        <button class="tc-tool${T.board ? ' on' : ''}" data-tc="board">กระดานโน้ต</button>
-        <button class="tc-tool${T.notes ? ' on' : ''}" data-tc="notes">โน้ตครู</button>
-        ${T.demo ? '' : '<button class="tc-tool" data-tc="print">พิมพ์</button>'}
+        ${cover ? '' : `<span class="tc-clock${clockCls()}" id="tcClock">${clockHTML()}</span>`}
+        ${s ? `<button class="tc-tool${T.board ? ' on' : ''}" data-tc="board">กระดานโน้ต</button><button class="tc-tool${T.notes ? ' on' : ''}" data-tc="notes" aria-pressed="${T.notes}">คำแนะนำครู</button>` : ''}
         ${s ? '<button class="tc-tool" data-tc="end">จบคาบ</button>' : ''}
-        ${canFull() ? '<button class="tc-tool tc-fullbtn" data-tc="full">เต็มจอ</button>' : ''}</header>
-      <div class="tc-wrap">
-        <section class="tc-card tc-stage k-${p.s === -1 ? 'cover' : !s ? 'end' : fr.kind}">
-          ${phs ? `<div class="tc-mode">${phs}</div>` : ''}
-          <div class="tc-main">${left}</div>
-          ${acts.length ? `<div class="tc-acts tc-nav">${acts.join('')}</div>` : ''}
-        </section>
-        ${sideHTML()}
+        ${T.demo || s ? '' : '<button class="tc-tool" data-tc="print">พิมพ์ชุดสอน</button>'}
+        ${canFull() ? '<button class="tc-tool tc-fullbtn" data-tc="full">เต็มจอ</button>' : ''}
+        <button class="tc-tool" data-tc="help">วิธีใช้</button></header>
+      <div class="tc-wrap${side ? '' : ' solo'}">
+        <section class="tc-card tc-stage k-${cover ? 'cover' : !s ? 'end' : fr.kind}">${mode}<div class="tc-main">${left}</div></section>
+        ${side ? sideHTML() : ''}
       </div>
-      <footer class="tc-foot"><span class="tc-footl">ขั้นของบทนี้</span><div class="tc-dots">${prog}</div>
-        <span class="tc-footr">${T.to < n - 1 ? `คาบนี้สอนถึงขั้นที่ ${toNo} คาบหน้าเริ่มขั้นที่ ${toNo + 1}` : `คาบนี้สอนถึงขั้นที่ ${toNo} จบบท`}</span></footer>
-      ${T.board ? boardHTML() : ''}
+      ${s ? coachHTML(fr, s) : ''}
+      <footer class="tc-bar">${cover ? '' : '<button class="btn tc-back" data-tc="prev">← ย้อน</button>'}
+        <nav class="tc-dots" aria-label="เรื่องในบทนี้">${prog}</nav>
+        <div class="tc-go">${extra.join('')}${main}</div></footer>
+      ${T.board ? boardHTML() : ''}${T.help ? helpHTML() : ''}
     </main>`;
     after(fr);
   }
@@ -547,8 +592,8 @@
     // ยังสูงเกิน (เช่น โจทย์ที่มีบรรทัดโน้ต 4 ถึง 5 แถว): ย่อทั้งก้อนลงอีกไม่เกินราวหนึ่งในสี่
     if (main && max >= 3) for (const z of [0.92, 0.84, 0.76]) { if (!over()) break; main.style.zoom = z; shrunk = true; }
     // มีที่เหลือ: ขยายทั้งก้อน (ตัวหนังสือ ตาราง ภาพโน้ต) ให้อ่านได้จากหลังห้อง เลือกขนาดใหญ่สุดที่ยังไม่ล้นทั้งแนวตั้งและแนวนอน
-    // ไม่ขยายช่วงลองกดเอง (ตำแหน่งแตะต้องตรงกับภาพ) และไม่ขยายตัวอย่างทีละขั้น (เนื้อหาเพิ่มทีละบรรทัด ขนาดจะกระโดด)
-    if (main && grow && !shrunk && !over() && !card.querySelector('.tp-try, .tc-ex')) {
+    // ไม่ขยายช่วงลองกดเอง (ตำแหน่งแตะต้องตรงกับภาพ) · ตัวอย่างทีละขั้นขยายได้ เพราะจองที่ของทุกบรรทัดไว้แล้ว ขนาดจึงไม่กระโดด
+    if (main && grow && !shrunk && !over() && !card.querySelector('.tp-try')) {
       let got = '';
       for (const z of GROW) { main.style.zoom = z; main.style.paddingBottom = o && o.reserve ? `${Math.round(o.reserve / z)}px` : ''; if (!over() && main.scrollWidth <= main.clientWidth + 2) { got = z; break; } }
       main.style.paddingBottom = ''; main.style.zoom = got;
@@ -632,12 +677,12 @@
     const p = T.p;
     box.innerHTML = `<div class="tc-ppage"><p class="tc-kicker">${esc(T.c.title)}</p><h1>${esc(T.u.title)}</h1>
         ${p ? `<p><b>เมื่อจบบทนี้ นักเรียนจะ</b></p><ol>${p.goals.map((g) => `<li>${esc(g)}</li>`).join('')}</ol><p><b>แผนของทั้งบท</b> ${p.t} นาที · <b>การบ้านที่แนะนำ</b> ${esc(p.hw)} · <b>เกณฑ์ผ่าน</b> ${esc(p.pass)}</p>` : ''}</div>`
-      + T.steps.map((s, i) => (s.kind === 'review' ? '' : `<div class="tc-ppage"><h2>${s.intro ? esc(s.title) : `ขั้นที่ ${stepNo(i)} ${esc(s.title)}`}<small>ราว ${s.mins} นาที</small></h2>
+      + T.steps.map((s, i) => (s.kind === 'review' ? '' : `<div class="tc-ppage"><h2>${s.intro ? esc(s.title) : `เรื่องที่ ${stepNo(i)} ${esc(s.title)}`}<small>ราว ${s.mins} นาที</small></h2>
           ${s.kind === 'practice' ? `<div class="tc-pcard"><div class="lesson-body">${practiceListHTML(s)}</div></div>` : ''}
           ${s.cards.map((cd, k) => `<div class="tc-pcard">${cd.head && (k === 0 || s.cards[k - 1].head !== cd.head) ? `<p class="tc-label">${esc(cd.head)}</p>` : ''}<div class="lesson-body">${cd.full || cd.html}</div></div>`).join('')}
           ${s.asks.map((a) => `<div class="tc-pask"><p><b>ถามทั้งห้อง</b> ${a.q}</p><div class="tc-pans"><b>เฉลย</b> ${a.a}</div></div>`).join('')}
-          ${s.note.ask.length || s.note.miss.length ? `<div class="tc-pnote"><b>โน้ตครู</b> ${s.note.miss.map(([a, b]) => `${missText(a)} ${esc(b)}`).concat(s.note.ask.map((t) => 'ถามต่อ: ' + esc(t))).join(' · ')}</div>` : ''}
-          ${hasPool(s) ? `<p class="tc-ppool">โจทย์ของขั้นนี้: เปิดชุดสอนบนเว็บแล้วกด “อีกตัวอย่าง” หรือ “ให้ทุกคนตอบ” ได้ไม่จำกัด</p>` : ''}</div>`)).join('')
+          ${s.note.ask.length || s.note.miss.length ? `<div class="tc-pnote"><b>คำแนะนำครู</b> ${s.note.miss.map(([a, b]) => `${missText(a)} ${esc(b)}`).concat(s.note.ask.map((t) => 'ถามต่อ: ' + esc(t))).join(' · ')}</div>` : ''}
+          ${hasPool(s) ? `<p class="tc-ppool">โจทย์ของเรื่องนี้: เปิดชุดสอนบนเว็บแล้วกด “ขออีกข้อ” ได้ไม่จำกัด</p>` : ''}</div>`)).join('')
       // เบราว์เซอร์ที่พิมพ์เครดิตไว้ที่ขอบล่างของทุกหน้าได้ (กติกา @page ใน css/teach.css · Chrome และ Edge รุ่น 131 ขึ้นไป) ไม่ต้องมีบรรทัดเครดิตท้ายชุดอีก ไม่งั้นบางบทได้หน้าสุดท้ายที่มีแต่บรรทัดนี้
       + (window.CSSMarginRule ? '' : `<p class="tc-pfoot">${esc(T.c.title)} · ${esc(T.u.title)} · ${CREDIT}</p>`);
     document.body.appendChild(box); document.body.classList.add('tc-printing');
@@ -670,6 +715,11 @@
   };
 
   /* ---------- การกด ---------- */
+  // เปิดหรือปิดห้องตอบสด: js/live.js จัดการแล้วหยุดการกดไว้ จึงต้องดักก่อน แล้ววาดหน้าใหม่ หัวข้อช่องคำตอบและคำแนะนำครูจะได้ตรง
+  window.addEventListener('click', (e) => {
+    const lv = T && e.target.closest && e.target.closest('main.tc [data-lv]');
+    if (lv && ['start', 'hands', 'h-end', 'end'].includes(lv.dataset.lv)) setTimeout(() => { if (T && document.querySelector('main.tc')) draw(); }, 0);
+  }, true);
   document.addEventListener('click', (e) => {
     if (!T || !document.querySelector('main.tc')) return;
     const bk = e.target.closest && e.target.closest('[data-tcb]');
@@ -682,12 +732,13 @@
     if (a === 'prev') return prev();
     if (a === 'begin') return begin(false);
     if (a === 'restart') return begin(true);
-    if (a === 'mins') { T.mins = +t.dataset.m; put('cn_tc_mins', T.mins); T.to = T.M.stopAt(T.mins, T.from); return draw(); }
+    if (a === 'mins') { T.setOpen = true; T.mins = +t.dataset.m; put('cn_tc_mins', T.mins); T.to = T.M.stopAt(T.mins, T.from); return draw(); }
     if (a === 'go') return goStep(+t.dataset.i);
     if (a === 'phase') return goStep(T.pos.s, t.dataset.ph);
     if (a === 'notes') { T.notes = !T.notes; put('cn_tc_notes', T.notes); return draw(); }
     if (a === 'board') { if (T.board) { T.boardKeep = T.board; T.board = null; } else T.board = T.boardKeep || newBoard(); return draw(); }
     if (a === 'full') return toggleFull();
+    if (a === 'help') { if (t.classList.contains('tc-veil') && e.target !== t) return; T.help = !T.help; return draw(); }
     if (a === 'print') return printAll();
     if (a === 'end') { leaveFrame(fr); save(); T.pos = { s: T.steps.length, f: 0 }; return enter(); }
     if (a === 'back') return prev();
@@ -715,14 +766,15 @@
   document.addEventListener('change', (e) => {
     if (!T || !e.target || e.target.id !== 'tcMin') return;
     const v = Math.round(+e.target.value); if (!(v >= 15 && v <= 240)) return;
-    T.mins = v; put('cn_tc_mins', v); T.to = T.M.stopAt(T.mins, T.from); draw();
+    T.setOpen = true; T.mins = v; put('cn_tc_mins', v); T.to = T.M.stopAt(T.mins, T.from); draw();
   });
   document.addEventListener('keydown', (e) => {
     if (!T || !document.querySelector('main.tc') || document.getElementById('glVeil') || e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) return;
     if (e.target && e.target.closest && e.target.closest('.tp-key')) return;
+    if (T.help) { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); T.help = false; draw(); } return; }
     if (e.key === 'Escape' && T.board) { T.boardKeep = T.board; T.board = null; return draw(); }
     if (T.board) return;
-    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter' || e.key === 'PageDown') { if (e.target && e.target.closest && e.target.closest('button, a, summary')) return; e.preventDefault(); next(); }
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter' || e.key === 'PageDown') { if ((e.key === ' ' || e.key === 'Enter') && e.target && e.target.closest && e.target.closest('button, a, summary')) return; e.preventDefault(); next(); }
     else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prev(); }
     else if (e.key === 'n' || e.key === 'N' || e.key === 'ื') { T.notes = !T.notes; put('cn_tc_notes', T.notes); draw(); }
     else if (e.key === 'b' || e.key === 'B' || e.key === 'ิ') { T.board = T.boardKeep || newBoard(); draw(); }
