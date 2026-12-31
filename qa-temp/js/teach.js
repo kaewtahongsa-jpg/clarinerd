@@ -716,7 +716,7 @@
 
   /* ---------- การกด ---------- */
   // เปิดหรือปิดห้องตอบสด: js/live.js จัดการแล้วหยุดการกดไว้ จึงต้องดักก่อน แล้ววาดหน้าใหม่ หัวข้อช่องคำตอบและคำแนะนำครูจะได้ตรง
-  document.addEventListener('click', (e) => {
+  window.addEventListener('click', (e) => {
     const lv = T && e.target.closest && e.target.closest('main.tc [data-lv]');
     if (lv && ['start', 'hands', 'h-end', 'end'].includes(lv.dataset.lv)) setTimeout(() => { if (T && document.querySelector('main.tc')) draw(); }, 0);
   }, true);
