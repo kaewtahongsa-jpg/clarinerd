@@ -66,9 +66,11 @@
     const x = q.ex, used = new Set();
     const L = (t) => linkTerms(esc(t), used);
     if (!x) return q.e ? `<p class="explain">${L(q.e).replace(/\n/g, '<br>')}</p>` : '';
-    const lang = getLang(), en = lang === 'en' && x.en;
+    const lang = getLang(), en = !!(lang === 'en' && x.en);
+    // คำแปลของโจทย์: แสดงเมื่อเป็นภาษาเดียวกับคำอธิบายที่เลือกอ่าน (โจทย์ไทยอ่านแบบไทย ไม่ต้องมีบรรทัดอังกฤษนำหน้า)
+    const alt = tapped && q.input && q.input.qAlt ? q.input.qAlt : x.qAlt;
     return `<div class="ex">
-      ${x.qAlt ? `<p class="ex-alt">${esc(tapped && q.input && q.input.qAlt ? q.input.qAlt : x.qAlt)}</p>` : ''}
+      ${alt && /[ก-๙]/.test(alt) === !en ? `<p class="ex-alt">${esc(alt)}</p>` : ''}
       ${x.en ? `<div class="ex-lang"><button class="${!en ? 'on' : ''}" data-lang="th">ไทย</button><button class="${en ? 'on' : ''}" data-lang="en">English</button></div>` : ''}
       <p class="explain">${L(en ? x.en : (x.th || q.e || '')).replace(/\n/g, '<br>')}</p>
       ${withImages && x.img ? x.img.map((im, i) => `<figure class="ex-fig"><div class="staff ex-img" data-img="${i}"></div><figcaption>${esc(en && im.capEn ? im.capEn : im.cap || '')}</figcaption></figure>`).join('') : ''}
@@ -1545,7 +1547,7 @@
         ${K.shown ? (last ? `<a class="btn primary" href="${K.back}">จบ</a>` : '<button class="btn primary" data-act="kl-next">ข้อต่อไป →</button>') : '<button class="btn primary" data-act="kl-show">เฉลย</button>'}
         <span class="small muted klass-keys">คีย์ลัด: Space = เฉลย/ถัดไป · ← → = เลื่อนข้อ</span>
       </footer>
-      ${K.demo && K.shown && last ? `<section class="trial pv-cta"><div><b>นี่คือตัวอย่าง 5 ข้อ</b> บัญชีครูเปิดได้ทุกชุดในทุกคอร์ส พร้อมใบงานและคะแนนนักเรียนรายคน</div><a class="btn primary" href="${LINE}" target="_blank" rel="noopener">ขอบัญชีครูฟรี</a></section>` : ''}
+      ${K.demo && K.shown && last ? `<section class="trial pv-cta"><div><b>นี่คือตัวอย่าง 5 ข้อ</b> บัญชีครูเปิดได้ทุกชุดในทุกคอร์ส พร้อมใบงานและคะแนนนักเรียนรายคน</div><a class="btn primary" href="#/teachers/join">สมัครบัญชีครูฟรี</a></section>` : ''}
     </main>`;
     if (q.notation) Music.renderStaff(document.getElementById('klStaff'), q.notation);
     if (K.shown) renderExImages(q);
@@ -1589,7 +1591,7 @@
         <section class="sheet-key"><h2>เฉลย · ${esc(S.title)}</h2><p class="small">${esc(S.sub || '')} · พิมพ์เมื่อ ${today}</p>
           <ol>${S.qs.map((q) => { const x = q.ex || {}; const why = (x.th || q.e || '').split('\n')[0]; return `<li><b>${LETTERS[q.answer]}. ${esc(q.choices[q.answer])}</b>${why ? `<span>${esc(why)}</span>` : ''}</li>`; }).join('')}</ol></section>
       </main>
-      ${S.demo ? `<section class="trial pv-cta sheet-cta"><div><b>นี่คือใบงานตัวอย่าง 5 ข้อ</b> บัญชีครูเลือกหัวข้อ จำนวนข้อ และสุ่มชุดใหม่ได้ไม่ซ้ำ</div><a class="btn primary" href="${LINE}" target="_blank" rel="noopener">ขอบัญชีครูฟรี</a></section>` : ''}`;
+      ${S.demo ? `<section class="trial pv-cta sheet-cta"><div><b>นี่คือใบงานตัวอย่าง 5 ข้อ</b> บัญชีครูเลือกหัวข้อ จำนวนข้อ และสุ่มชุดใหม่ได้ไม่ซ้ำ</div><a class="btn primary" href="#/teachers/join">สมัครบัญชีครูฟรี</a></section>` : ''}`;
     document.querySelectorAll('.sheet-staff').forEach((el) => Music.renderStaff(el, S.qs[+el.dataset.i].notation));
     document.getElementById('shKey').onchange = (e) => { S.key = e.target.checked; document.querySelector('main.sheet').classList.toggle('nokey', !S.key); };
     if (window.CN_HOOKS && window.CN_HOOKS.sheetRendered) window.CN_HOOKS.sheetRendered(S); // ปุ่มดาวน์โหลด Word อยู่ใน js/teachfiles.js

@@ -370,7 +370,7 @@
             <p class="small">${esc(bd.note)}</p></div></div>
           <div class="xp-why"><h3>คำอธิบายรายข้อ</h3><ol>${P.qs.map((q) => `<li><b>${LET[q.answer]}. ${esc(q.choices[q.answer])}</b>${q.why ? `<span>${esc(q.why)}</span>` : ''}</li>`).join('')}</ol></div></section>
       </main>
-      ${P.demo ? `<section class="trial pv-cta sheet-cta"><div><b>นี่คือตัวอย่าง ${n} ข้อ</b> ${P.full ? `บัญชีครูเปิดฉบับเต็มได้ เช่น ${esc(P.full.name)} ${P.full.n} ข้อ${P.full.time ? ` ${P.full.time} นาที` : ''}` : 'บัญชีครูเปิดฉบับเต็มของทุกคอร์สได้'} สุ่มฉบับใหม่ได้ไม่ซ้ำ และโหลดเป็น Word ไปแก้ต่อได้</div><a class="btn primary" href="#/teachers">ขอบัญชีครูฟรี</a></section>` : ''}`;
+      ${P.demo ? `<section class="trial pv-cta sheet-cta"><div><b>นี่คือตัวอย่าง ${n} ข้อ</b> ${P.full ? `บัญชีครูเปิดฉบับเต็มได้ เช่น ${esc(P.full.name)} ${P.full.n} ข้อ${P.full.time ? ` ${P.full.time} นาที` : ''}` : 'บัญชีครูเปิดฉบับเต็มของทุกคอร์สได้'} สุ่มฉบับใหม่ได้ไม่ซ้ำ และโหลดเป็น Word ไปแก้ต่อได้</div><a class="btn primary" href="#/teachers/join">สมัครบัญชีครูฟรี</a></section>` : ''}`;
     X.$app.querySelectorAll('.sheet-staff').forEach((el) => { try { Music.renderStaff(el, P.qs[+el.dataset.i].notation); } catch (e) { el.remove(); } });
     fitStaffs(X.$app.querySelector('main.sheet.xp'), 0.95);
   }
@@ -522,7 +522,7 @@
           : '<p>คาบนี้ยังไม่มีคำตอบที่เก็บได้</p>'}
         <footer class="sheet-foot">Clarinerd · ${SITE} · ${SUM_NOTE}${pub ? '' : ' · บันทึกนี้เก็บอยู่ในเครื่องนี้เท่านั้น'}<br>${RIGHTS}</footer>
       </main>
-      ${pub ? '<section class="trial pv-cta sheet-cta"><div><b>บัญชีครูเก็บสรุปแบบนี้ไว้ให้ทุกคาบ</b> เปิดดูย้อนหลัง พิมพ์ หรือโหลดเป็น Word ได้</div><a class="btn primary" href="#/teachers">ขอบัญชีครูฟรี</a></section>' : ''}`;
+      ${pub ? '<section class="trial pv-cta sheet-cta"><div><b>บัญชีครูเก็บสรุปแบบนี้ไว้ให้ทุกคาบ</b> เปิดดูย้อนหลัง พิมพ์ หรือโหลดเป็น Word ได้</div><a class="btn primary" href="#/teachers/join">สมัครบัญชีครูฟรี</a></section>' : ''}`;
     X.$app.querySelectorAll('.cs-staff').forEach((el) => { const x = st.rows.find((y) => y.no === +el.dataset.no); try { Music.renderStaff(el, x.nt); } catch (e) { el.remove(); } });
     const main = X.$app.querySelector('main.sheet.cs'); if (main) fitStaffs(main, 0.62);
   }
