@@ -162,7 +162,7 @@
   }
   const elapsed = () => (T.startAt ? Math.floor(((T.endAt || Date.now()) - T.startAt) / 1000) : 0);
   const mmss = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
-  const clockHTML = () => (T.startAt ? `<span aria-hidden="true">⏱</span> ${mmss(elapsed())} / ${T.mins} นาที · คาบนี้ถึงเรื่องที่ ${stepNo(T.to)}` : `คาบ ${T.mins} นาที`);
+  const clockHTML = () => (T.startAt ? `<span aria-hidden="true">⏱</span> ${mmss(elapsed())} / ${T.mins} นาที${T.demo ? '' : ` · คาบนี้ถึงเรื่องที่ ${stepNo(T.to)}`}` : `คาบ ${T.mins} นาที`);
   const clockCls = () => { if (!T.startAt) return ''; const left = T.mins * 60 - elapsed(); return left < 0 ? ' over' : left <= 300 ? ' near' : ''; };
 
   /* ---------- เดินหน้า ถอยหลัง ---------- */
@@ -446,7 +446,7 @@
   function mainLabel() {
     const p = T.pos, fr = cur();
     if (p.s === -1 || !fr) return '';
-    const go = `ต่อไป: ${ahead()} →`;
+    const nx = ahead(), go = nx === 'สไลด์ต่อไป' ? 'สไลด์ต่อไป →' : `ต่อไป: ${nx} →`;
     if (fr.kind === 'ask') return fr.shown ? go : 'ดูคำตอบ';
     if (fr.kind === 'ex') { if (!fr.q) return go; if (fr.klass) return fr.revealed ? go : 'ดูคำตอบ'; const L = linesOf(fr.q); return fr.shown >= L.length ? go : L[fr.shown].k === 'ans' ? 'ดูคำตอบ' : fr.shown === 0 ? 'เปิดวิธีคิด' : 'เปิดบรรทัดต่อไป'; }
     if (fr.kind === 'q') return fr.shown || !fr.q ? go : 'ดูคำตอบ';
@@ -712,15 +712,17 @@
   };
 
   /* ---------- การกด ---------- */
+  // เปิดหรือปิดห้องตอบสด: js/live.js จัดการแล้วหยุดการกดไว้ จึงต้องดักก่อน แล้ววาดหน้าใหม่ หัวข้อช่องคำตอบและคำแนะนำครูจะได้ตรง
+  document.addEventListener('click', (e) => {
+    const lv = T && e.target.closest && e.target.closest('main.tc [data-lv]');
+    if (lv && ['start', 'hands', 'h-end', 'end'].includes(lv.dataset.lv)) setTimeout(() => { if (T && document.querySelector('main.tc')) draw(); }, 0);
+  }, true);
   document.addEventListener('click', (e) => {
     if (!T || !document.querySelector('main.tc')) return;
     const bk = e.target.closest && e.target.closest('[data-tcb]');
     if (bk && T.board) return boardKey(+bk.dataset.tcb);
     const st = e.target.closest && e.target.closest('#tcBoard');
     if (st && T.board) return boardTap(e);
-    // เปิดหรือปิดห้องตอบสด (js/live.js จัดการก่อน) แล้ววาดหน้าใหม่ หัวข้อช่องคำตอบและคำแนะนำครูจึงตรงกับที่ใช้อยู่
-    const lv = e.target.closest && e.target.closest('[data-lv]');
-    if (lv && ['start', 'hands', 'h-end', 'end'].includes(lv.dataset.lv)) { setTimeout(() => { if (T && document.querySelector('main.tc')) draw(); }, 0); return; }
     const t = e.target.closest && e.target.closest('[data-tc]'); if (!t) return;
     const a = t.dataset.tc, fr = cur(), s = T.pos.s >= 0 && T.pos.s < T.steps.length ? T.steps[T.pos.s] : null;
     if (a === 'next') return next();
